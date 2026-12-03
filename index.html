@@ -212,11 +212,34 @@ body{
     calc(var(--u)*3) 100%,calc(var(--u)*3) calc(100% - var(--u)),0 calc(100% - var(--u)),0 var(--u),calc(var(--u)*3) var(--u));
   transition:background-color var(--swap-time) ease;
 }
+/* 絵の下の名前(表紙)。とじているときだけ出して、ひらいたらカードに場所をゆずる */
+.title{
+  position:absolute;left:50%;top:calc(var(--w) * .98);
+  transform:translateX(-50%);
+  display:flex;flex-direction:column;align-items:center;gap:12px;
+  white-space:nowrap;pointer-events:none;
+  transition:opacity .3s ease,visibility .3s;
+}
+.stage.is-open .title{opacity:0;visibility:hidden}
+.name{margin:0;font-size:36px;line-height:1;font-weight:normal;letter-spacing:.04em}
+/* ひらいているあいだは、左上に小さく名前を出しておく。
+   ただし、そのぶん絵が小さくなってしまう画面では出さない(JS が決める) */
+.brand{
+  position:absolute;left:calc(14px + env(safe-area-inset-left,0px));top:calc(12px + var(--safe-top));margin:0;
+  font-size:20px;line-height:1;color:var(--line);pointer-events:none;
+  opacity:0;visibility:hidden;transition:opacity .3s ease,visibility .3s,color var(--swap-time) ease;
+}
+.hero.opened .brand{opacity:1;visibility:visible}
+.hero.no-brand .brand{display:none}
+@media (max-height:500px){
+  .title{gap:8px}
+  .name{font-size:24px}
+  .brand{font-size:16px}
+}
 /* はじめて来た人むけのひとこと(一度ひらいたら消える) */
 .hint{
-  position:absolute;left:50%;top:calc(var(--w) * 1.0);margin:0;
-  transform:translateX(-50%);white-space:nowrap;
-  color:var(--line);font-size:15px;line-height:1;pointer-events:none;
+  margin:0;
+  color:var(--line);font-size:15px;line-height:1;
   animation:blink 1.4s steps(1,end) infinite;
   transition:opacity .4s ease;
 }
@@ -337,9 +360,8 @@ footer .legal a:hover,footer .legal a:focus-visible{text-decoration:underline;te
 </head>
 <body>
 <main>
-  <h1 class="sr-only">Super Hiko14</h1>
-
   <div class="hero" id="hero">
+    <p class="brand" aria-hidden="true">Super Hiko14</p>
     <div class="stage" id="stage">
       <button class="me" id="me" type="button" aria-expanded="false" aria-label="絵をタップするとリンクが出ます">
         <span class="shadow" aria-hidden="true"></span>
@@ -352,7 +374,10 @@ footer .legal a:hover,footer .legal a:focus-visible{text-decoration:underline;te
           </span>
         </span>
       </button>
-      <p class="hint" id="hint" aria-hidden="true">さわってみて</p>
+      <div class="title" id="title">
+        <h1 class="name">Super Hiko14</h1>
+        <p class="hint" id="hint" aria-hidden="true">さわってみて</p>
+      </div>
     </div>
   </div>
 </main>
@@ -676,6 +701,11 @@ const SIZE_CLASS = ["", "roomy", "tiny"];
 const sizeOf = () => SIZE_CLASS.indexOf(SIZE_CLASS.find(k => k && stage.classList.contains(k)) || "");
 function setSize(level){ SIZE_CLASS.forEach((k, i) => { if (k) stage.classList.toggle(k, i === level); }); }
 const setShift = y => { stage.style.translate = y ? `0 ${y}px` : ""; };
+// とじているときは、絵と名前をひとまとめにして、画面のまんなかに来るよう少し上げる
+const closedShift = () => {
+  const t = $("title");
+  return -Math.max(0, t.offsetTop + t.offsetHeight - stage.offsetHeight) / 2;
+};
 // 絵の大きさを、アニメーションさせずにこっそり測る(ずらす前の、まんなかの位置で)
 function measureBody(level){
   const prev = sizeOf(), prevShift = stage.style.translate;
@@ -698,11 +728,14 @@ function putAt(c, x, y, cx, cy, i){
 }
 function boundOf(){
   const area = hero.getBoundingClientRect();
-  return { l: area.left + EDGE, r: area.right - EDGE, t: area.top + EDGE, b: area.bottom - EDGE - FOOTER_SPACE, area };
+  // 左上の小さい名前があるときは、その下から使う
+  const brand = hero.querySelector(".brand");
+  const top = brand.offsetParent ? Math.max(area.top + EDGE, area.top + brand.offsetTop + brand.offsetHeight + 8) : area.top + EDGE;
+  return { l: area.left + EDGE, r: area.right - EDGE, t: top, b: area.bottom - EDGE - FOOTER_SPACE, area };
 }
 
 function place(set){
-  if (!set.length) { setSize(baseSize); setShift(0); return; }
+  if (!set.length) { setSize(baseSize); setShift(closedShift()); return; }
   if (set.some(c => c.classList.contains("is-card"))) placeList(set);
   else placeRing(set);
 }
@@ -927,6 +960,7 @@ function show(set){
   allNodes.forEach(c => c.classList.toggle("show", set.includes(c)));
   me.setAttribute("aria-expanded", String(state.open));
   stage.classList.toggle("is-open", state.open || busy);
+  hero.classList.toggle("opened", state.open);
   if (state.open) $("hint").classList.add("gone");
 }
 const render = () => show(visibleSet());
@@ -960,19 +994,31 @@ hero.addEventListener("click", e => {
 document.addEventListener("keydown", e => { if (e.key === "Escape") back(); });
 // 画面の大きさに合わせて、絵の大きさを1つ決める(いちばん多いカードのまとまりが入る大きさ)
 function updateBaseSize(){
-  let need = 0;
-  for (const b of Object.values(built)) for (const kids of b.groups.values()) {
-    const set = b.groupBack ? [...kids, b.groupBack] : kids;
-    if (set.some(c => c.classList.contains("is-card"))) need = Math.max(need, placeList(set, true));
-  }
+  const needSize = () => {
+    let need = 0;
+    for (const b of Object.values(built)) for (const kids of b.groups.values()) {
+      const set = b.groupBack ? [...kids, b.groupBack] : kids;
+      if (set.some(c => c.classList.contains("is-card"))) need = Math.max(need, placeList(set, true));
+    }
+    return need;
+  };
+  // 左上の名前を出しても絵の大きさが変わらないときだけ、名前を出す
+  hero.classList.add("no-brand");
+  const need0 = needSize();
+  hero.classList.remove("no-brand");
+  let need = needSize();
+  if (need > need0) { hero.classList.add("no-brand"); need = need0; }
   if (need === baseSize) return;
   baseSize = need;
   if (!state.open) {   // とじているときは、アニメーションなしでそっと変える
-    stage.style.transition = "none"; setSize(baseSize); void stage.offsetWidth; stage.style.transition = "";
+    stage.style.transition = "none"; setSize(baseSize); setShift(closedShift()); void stage.offsetWidth; stage.style.transition = "";
   }
 }
 const relayout = () => { updateBaseSize(); place(visibleSet()); };
 updateBaseSize();
+if (!state.open) {   // 最初の位置は、アニメーションなしで
+  stage.style.transition = "none"; setShift(closedShift()); void stage.offsetWidth; stage.style.transition = "";
+}
 addEventListener("resize", relayout);
 addEventListener("load", relayout);   // 絵の形を読めるようになってから、もう一度
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(relayout);
