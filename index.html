@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <title>Super Hiko14</title>
-<meta name="description" content="Super Hiko14のポートフォリオ。SNSやつくったもの、VRChatのリンクなどをまとめています。">
+<meta name="description" content="Super Hiko14のポートフォリオ。つくったもの、ドット絵、SNSやVRChatのリンクなどをまとめています。">
 <link rel="canonical" href="https://super-hiko14.com/">
 <meta name="theme-color" content="#dcede1" id="themeColor">
 <link rel="icon" href="/favicon.ico" sizes="any">
@@ -15,7 +15,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Super Hiko14">
 <meta property="og:title" content="Super Hiko14">
-<meta property="og:description" content="Super Hiko14のポートフォリオ。SNSやつくったもの、VRChatのリンクなどをまとめています。">
+<meta property="og:description" content="Super Hiko14のポートフォリオ。つくったもの、ドット絵、SNSやVRChatのリンクなどをまとめています。">
 <meta property="og:url" content="https://super-hiko14.com/">
 <meta property="og:image" content="https://super-hiko14.com/sozai/images/eee.png">
 <meta property="og:image:alt" content="Super Hiko14のドット絵">
@@ -26,8 +26,6 @@
 {"@context":"https://schema.org","@type":"Person","name":"Super Hiko14","url":"https://super-hiko14.com/","image":"https://super-hiko14.com/sozai/images/eee.png",
  "sameAs":["https://x.com/KokyuJene","https://www.youtube.com/@super-hiko14","https://github.com/super-hiko14","https://misskey.io/@KokyuJene","https://note.com/kokyujene"]}
 </script>
-<!-- JS が動くときだけ About をたたんでおく(動かない環境では最初から見える) -->
-<script>document.documentElement.classList.add("js")</script>
 <style>
 /* =============================================
    もくじ
@@ -35,7 +33,7 @@
    2. ドットの角(chip / msg / card 共通)
    3. 絵
    4. まわりに浮かぶボタン
-   5. About(押すと下にひろがる)
+   5. まわりに浮かぶカード(自己紹介・Works・ドット絵)
    6. 下(フッター)
 ============================================= */
 
@@ -61,6 +59,8 @@
   box-sizing:border-box;
 }
 *,*::before,*::after{box-sizing:inherit}
+/* 1画面だけ。スクロールもひっぱり(バウンド)もさせない */
+html,body{overflow:hidden;overscroll-behavior:none}
 html{background:var(--bg);-webkit-text-size-adjust:100%;transition:background-color var(--swap-time) ease}
 body{
   margin:0;background:var(--bg);color:var(--ink);
@@ -80,11 +80,18 @@ body{
   padding:var(--safe-top) 0 var(--safe-bottom);
   display:grid;place-items:center;
 }
+/* 絵の大きさ。登録しておくと、大きさが変わるときになめらかに動く */
+@property --w{syntax:"<length>";inherits:true;initial-value:0px}
 .stage{
   --w:min(69vw,336px,51svh);
   position:relative;
   width:var(--w);
+  transition:--w .45s cubic-bezier(.2,.8,.3,1),translate .45s cubic-bezier(.2,.8,.3,1);
 }
+/* 画面が小さくて、いちばん多いカードが入りきらないときだけ、最初から絵を小さめにしておく(JS が決める)。
+   ひらいたりとじたりしても、絵の大きさは変わらない */
+.stage.roomy{--w:min(42vw,36svh,240px)}
+.stage.tiny{--w:min(30vw,22svh,170px)}
 
 /* ---------- 2. ドットの角 ----------
    --p が「ドット1つぶん」の大きさ(枠線の太さも同じ)。
@@ -137,13 +144,23 @@ body{
   cursor:pointer;
   transition:background-color .15s ease;
 }
-.chip:hover,.chip:focus-visible{background:var(--ink)}
-.chip:hover::before,.chip:focus-visible::before{background:var(--hover)}
+.chip:focus-visible,.chip:active{background:var(--ink)}
+.chip:focus-visible::before,.chip:active::before{background:var(--hover)}
+/* マウスのときだけホバーで色をかえる(スマホで押したあと色が残らないように) */
+@media (hover:hover){
+  .chip:hover{background:var(--ink)}
+  .chip:hover::before{background:var(--hover)}
+}
+.chip,.card{touch-action:manipulation}   /* スマホでダブルタップの拡大待ちをしない */
 .chip:focus-visible{outline:none;text-decoration:underline;text-underline-offset:5px}
 .chip .plus{color:var(--line);margin-left:.35em}
 .chip.back{color:var(--line)}
 @media (max-width:767px){
   .chip{font-size:24px}
+}
+@media (max-width:600px){
+  .chip{font-size:22px;min-height:46px;padding:calc(.3rem + var(--p)) calc(.85rem + var(--p))}
+  .msg{font-size:14px}
 }
 
 /* ボタンの横のひとこと(押せない) */
@@ -234,148 +251,70 @@ body{
     visibility 0s;
 }
 
-/* ---------- 5. About(押すと下にひろがる) ---------- */
-.js .about:not(.open){display:none}
-/* About がとじている間は、最初の1画面だけ。スクロールもひっぱり(バウンド)もさせない
-   (iPhone の Safari はツールバーの出し入れで高さが変わり、少し動いてしまうことがある) */
-html.js:not(.about-open),html.js:not(.about-open) body{overflow:hidden;overscroll-behavior:none}
-.about{font-size:15px;line-height:1.8}
-.about-body{
-  width:100%;max-width:760px;margin:0 auto;
-  padding:calc(28px + var(--safe-top)) 16px calc(var(--foot) + 28px);
+/* ---------- 5. まわりに浮かぶカード ----------
+   ボタンと同じドットの角。title(見出し)・text(ひとこと)・img(絵)を持つものはカードになる */
+.card{
+  --p:3px;
+  display:flex;align-items:center;gap:10px;
+  width:max-content;max-width:270px;
+  padding:calc(.5rem + var(--p)) calc(.75rem + var(--p));
+  color:var(--ink);text-decoration:none;text-align:left;
+  transition:background-color .15s ease;
 }
-.about.open .about-body{animation:rise .5s cubic-bezier(.16,.9,.3,1) both}
-@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-.about a{color:inherit;text-underline-offset:3px;text-decoration-color:var(--line)}
-.about a:hover{text-decoration-thickness:2px}
-.about h2{margin:0;font-size:30px;line-height:1.25;font-weight:normal}
-.about h2:focus{outline:none}
-.about h3{margin:0 0 .5em;font-size:20px;line-height:1.4;font-weight:normal}
-.about section{scroll-margin-top:calc(16px + var(--safe-top))}
-
-/* 見出し:「▸ つくったもの ───」 */
-.about .sec{
-  display:flex;align-items:center;gap:.6em;
-  margin:24px 0;color:var(--line);font-size:16px;line-height:1.4;font-weight:normal;
-}
-.about .sec::before{content:"";width:8px;height:8px;flex:none;background:currentColor}
-.about .sec::after{content:"";flex:1;height:3px;background:currentColor;opacity:.35}
-.about .sec small{font-size:13px;opacity:.8}
-
-/* いちばん上:「About」と、ページ内のもくじ */
-.about-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 16px;margin-bottom:18px}
-.jump{display:flex;flex-wrap:wrap;gap:8px}
-.about .jump .chip{font-size:15px;padding:calc(.15rem + var(--p)) calc(.7rem + var(--p))}
-
-.card{--p:4px;padding:calc(1.1rem + var(--p)) calc(1.25rem + var(--p))}
-.card p{margin:0}
-.card p + p{margin-top:.7em}
-
-/* プロフィール(ゲームのステータス画面っぽく) */
-.profile{display:grid;grid-template-columns:auto 1fr;gap:6px 22px;align-items:center}
-.avatar{
-  position:relative;width:132px;aspect-ratio:1;flex:none;
+.card .ph{
+  flex:none;display:block;width:48px;height:48px;object-fit:cover;
   background:var(--hover);
+  -webkit-user-drag:none;user-select:none;
 }
-.avatar .s{position:absolute;inset:0;width:100%;height:100%}
-.avatar .s1{opacity:0}
-[data-mode="vrc"] .avatar .s0{opacity:0}
-[data-mode="vrc"] .avatar .s1{opacity:1}
-.who .name{margin:0;font-size:28px;line-height:1.2}
-.who .handle{margin:.15em 0 0;color:var(--line);font-size:14px}
-.who .tagline{margin:.7em 0 0;font-size:17px;line-height:1.6}
-.status{
-  grid-column:1 / -1;
-  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
-  margin:14px 0 0;
+.card .ph.px{image-rendering:pixelated;image-rendering:crisp-edges}
+.card .tx{display:flex;flex-direction:column;min-width:0}
+.card .tt{font-size:18px;line-height:1.3}
+.card .ds{margin-top:2px;color:var(--line);font-size:13px;line-height:1.5;text-wrap:pretty;word-break:auto-phrase}
+/* 押せるカード(リンク) */
+a.card{cursor:pointer}
+a.card:focus-visible,a.card:active{background:var(--ink);outline:none}
+a.card:focus-visible::before,a.card:active::before{background:var(--hover)}
+a.card:focus-visible .ph,a.card:active .ph{background:var(--paper)}
+@media (hover:hover){
+  a.card:hover{background:var(--ink)}
+  a.card:hover::before{background:var(--hover)}
+  a.card:hover .ph{background:var(--paper)}
+  a.card:hover .go{color:var(--ink)}
 }
-.status div{padding:.45em .75em;background:var(--hover)}
-.status dt{color:var(--line);font-size:12px;line-height:1.4}
-.status dd{margin:0;font-size:15px;line-height:1.5}
-@media (min-width:600px){.status{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media (max-width:480px){
-  .profile{grid-template-columns:1fr;justify-items:center;text-align:center}
-  .avatar{width:112px}
-  .status{text-align:left;width:100%}
+/* リンクのカードには右に「›」(押せるのがわかるように) */
+.card .go{flex:none;margin-left:auto;padding-left:2px;color:var(--line);font-size:20px;line-height:1}
+a.card:focus-visible .tt{text-decoration:underline;text-underline-offset:4px}
+/* 中に「詳細を見る」みたいなボタンがあるカード(自己紹介) */
+.card.has-more{flex-direction:column;align-items:flex-start;gap:8px;max-width:260px}
+.card.has-more .tt{font-size:24px}
+.card .chip.mini{--p:3px;align-self:flex-end;padding:calc(.15rem + var(--p)) calc(.6rem + var(--p));font-size:16px}
+/* 絵だけのカード(ドット絵) */
+.card.pic{flex-direction:column;gap:4px;padding:calc(.35rem + var(--p));width:min-content}
+.card.pic .ph{width:118px;height:118px}
+.card.pic .tt{font-size:14px;text-align:center;align-self:stretch;text-wrap:balance}
+
+@media (max-width:600px){
+  .card{max-width:calc(100vw - 40px);gap:10px;padding:calc(.5rem + var(--p)) calc(.7rem + var(--p));min-height:52px}
+  .card .ph{width:42px;height:42px}
+  .card .tt{font-size:17px}
+  .card .ds{font-size:13.5px;line-height:1.45}
+  .card.has-more{max-width:min(260px,calc(100vw - 32px))}
+  .card.has-more .tt{font-size:23px}
+  .card .chip.mini{font-size:17px;min-height:40px;padding:calc(.25rem + var(--p)) calc(.8rem + var(--p))}
+  .card.pic .ph{width:96px;height:96px}
+  .card.pic .tt{font-size:13px}
 }
-
-/* ひとこと */
-.intro p{font-size:15.5px}
-
-/* できること/すきなこと */
-.skills{display:grid;gap:12px;margin:0;padding:0;list-style:none}
-@media (min-width:600px){.skills{grid-template-columns:repeat(3,1fr)}}
-.skills .card{height:100%}
-.skills h3{margin:0 0 .5em;font-size:17px}
-.skills .lead{margin:0 0 .7em;color:var(--line);font-size:13px;line-height:1.6}
-.tags{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
-.tags li{padding:.05em .55em;background:var(--hover);font-size:14px;line-height:1.7;box-shadow:inset 0 -3px 0 color-mix(in srgb,var(--line) 25%,transparent)}
-
-/* つくったもの */
-.works{display:grid;gap:12px;margin:0;padding:0;list-style:none}
-@media (min-width:600px){.works{grid-template-columns:1fr 1fr}}
-.works a.card{
-  display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:center;height:100%;
-  padding:calc(.8rem + var(--p));
-  text-decoration:none;
-  transition:background-color .15s ease,transform .15s ease;
-}
-.works .thumb{
-  grid-row:span 2;
-  display:grid;place-items:center;width:72px;aspect-ratio:1;overflow:hidden;
-  background:var(--hover);color:var(--line);
-  font-size:30px;line-height:1;
-  box-shadow:inset 0 0 0 3px var(--line);
-}
-.works .thumb img{width:100%;height:100%;object-fit:cover;display:block;padding:3px}
-.works .thumb img.px{image-rendering:pixelated}
-.works .t{display:block;font-size:18px;line-height:1.35}
-.works .d{display:block;color:var(--line);font-size:13px;line-height:1.6}
-.works .kind{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
-.works .kind span{padding:0 .45em;background:var(--hover);color:var(--line);font-size:11px;line-height:1.8}
-.more{margin:14px 0 0;text-align:right}
-.works .thumb{width:84px}
-
-/* リンク(カード) */
-.links{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0;padding:0;list-style:none}
-@media (min-width:600px){.links{gap:12px}}
-@media (max-width:480px){.links .go{display:none}}
-@media (min-width:600px){.links.sns{grid-template-columns:repeat(3,1fr)}}
-.links a.card{
-  display:flex;align-items:center;gap:12px;height:100%;
-  text-decoration:none;
-  transition:background-color .15s ease,transform .15s ease;
-}
-.links.sns a.card{padding:calc(.65rem + var(--p)) calc(.9rem + var(--p))}
-.links.sns .t{font-size:17px}
-.links.sns .d{font-size:12px;overflow-wrap:anywhere}
-.links .t{display:block;font-size:19px;line-height:1.35}
-.links .d{display:block;color:var(--line);font-size:13px;line-height:1.6;margin-top:2px}
-.links .go{margin-left:auto;color:var(--line);font-size:20px}
-.links .sub{margin:22px 0 10px;color:var(--line);font-size:14px}
-
-.links a.card:hover,.links a.card:focus-visible,
-.works a.card:hover,.works a.card:focus-visible{background:var(--ink);outline:none}
-.links a.card:hover::before,.links a.card:focus-visible::before,
-.works a.card:hover::before,.works a.card:focus-visible::before{background:var(--hover)}
-.links a.card:active,.works a.card:active{transform:translateY(1px)}
-.works a.card:hover .thumb,.works a.card:focus-visible .thumb{background:var(--paper)}
-
-/* このサイトについて */
-.colophon{color:var(--line);font-size:14px;line-height:1.8}
-.colophon p + p{margin-top:.4em}
-
-.about-close{margin-top:32px;text-align:center}
-.about .chip{--p:3px;padding:calc(.3rem + var(--p)) calc(.9rem + var(--p));font-size:18px;line-height:1.2}
-@media (max-width:420px){
-  .about h2{font-size:26px}
-  .card{padding:calc(.9rem + var(--p)) calc(1rem + var(--p))}
-  .works .thumb{width:60px;font-size:26px}
+/* 背の低いスマホ(iPhone SE など)や、横向きのスマホは、カードを少しだけ詰める */
+@media (max-width:600px) and (max-height:720px), (max-height:500px){
+  .card{min-height:44px;padding:calc(.25rem + var(--p)) calc(.65rem + var(--p))}
+  .card .ph{width:36px;height:36px}
+  .card .tt{font-size:16px;line-height:1.25}
+  .card .ds{margin-top:0;font-size:13px;line-height:1.3}
+  .card.pic .ph{width:80px;height:80px}
 }
 
 /* ---------- 6. 下 ----------
-   高さぶんだけ上に引き上げて、いつもページのいちばん下に重ねる
-   (About がとじているときは最初の1画面の下、ひらくと About の下) */
+   高さぶんだけ上に引き上げて、いつも最初の1画面のいちばん下に重ねる */
 footer{
   position:relative;
   height:var(--foot);margin-top:calc(var(--foot) * -1);
@@ -391,7 +330,7 @@ footer .legal a{color:inherit;text-decoration:none;margin-left:1em;font-size:14p
 footer .legal a:hover,footer .legal a:focus-visible{text-decoration:underline;text-underline-offset:3px}
 
 @media (prefers-reduced-motion:reduce){
-  .sprites.hop,.about.open .about-body,.stage:not(.is-open) .bob,.hint{animation:none}
+  .sprites.hop,.stage:not(.is-open) .bob,.hint{animation:none}
   .node,.node.show,.s,html,body,footer{transition:none}
 }
 </style>
@@ -416,128 +355,6 @@ footer .legal a:hover,footer .legal a:focus-visible{text-decoration:underline;te
       <p class="hint" id="hint" aria-hidden="true">さわってみて</p>
     </div>
   </div>
-
-  <!-- About：メニューの「About」を押すと、ここが下にひらく -->
-  <section class="about" id="about" aria-labelledby="aboutTitle">
-    <div class="about-body">
-      <div class="about-head">
-        <h2 id="aboutTitle" tabindex="-1">About</h2>
-        <nav class="jump" aria-label="About のもくじ">
-          <button class="chip back" type="button" data-jump="a-profile">プロフィール</button>
-          <button class="chip back" type="button" data-jump="a-works">つくったもの</button>
-          <button class="chip back" type="button" data-jump="a-links">リンク</button>
-        </nav>
-      </div>
-
-      <!-- ===== プロフィール ===== -->
-      <section id="a-profile" aria-label="プロフィール">
-        <div class="card profile">
-          <span class="avatar" aria-hidden="true">
-            <img class="s s0" src="/sozai/images/eee.png" alt="" width="28" height="28" draggable="false" loading="lazy">
-            <img class="s s1" src="/sozai/images/eee_vrc.png" alt="" width="28" height="28" draggable="false" loading="lazy">
-          </span>
-          <div class="who">
-            <h3 class="name">Super Hiko14</h3>
-            <p class="handle">@KokyuJene</p>
-            <p class="tagline">Minecraft と、ちょっとした道具づくりが好き。</p>
-          </div>
-          <dl class="status">
-            <div><dt>誕生日</dt><dd>8/14</dd></div>
-            <div><dt>MBTI</dt><dd>INFP-T</dd></div>
-            <div><dt>よくいる場所</dt><dd>VRChat</dd></div>
-            <div><dt>ときどき</dt><dd>Minecraft</dd></div>
-          </dl>
-        </div>
-
-        <h3 class="sec">ひとこと</h3>
-        <div class="card intro">
-          <p>最近VRChatに引き籠り気味なVRChatterです。</p>
-          <p>Minecraft統合版のサーバー <a href="https://kokyujene.super-hiko14.com" target="_blank" rel="noopener">高級ジェネ™</a> のオーナーをしています。総参加人数は3700人以上超えました。コマンドを組んだり、建築をしたりするのが得意です。</p>
-          <p>「これあったら便利かも」と思ったものは、乱雑に作ってブラウザで動く小さなツールにして <a href="/monooki/">物置場</a> にしまっています。</p>
-        </div>
-
-        <h3 class="sec">できること・すきなこと</h3>
-        <ul class="skills">
-          <li><div class="card">
-            <h3>Minecraft</h3>
-            <p class="lead">統合版がメイン</p>
-            <ul class="tags"><li>コマンド</li><li>建築</li><li>サーバー運営</li></ul>
-          </div></li>
-          <li><div class="card">
-            <h3>つくる</h3>
-            <p class="lead">てきとう。</p>
-            <ul class="tags"><li>MCFunction</li><li>CSS</li><li>JavaScript</li></ul>
-          </div></li>
-          <li><div class="card">
-            <h3>あそぶ</h3>
-            <p class="lead">だいたいどこかにいる</p>
-            <ul class="tags"><li>VRChat</li><li>Minecraft</li><li>YouTube</li></ul>
-          </div></li>
-        </ul>
-      </section>
-
-      <!-- ===== つくったもの ===== -->
-      <section id="a-works" aria-labelledby="worksTitle">
-        <h3 class="sec" id="worksTitle">つくったもの</h3>
-        <ul class="works">
-          <li><a class="card" href="https://tsumiki.app/" target="_blank" rel="noopener">
-            <span class="thumb"><img class="px" src="/sozai/images/works/tsumiki.webp" alt="" width="96" height="96" loading="lazy"></span>
-            <span><span class="t">ツミキapp</span><span class="d">勉強や作業のお供に。勉強時間を記録するツール</span></span>
-            <span class="kind"><span>Web</span></span></a></li>
-          <li><a class="card" href="https://kokyujene.super-hiko14.com" target="_blank" rel="noopener">
-            <span class="thumb"><img src="/sozai/images/works/kokyujene.webp" alt="" width="96" height="96" loading="lazy"></span>
-            <span><span class="t">高級ジェネ™</span><span class="d">Minecraft 統合版のマルチプレイサーバー。オーナーをしています</span></span>
-            <span class="kind"><span>Minecraft</span><span>サーバー</span></span></a></li>
-        </ul>
-        <p class="more"><a class="chip back" href="/monooki/">その他は物置場に ›</a></p>
-      </section>
-
-      <!-- ===== リンク ===== -->
-      <section id="a-links" aria-labelledby="linksTitle">
-        <h3 class="sec" id="linksTitle">リンク</h3>
-        <ul class="links">
-          <li><a class="card" href="https://super-hiko14.me/blog/">
-            <span><span class="t">ブログ</span><span class="d">多分超不定期更新</span></span><span class="go" aria-hidden="true">›</span></a></li>
-          <li><a class="card" href="https://super-hiko14.me/diary/">
-            <span><span class="t">日記</span><span class="d">たまに更新が途絶える日々の記録</span></span><span class="go" aria-hidden="true">›</span></a></li>
-          <li><a class="card" href="https://ofuse.me/superhiko14/" target="_blank" rel="noopener">
-            <span><span class="t">ofuse</span><span class="d">お手紙やご支援、喜びます</span></span><span class="go" aria-hidden="true">›</span></a></li>
-          <li><a class="card" href="/contact/">
-            <span><span class="t">お問い合わせ</span><span class="d">ご連絡はこちらから</span></span><span class="go" aria-hidden="true">›</span></a></li>
-        </ul>
-
-        <ul class="links sns" style="margin-top:12px">
-          <li><a class="card" href="https://x.com/KokyuJene" target="_blank" rel="noopener">
-            <span><span class="t">X</span><span class="d">@KokyuJene</span></span></a></li>
-          <li><a class="card" href="https://www.youtube.com/@super-hiko14" target="_blank" rel="noopener">
-            <span><span class="t">YouTube</span><span class="d">@super-hiko14</span></span></a></li>
-          <li><a class="card" href="https://www.youtube.com/@KokyuJene" target="_blank" rel="noopener">
-            <span><span class="t">YouTube</span><span class="d">@KokyuJene</span></span></a></li>
-          <li><a class="card" href="https://misskey.io/@KokyuJene" target="_blank" rel="noopener">
-            <span><span class="t">Misskey</span><span class="d">@KokyuJene</span></span></a></li>
-          <li><a class="card" href="https://note.com/kokyujene" target="_blank" rel="noopener">
-            <span><span class="t">note</span><span class="d">kokyujene</span></span></a></li>
-          <li><a class="card" href="https://github.com/super-hiko14" target="_blank" rel="noopener">
-            <span><span class="t">GitHub</span><span class="d">@super-hiko14</span></span></a></li>
-          <li><a class="card" href="https://discord.com/users/1375710396123451503" target="_blank" rel="noopener">
-            <span><span class="t">Discord</span><span class="d">プロフィール</span></span></a></li>
-          <li><a class="card" href="https://vrchat.com/home/user/usr_bfd025c8-1383-4436-92cf-f3066255a45e" target="_blank" rel="noopener">
-            <span><span class="t">VRChat</span><span class="d">プロフィール</span></span></a></li>
-          <li><a class="card" href="https://x.com/hiko14_vrc_" target="_blank" rel="noopener">
-            <span><span class="t">X (VRC)</span><span class="d">@hiko14_vrc_</span></span></a></li>
-        </ul>
-      </section>
-
-      <!-- ===== このサイトについて ===== -->
-      <h3 class="sec">このサイトについて</h3>
-      <div class="card colophon">
-        <p>Super Hiko14のポートフォリオ。</p>
-        <p>ここまで見てくれてありがとね。</p>
-      </div>
-
-      <p class="about-close"><button class="chip back" id="aboutClose" type="button">‹ とじる</button></p>
-    </div>
-  </section>
 </main>
 
 <nav class="sr-only" aria-label="リンク" id="plain"></nav>
@@ -545,13 +362,27 @@ footer .legal a:hover,footer .legal a:focus-visible{text-decoration:underline;te
 
 <script>
 /* =============================================
-   ここを書きかえるとボタンが変わる
+   ここを書きかえると、絵のまわりに出るものが変わる
+   (1行足せば増える・消せば消える・文字を変えれば変わる)
+
+   ■ ボタン(label があるもの)
+     label → ボタンの文字
      url   → そのままリンク
-     items → 押すと中身が出てくる(ボタンの次にボタン)
+     items → 押すと中身が出てくる(ボタンの次にボタン・カード)
      msg   → ボタンの横に出るひとこと
      goto  → 別のモードに切り替える
-     about → 押すと下に About がひらく
      back  → うすい色の「もどる」ボタンにする
+
+   ■ カード(title か img があるもの)
+     title → 見出し
+     text  → ひとこと
+     img   → 左に出る小さい絵(pixel: true でドット絵としてくっきり表示)
+     url   → カードごとリンクになる
+     items + more → カードの中に「more の文字」のボタンが出て、押すと中身が出てくる
+     title なしで img だけ / pic: true → 絵が大きいカード(ドット絵用)
+
+   ■ どちらにも
+     hash  → super-hiko14.com/#〇〇 で、最初からそこをひらいた状態にできる
 ============================================= */
 const COPYRIGHT_NAME = "Super Hiko14";
 const BACK_LABEL = "‹ もどる";
@@ -563,25 +394,49 @@ const MODES = {
     theme: { bg:"#dcede1", ink:"#1c231e", line:"#607363", paper:"#fbfcfa", hover:"#eaf3ec" },
     sprite: 0,
     items: [
-      { label: "Mail",    url: "mailto:info@tsumiki.app" },
-      { label: "X",       url: "https://x.com/KokyuJene" },
-      { label: "Discord", url: "https://discord.com/users/1375710396123451503" },
-      { label: "YouTube", items: [
-          { label: "@super-hiko14", url: "https://www.youtube.com/@super-hiko14" },
-          { label: "@KokyuJene",    url: "https://www.youtube.com/@KokyuJene" },
+      { label: "About", hash: "about", items: [
+          { title: "Super Hiko14", text: "最近VRChatに引き籠り気味なVRChatterです。" },
+          { title: "誕生日",       text: "8/14" },
+          { title: "MBTI",         text: "INFP-T" },
+          { title: "よくいる場所", text: "VRChat。ときどき Minecraft" },
+          { title: "高級ジェネ™",  text: "Minecraft統合版サーバーのオーナー。総参加人数3700人以上", url: "https://kokyujene.super-hiko14.com" },
+          { title: "得意なこと",   text: "コマンドを組んだり、建築をしたり" },
+          { title: "つくるもの",   text: "「これあったら便利かも」を、乱雑に" },
       ]},
-      { label: "見ちゃう?", items: [
-          { label: "ツミキapp", url: "https://tsumiki.app/",          msg: "使ってくれたら喜びます" },
-          { label: "ofuse",     url: "https://ofuse.me/superhiko14/", msg: "お手紙やご支援喜びます" },
+      { label: "Works", hash: "works", items: [
+          { label: "作ったもの", items: [
+              { title: "ツミキapp",   text: "勉強や作業のお供にどうぞ", url: "https://tsumiki.app/" },
+              { title: "高級ジェネ™", text: "Minecraft統合版のサーバー", url: "https://kokyujene.super-hiko14.com" },
+              { title: "トイエバ",    text: "打てば返る万能ボックス", url: "/monooki/toieba/" },
+              { title: "トイエバ for Windows", text: "Alt+Space で呼び出せる", url: "/monooki/toieba-windows/" },
+              { title: "文綴",        text: "軽く、でもこだわる。そんなメモです。", url: "/monooki/memo/" },
+              { title: "ポリゴンアート", text: "背景をお洒落にしたいときに", url: "/monooki/polygon/" },
+          ]},
+          { label: "ドット絵", items: [
+              { img: "/sozai/images/works/e_hiko.png",     pixel: true, pic: true, title: "Super Hiko14" },
+              { img: "/sozai/images/works/e_hiko_vrc.png", pixel: true, pic: true, title: "Super Hiko14 (VRC)" },
+              { img: "/sozai/images/works/e_kento.png",    pixel: true, pic: true, title: "Kento" },
+              { img: "/sozai/images/works/e_remu.png",     pixel: true, pic: true, title: "Remu" },
+              { img: "/sozai/images/works/e_sol.png",      pixel: true, pic: true, title: "Sol" },
+          ]},
+      ]},
+      { label: "リンク", items: [
+          { label: "Mail",    url: "mailto:info@tsumiki.app" },
+          { label: "X",       url: "https://x.com/KokyuJene" },
+          { label: "Discord", url: "https://discord.com/users/1375710396123451503" },
+          { label: "YouTube", items: [
+              { label: "@super-hiko14", url: "https://www.youtube.com/@super-hiko14" },
+              { label: "@KokyuJene",    url: "https://www.youtube.com/@KokyuJene" },
+          ]},
+          { label: "お問い合わせ", url: "/contact/", msg: "ご連絡はこちらから" },
       ]},
       { label: "雑記", items: [
           { label: "Blog", url: "https://super-hiko14.me/blog/",  msg: "適当に殴り書きしてます" },
           { label: "日記", url: "https://super-hiko14.me/diary/", msg: "更新がよく途絶える1行日記です" },
       ]},
-      { label: "いろいろ", items: [
-          { label: "About",        about: true,      msg: "どんな人かとか" },
-          { label: "物置場",       url: "/monooki/", msg: "気まぐれに作ったツールたち" },
-          { label: "お問い合わせ", url: "/contact/", msg: "ご連絡はこちらから" },
+      { label: "見ちゃう?", items: [
+          { label: "ツミキapp", url: "https://tsumiki.app/",          msg: "使ってくれたら喜びます" },
+          { label: "ofuse",     url: "https://ofuse.me/superhiko14/", msg: "お手紙やご支援喜びます" },
       ]},
       { label: "VRChat ›", goto: "vrc" },
     ],
@@ -604,28 +459,30 @@ const MODES = {
 const $ = id => document.getElementById(id);
 const rootEl = document.documentElement;
 const hero = $("hero"), stage = $("stage"), me = $("me"), sprites = $("sprites");
-const about = $("about"), aboutTitle = $("aboutTitle"), plain = $("plain");
-const reduceMotion = matchMedia("(prefers-reduced-motion:reduce)");
+const plain = $("plain");
 
 $("year").textContent = new Date().getFullYear();
 $("owner").textContent = COPYRIGHT_NAME;
 
 /* ---------- 状態 ---------- */
-const state = { mode: "normal", open: false, group: null };
+// path は、いまひらいている中身の列(いちばん上だけなら空)
+const state = { mode: "normal", open: false, path: [] };
 let busy = false;        // モード切り替えのアニメーション中
-let aboutOpen = false;
 
-/* ---------- ボタンを作る ---------- */
+/* ---------- ボタン・カードを作る ---------- */
 const opensInNewTab = u => {
   if (u.startsWith("mailto:") || u.startsWith("/")) return false;
   try { return !SAME_TAB_HOSTS.includes(new URL(u).hostname); }
   catch (_) { return true; }
 };
+function setLink(a, url){
+  a.href = url;
+  if (opensInNewTab(url)) { a.target = "_blank"; a.rel = "noopener noreferrer"; }
+}
 function makeChip(it){
   if (it.url) {
     const a = document.createElement("a");
-    a.className = "chip"; a.href = it.url; a.textContent = it.label;
-    if (opensInNewTab(it.url)) { a.target = "_blank"; a.rel = "noopener noreferrer"; }
+    a.className = "chip"; a.textContent = it.label; setLink(a, it.url);
     return a;
   }
   const b = document.createElement("button");
@@ -638,33 +495,64 @@ function makeChip(it){
   }
   return b;
 }
+function makeCard(it){
+  const c = document.createElement(it.url ? "a" : "div");
+  c.className = "card";
+  if (it.url) setLink(c, it.url);
+  if (it.pic || (it.img && !it.text && !it.items)) c.classList.add("pic");
+  if (it.img) {
+    const im = document.createElement("img");
+    im.className = "ph" + (it.pixel ? " px" : "");
+    im.src = it.img; im.width = 48; im.height = 48; im.draggable = false;
+    im.alt = it.pic ? (it.title || "") + "のドット絵" : "";
+    c.appendChild(im);
+  }
+  if (it.title || it.text) {
+    const tx = document.createElement("span"); tx.className = "tx";
+    if (it.title) { const t = document.createElement("span"); t.className = "tt"; t.textContent = it.title; tx.appendChild(t); }
+    if (it.text)  { const d = document.createElement("span"); d.className = "ds"; d.textContent = it.text;  tx.appendChild(d); }
+    c.appendChild(tx);
+  }
+  if (it.url && !c.classList.contains("pic")) {
+    const g = document.createElement("span"); g.className = "go"; g.textContent = "›"; g.setAttribute("aria-hidden", "true");
+    c.appendChild(g);
+  }
+  if (it.items) {
+    c.classList.add("has-more");
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip mini"; b.textContent = it.more || "ひらく ›";
+    b.setAttribute("aria-haspopup", "true");
+    c.appendChild(b);
+  }
+  return c;
+}
 
 const allNodes = [];
-const aboutButtons = [];
-const built = {};   // モードごとの { root, groups: Map(node → children), groupBack }
+const built = {};   // モードごとの { root, groups: Map(node → 中身), groupBack, hashes }
+const groupBacks = new Set();   // 「‹ もどる」ボタン
 
-function makeNode(it, b){
-  const chip = makeChip(it);
-  let content = chip;
-  if (it.msg) {
+function makeNode(it, b, path){
+  const isCard = !!(it.title || it.img);
+  const el = isCard ? makeCard(it) : makeChip(it);
+  let content = el;
+  if (!isCard && it.msg) {
     content = document.createElement("div"); content.className = "pair";
     const m = document.createElement("span"); m.className = "msg"; m.textContent = it.msg;
-    content.append(chip, m);
+    content.append(el, m);
   }
   const n = document.createElement("div");
-  n.className = "node"; n.appendChild(content); stage.appendChild(n);
+  n.className = "node" + (isCard ? " is-card" : "");
+  n.appendChild(content); hero.appendChild(n);   // 絵ではなく1画面に置く(絵の大きさが変わってもずれない)
   allNodes.push(n);
 
+  const here = [...path, n];
+  if (it.hash) b.hashes[it.hash] = here;
   if (it.items) {
-    b.groups.set(n, it.items.map(child => makeNode(child, b)));
-    chip.addEventListener("click", () => { if (!busy) { state.group = n; render(); } });
+    b.groups.set(n, it.items.map(child => makeNode(child, b, here)));
+    const opener = isCard ? el.querySelector(".mini") : el;
+    opener.addEventListener("click", () => { if (!busy) go(here); });
   } else if (it.goto) {
-    chip.addEventListener("click", () => switchMode(it.goto));
-  } else if (it.about) {
-    chip.setAttribute("aria-controls", "about");
-    chip.setAttribute("aria-expanded", "false");
-    aboutButtons.push(chip);
-    chip.addEventListener("click", () => setAbout(!aboutOpen));
+    el.addEventListener("click", () => switchMode(it.goto));
   }
   return n;
 }
@@ -673,61 +561,369 @@ function makeNode(it, b){
 function addPlainLinks(items){
   items.forEach(it => {
     if (it.items) addPlainLinks(it.items);
-    else if (it.url) {
+    if (it.url) {
       const a = document.createElement("a");
-      a.href = it.url; a.textContent = it.label; a.tabIndex = -1;
+      a.href = it.url; a.textContent = it.label || it.title; a.tabIndex = -1;
       plain.appendChild(a);
     }
   });
 }
 
 for (const [key, mode] of Object.entries(MODES)) {
-  const b = built[key] = { root: [], groups: new Map(), groupBack: null };
-  b.root = mode.items.map(it => makeNode(it, b));
+  const b = built[key] = { root: [], groups: new Map(), groupBack: null, hashes: {} };
+  b.root = mode.items.map(it => makeNode(it, b, []));
   if (b.groups.size) {
-    b.groupBack = makeNode({ label: BACK_LABEL, back: true }, b);
+    b.groupBack = makeNode({ label: BACK_LABEL, back: true }, b, []);
+    groupBacks.add(b.groupBack);
     b.groupBack.querySelector(".chip").addEventListener("click", () => {
-      if (!busy) { state.group = null; render(); }
+      if (!busy) go(state.path.slice(0, -1));
     });
   }
   addPlainLinks(mode.items);
 }
 
-/* ---------- 絵のまわりの楕円に並べる(最初の1画面からはみ出さないよう調整) ---------- */
-const WOBBLE = [1.0, 1.1, 0.98, 1.08, 1.04, 0.96];
+/* ---------- 絵のまわりに並べる ----------
+   絵の「色がついている形」から、どれも同じだけ離れた場所に置く(近い・遠いのばらつきをなくす)。
+   1. 並べたい向き(真上から時計回りに等間隔)へ、絵から GAP_ME だけ離れるところまで進む
+   2. ほかのものや画面の端とぶつかるときは、向きを少しずつずらすか、少しだけ外へ出す
+   ランダムにはしないので、同じ画面の大きさなら何度ひらいても同じ場所に出る */
 const EDGE = 10, FOOTER_SPACE = 36;
 
 function visibleSet(){
   if (!state.open) return [];
   const b = built[state.mode];
-  return state.group ? [...b.groups.get(state.group), b.groupBack] : b.root;
+  if (!state.path.length) return b.root;
+  return [...b.groups.get(state.path[state.path.length - 1]), b.groupBack];
 }
-function place(set){
-  const r = me.getBoundingClientRect();
-  const area = hero.getBoundingClientRect();
-  const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-  const rx = r.width * 0.57, ry = r.height * 0.6;
-  const n = set.length;
-  const step = 360 / n;
-  const off = (n === 3 || n === 6 || n === 8) ? 0 : 0.5;   // 3・6・8個のときは真上にも置く
-  set.forEach((c, i) => {
-    const a = (-90 + (i + off) * step) * Math.PI / 180;
-    const k = WOBBLE[i % WOBBLE.length];
-    const hw = c.offsetWidth / 2, hh = c.offsetHeight / 2;
-    const pair = c.querySelector(".pair") ? 1 : 0;
-    let tx = cx + Math.cos(a) * (rx * k + hw * (0.9 + pair * 0.3));
-    let ty = cy + Math.sin(a) * (ry * (k + pair * 0.14) + hh * (0.6 + pair * 0.5));
-    tx = Math.min(Math.max(tx, area.left + hw + EDGE), area.right - hw - EDGE);
-    ty = Math.min(Math.max(ty, area.top + hh + EDGE), area.bottom - hh - EDGE - FOOTER_SPACE);
-    c.style.left = (tx - r.left) + "px";
-    c.style.top  = (ty - r.top) + "px";
-    c.style.setProperty("--dx", (cx - tx) + "px");
-    c.style.setProperty("--dy", (cy - ty) + "px");
-    c.style.setProperty("--i", i);
+const boxAt = (x, y, w, h) => ({ l: x - w / 2, r: x + w / 2, t: y - h / 2, b: y + h / 2 });
+// 2つの四角のすきま(重なっていれば 0)
+const gapBetween = (a, b) => Math.hypot(
+  Math.max(0, b.l - a.r, a.l - b.r),
+  Math.max(0, b.t - a.b, a.t - b.b));
+
+// 絵の形を、横長の帯の集まりとして読みとる(絵ごとに1回だけ)
+const shapeCache = new Map();
+// 形の「くびれ」をならす(輪ゴムをかけたような外形にする)。
+// くびれに合わせると、首や胴の横のものだけ近く見えてしまうので
+function hullBands(bands){
+  const pts = [];
+  bands.forEach(b => pts.push([b.l, b.t], [b.l, b.b], [b.r, b.t], [b.r, b.b]));
+  pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const half = list => {
+    const h = [];
+    for (const p of list) { while (h.length >= 2 && cross(h[h.length - 2], h[h.length - 1], p) <= 0) h.pop(); h.push(p); }
+    h.pop(); return h;
+  };
+  const hull = [...half(pts), ...half([...pts].reverse())];
+  // 外形を、もういちど横長の帯にもどす
+  return bands.map(b => {
+    let l = Infinity, r = -Infinity;
+    for (const y of [b.t, (b.t + b.b) / 2, b.b]) {
+      hull.forEach((p, i) => {
+        const q = hull[(i + 1) % hull.length];
+        if ((p[1] - y) * (q[1] - y) > 0 || p[1] === q[1]) {
+          if (p[1] === y) { l = Math.min(l, p[0]); r = Math.max(r, p[0]); }
+          return;
+        }
+        const x = p[0] + (q[0] - p[0]) * (y - p[1]) / (q[1] - p[1]);
+        l = Math.min(l, x); r = Math.max(r, x);
+      });
+    }
+    return { l: Math.min(l, b.l), r: Math.max(r, b.r), t: b.t, b: b.b };
   });
 }
+function spriteShape(img){
+  if (shapeCache.has(img.src)) return shapeCache.get(img.src);
+  const N = 64, ROWS = 4;
+  try {
+    if (!img.complete || !img.naturalWidth) throw 0;
+    const cv = document.createElement("canvas"); cv.width = cv.height = N;
+    const g = cv.getContext("2d", { willReadFrequently: true });
+    g.drawImage(img, 0, 0, N, N);
+    const d = g.getImageData(0, 0, N, N).data;
+    const bands = [];
+    for (let y0 = 0; y0 < N; y0 += ROWS) {
+      let mn = N, mx = -1;
+      for (let y = y0; y < y0 + ROWS; y++) for (let x = 0; x < N; x++) {
+        if (d[(y * N + x) * 4 + 3] > 40) { if (x < mn) mn = x; if (x > mx) mx = x; }
+      }
+      if (mx >= 0) bands.push({ l: mn / N, r: (mx + 1) / N, t: y0 / N, b: (y0 + ROWS) / N });
+    }
+    if (!bands.length) throw 0;
+    const shape = hullBands(bands);
+    shapeCache.set(img.src, shape);
+    return shape;
+  } catch (_) {
+    return [{ l: .14, r: .86, t: .1, b: .86 }];   // 読めないときは、だいたいの四角
+  }
+}
+function bodyBoxes(){
+  const img = stage.querySelector(stage.classList.contains("is-vrc") ? ".s1" : ".s0");
+  const r = img.getBoundingClientRect();
+  const boxes = spriteShape(img).map(s => ({
+    l: r.left + s.l * r.width, r: r.left + s.r * r.width,
+    t: r.top + s.t * r.height, b: r.top + s.b * r.height }));
+  const sh = stage.querySelector(".shadow").getBoundingClientRect();   // 足もとのかげ
+  boxes.push({ l: sh.left, r: sh.right, t: sh.top, b: sh.bottom });
+  return boxes;
+}
+
+// 絵の大きさは3段階(0 ふつう・1 小さめ・2 もっと小さめ)。画面の大きさごとに1つ決めたら(baseSize)、
+// メニューをひらいても変えない。カードが多いときは、絵を少し上下にずらして場所をつくることはある(setShift)
+let baseSize = 0;
+const SIZE_CLASS = ["", "roomy", "tiny"];
+const sizeOf = () => SIZE_CLASS.indexOf(SIZE_CLASS.find(k => k && stage.classList.contains(k)) || "");
+function setSize(level){ SIZE_CLASS.forEach((k, i) => { if (k) stage.classList.toggle(k, i === level); }); }
+const setShift = y => { stage.style.translate = y ? `0 ${y}px` : ""; };
+// 絵の大きさを、アニメーションさせずにこっそり測る(ずらす前の、まんなかの位置で)
+function measureBody(level){
+  const prev = sizeOf(), prevShift = stage.style.translate;
+  stage.style.transition = "none";
+  setSize(level); stage.style.translate = "";
+  const body = bodyBoxes();
+  setSize(prev); stage.style.translate = prevShift;
+  void stage.offsetWidth;
+  stage.style.transition = "";
+  return body;
+}
+const unionOf = boxes => boxes.reduce((a, b) => ({ l: Math.min(a.l, b.l), r: Math.max(a.r, b.r), t: Math.min(a.t, b.t), b: Math.max(a.b, b.b) }));
+function putAt(c, x, y, cx, cy, i){
+  const area = hero.getBoundingClientRect();
+  c.style.left = (x - area.left) + "px";
+  c.style.top  = (y - area.top) + "px";
+  c.style.setProperty("--dx", (cx - x) + "px");   // 絵のまんなかから飛び出してくる
+  c.style.setProperty("--dy", (cy - y) + "px");
+  c.style.setProperty("--i", i);
+}
+function boundOf(){
+  const area = hero.getBoundingClientRect();
+  return { l: area.left + EDGE, r: area.right - EDGE, t: area.top + EDGE, b: area.bottom - EDGE - FOOTER_SPACE, area };
+}
+
+function place(set){
+  if (!set.length) { setSize(baseSize); setShift(0); return; }
+  if (set.some(c => c.classList.contains("is-card"))) placeList(set);
+  else placeRing(set);
+}
+
+/* ---- ボタンだけのとき:絵のまわりにぐるっと並べる ---- */
+function placeRing(set){
+  setSize(baseSize); setShift(0);
+  const n = set.length;
+  const body = measureBody(baseSize);
+  const u = unionOf(body);
+  const cx = (u.l + u.r) / 2, cy = (u.t + u.b) / 2;
+  const small = innerWidth <= 600;
+  const GAP_ME = small ? 20 : Math.min(56, Math.max(36, (u.r - u.l) * 0.16));   // 絵とのすきま
+  const GAP = small ? 8 : 12;                                                   // となりどうしのすきま
+  const step = 360 / n;
+  const off = (n === 3 || n === 6 || n === 8) ? 0 : 0.5;   // 3・6・8個のときは真上にも置く
+  const bound = boundOf(), area = bound.area;
+  const inBound = b => b.l >= bound.l && b.r <= bound.r && b.t >= bound.t && b.b <= bound.b;
+  const placed = [];
+
+  // 大きいものから先に場所をとる(向きは並び順のまま)
+  const order = set.map((c, i) => i).sort((a, b) => set[b].offsetWidth * set[b].offsetHeight - set[a].offsetWidth * set[a].offsetHeight);
+  order.forEach(i => {
+    const c = set[i];
+    const w = c.offsetWidth, h = c.offsetHeight;
+    const base = -90 + (i + off) * step;   // ランダムにはしない(同じ画面の大きさなら、いつも同じ場所)
+    let best = null, bestScore = Infinity;
+    for (let dA = 0; dA <= 180 && dA * 2.5 < bestScore; dA += 3) {
+      for (const sg of dA ? [1, -1] : [1]) {
+        const a = (base + sg * dA) * Math.PI / 180, dx = Math.cos(a), dy = Math.sin(a);
+        const clear = t => { const bx = boxAt(cx + dx * t, cy + dy * t, w, h); return body.every(b => gapBetween(bx, b) >= GAP_ME); };
+        let lo = 0, hi = Math.hypot(area.width, area.height);
+        if (!clear(hi)) continue;
+        for (let k = 0; k < 16; k++) { const mid = (lo + hi) / 2; if (clear(mid)) hi = mid; else lo = mid; }
+        for (let extra = 0; extra <= 200; extra += 4) {
+          const score = extra * 1.2 + dA * 2.5;   // 外へ出すより、向きをずらすほうを少しだけ好む
+          if (score >= bestScore) break;
+          const x = cx + dx * (hi + extra), y = cy + dy * (hi + extra);
+          const bx = boxAt(x, y, w, h);
+          if (!inBound(bx)) break;
+          if (placed.some(p => gapBetween(bx, p) < GAP)) continue;
+          bestScore = score; best = { x, y };
+          break;
+        }
+      }
+    }
+    if (!best) {   // どうしても入らないときは、画面の中でいちばん空いているところ
+      best = { x: cx, y: cy }; let bestOv = Infinity;
+      for (let y = bound.t + h / 2; y <= bound.b - h / 2; y += 8) for (let x = bound.l + w / 2; x <= bound.r - w / 2; x += 8) {
+        const bx = boxAt(x, y, w, h);
+        const ov = [...body, ...placed].reduce((s, p) => s + Math.max(0, GAP - gapBetween(bx, p)), 0);
+        if (ov < bestOv) { bestOv = ov; best = { x, y }; }
+      }
+    }
+    placed.push(boxAt(best.x, best.y, w, h));
+    putAt(c, best.x, best.y, cx, cy, i);
+  });
+}
+
+/* ---- カードがあるとき:幅をそろえて、絵の上下(広い画面では左右)にきれいに並べる ----
+   並び順は書いた順のまま。「‹ もどる」はいつも最後(下)に置く */
+// dry のときは並べずに「どの大きさの絵なら入るか」だけ返す(baseSize を決めるのに使う)
+function placeList(set, dry){
+  const back = set.find(c => groupBacks.has(c)) || null;
+  const items = set.filter(c => c !== back);
+  const n = items.length;
+  const small = innerWidth <= 600;
+  const GAP = small ? 8 : 12;
+  const bound = boundOf();
+  const aw = bound.r - bound.l;
+  const isPic = items.every(c => c.querySelector(".card.pic"));
+  const cardOf = items.map(c => c.querySelector(".card"));
+  cardOf.forEach(e => { if (e) e.style.width = ""; });
+  const natWs = items.map(c => c.offsetWidth);
+  const natW = Math.max(...natWs);
+  const backH = back ? back.offsetHeight : 0;
+  // それぞれの幅を決めて、高さを測る
+  const applyW = ws => { cardOf.forEach((e, i) => { if (e) e.style.width = ws[i] + "px"; }); return items.map(c => c.offsetHeight); };
+  const sumH = hs => hs.reduce((s, h) => s + h, 0) + Math.max(0, hs.length - 1) * GAP;
+
+  // 上下に並べる行の組み方
+  const layouts = [];
+  if (isPic) {
+    const cols = Math.max(1, Math.min(n, Math.floor((aw + GAP) / (natW + GAP))));
+    const rows = []; for (let i = 0; i < n; i += cols) rows.push([...Array(Math.min(cols, n - i)).keys()].map(k => i + k));
+    layouts.push({ name: "grid", ws: items.map(() => natW), rows, rank: 1 });
+  } else {
+    const fullW = Math.min(aw, Math.max(natW, small ? aw : 300), 380);
+    const halfW = Math.floor((Math.min(aw, 380) - GAP) / 2);
+    layouts.push({ name: "one", ws: items.map(() => fullW), rows: items.map((_, i) => [i]), rank: 1 });
+    // みじかいカードどうしだけ、2つ横にならべる(誕生日・MBTI など)
+    const short = i => natWs[i] <= halfW;
+    const rows = [], ws = items.map(() => fullW);
+    for (let i = 0; i < n; ) {
+      if (short(i) && i + 1 < n && short(i + 1)) { rows.push([i, i + 1]); ws[i] = ws[i + 1] = halfW; i += 2; }
+      else { rows.push([i]); i++; }
+    }
+    if (rows.length < n) layouts.push({ name: "pair", ws, rows, rank: 2 });
+    // 最後の手段:ぜんぶ2列
+    if (n >= 3) {
+      const r2 = []; for (let i = 0; i < n; i += 2) r2.push(i + 1 < n ? [i, i + 1] : [i]);
+      layouts.push({ name: "two", ws: items.map(() => halfW), rows: r2, rank: 100 });
+    }
+  }
+
+  const plans = [];
+  for (const size of dry ? [0, 1, 2] : [baseSize]) {
+    const GAP_ME = size === 2 ? 12 : small ? 18 : 36;
+    const u = unionOf(measureBody(size));
+    const cx = (u.l + u.r) / 2, cy = (u.t + u.b) / 2;
+
+    // 左右に1列ずつ(広い画面)
+    {
+      const W = isPic ? natW : Math.min(natW, 300);
+      const hs = applyW(items.map(() => W));
+      const k = Math.ceil(n / 2);
+      const fitsX = u.l - GAP_ME - W >= bound.l && u.r + GAP_ME + W <= bound.r;
+      const hL = sumH(hs.slice(0, k)), hR = sumH(hs.slice(k));
+      const colTop = h => Math.min(Math.max(cy - h / 2, bound.t), bound.b - h);
+      // 「‹ もどる」は絵の下。左右の列のすきまより広いときは、列より下に置く
+      let backY = u.b + GAP_ME;
+      if (back && back.offsetWidth / 2 > (u.r - u.l) / 2 + GAP_ME - GAP)
+        backY = Math.max(backY, colTop(hL) + hL + GAP, colTop(hR) + hR + GAP);
+      const fitsY = Math.max(hL, hR) <= bound.b - bound.t && (!back || backY + backH <= bound.b);
+      plans.push({ size, GAP_ME, kind: "side", ws: items.map(() => W), fits: fitsX && fitsY, u, cx, cy, k, backY, rank: size * 3 });
+      // 絵の下に場所がないとき(横向きのスマホなど)は、右の列のいちばん下に「‹ もどる」
+      if (back) {
+        const fitsY2 = Math.max(hL, hR + GAP + backH) <= bound.b - bound.t;
+        plans.push({ size, GAP_ME, kind: "side", ws: items.map(() => W), fits: fitsX && fitsY2, u, cx, cy, k, backInCol: true, rank: size * 3 + 0.5 });
+      }
+    }
+    // 上下に(せまい画面)
+    for (const L of layouts) {
+      const hs = applyW(L.ws);
+      const rowH = L.rows.map(r => Math.max(...r.map(i => hs[i])));
+      const roomTop = u.t - GAP_ME - bound.t;
+      const roomBot = bound.b - (u.b + GAP_ME);
+      // 上と下に何行ずつ置くか。片方が入りきらないときは、絵を上か下へ少しずらす。
+      // 全部入る中で、絵があまり動かず、上下が釣り合うものを選ぶ
+      let best = null;
+      for (let top = 0; top <= L.rows.length; top++) {
+        const hT = sumH(rowH.slice(0, top));
+        const bRows = rowH.slice(top);
+        const hB = sumH(bRows) + (back ? (bRows.length ? GAP : 0) + backH : 0);
+        const over = Math.max(0, hT + hB - roomTop - roomBot);
+        const shift = hT > roomTop ? hT - roomTop : hB > roomBot ? roomBot - hB : 0;
+        const score = over * 1000 + Math.abs(shift) + Math.abs(hT - hB) * 0.5;
+        if (!best || score < best.score) best = { top, score, over, shift };
+      }
+      plans.push({ size, GAP_ME, kind: "tb", ws: L.ws, rows: L.rows, rowH, fits: best.over === 0, over: best.over,
+                   top: best.top, shift: best.shift, u, cx, cy, rank: L.rank === 100 ? 100 + size : size * 3 + L.rank });
+    }
+  }
+  // 好きな順:絵が大きいまま(左右 → 上下1列 → 短いカードを2つずつ) → 絵を小さくして同じ順 → ぜんぶ2列。
+  // どれも入らなければ、はみ出しがいちばん少ないもの
+  plans.sort((a, b) => a.rank - b.rank);
+  const plan = plans.find(p => p.fits) || plans.filter(p => p.kind === "tb").sort((a, b) => a.over - b.over || a.rank - b.rank)[0];
+  if (dry) {   // 並べ方はなんでもいいので、いちばん大きい絵のまま入るもの
+    const fit = plans.filter(p => p.fits);
+    return fit.length ? Math.min(...fit.map(p => p.size)) : 2;
+  }
+  const GAP_ME = plan.GAP_ME;
+  setSize(plan.size);
+  setShift(plan.shift || 0);
+  applyW(plan.ws);
+  const sh = plan.shift || 0;
+  const u = { ...plan.u, t: plan.u.t + sh, b: plan.u.b + sh }, cx = plan.cx, cy = plan.cy + sh;
+  const clampX = (x, w) => Math.min(Math.max(x, bound.l + w / 2), bound.r - w / 2);
+  const clampY = (y, h) => Math.min(Math.max(y, bound.t + h / 2), bound.b - h / 2);
+  let idx = 0;
+
+  if (plan.kind === "side") {
+    const right = plan.backInCol ? [...items.slice(plan.k), back] : items.slice(plan.k);
+    [items.slice(0, plan.k), right].forEach((col, side) => {
+      const h = sumH(col.map(c => c.offsetHeight));
+      let y = clampY(cy, h) - h / 2;
+      const x = side === 0 ? u.l - GAP_ME - plan.ws[0] / 2 : u.r + GAP_ME + plan.ws[0] / 2;
+      col.forEach(c => {
+        const ch = c.offsetHeight;
+        putAt(c, x, y + ch / 2, cx, cy, idx++);
+        y += ch + GAP;
+      });
+    });
+    if (back && !plan.backInCol) putAt(back, cx, clampY(plan.backY + backH / 2, backH), cx, cy, idx++);
+    return;
+  }
+
+  // 上下
+  const { rows, rowH, top } = plan;
+  let y = Math.max(bound.t, u.t - GAP_ME - sumH(rowH.slice(0, top)));
+  rows.forEach((row, r) => {
+    if (r === top) y = Math.max(y, u.b + GAP_ME);   // ここから絵の下
+    const rowW = row.reduce((s, i) => s + items[i].offsetWidth, 0) + (row.length - 1) * GAP;
+    let x = clampX(cx, rowW) - rowW / 2;
+    row.forEach(i => {
+      const w = items[i].offsetWidth;
+      putAt(items[i], x + w / 2, y + rowH[r] / 2, cx, cy, idx++);
+      x += w + GAP;
+    });
+    y += rowH[r] + GAP;
+  });
+  if (back) {
+    if (top === rows.length) y = u.b + GAP_ME;
+    putAt(back, cx, clampY(y + backH / 2, backH), cx, cy, idx++);
+  }
+}
+let lastSet = [];
 function show(set){
+  const changed = set.length !== lastSet.length || set.some((c, i) => c !== lastSet[i]);
   place(set);
+  if (changed) {
+    // 前の画面にも出ていたもの(「‹ もどる」など)も、いちど絵の中にもどしてから、もう一度ぽんっと出す
+    set.forEach(c => {
+      if (!c.classList.contains("show")) return;
+      c.style.transition = "none";
+      c.classList.remove("show");
+      void c.offsetWidth;
+      c.style.transition = "";
+    });
+    lastSet = set;
+  }
   allNodes.forEach(c => c.classList.toggle("show", set.includes(c)));
   me.setAttribute("aria-expanded", String(state.open));
   stage.classList.toggle("is-open", state.open || busy);
@@ -735,28 +931,51 @@ function show(set){
 }
 const render = () => show(visibleSet());
 
+// 中身をひらく(path が空ならいちばん上)。アドレス(URL)は変えない
+function go(path){
+  state.open = true;
+  state.path = path;
+  render();
+}
+
 /* ---------- 絵を押したとき ---------- */
 function hop(){
   sprites.classList.remove("hop"); void sprites.offsetWidth; sprites.classList.add("hop");
 }
 function back(){
   if (busy || !state.open) return;
-  if (state.group) state.group = null; else state.open = false;
-  render();
+  if (state.path.length) go(state.path.slice(0, -1));
+  else { state.open = false; render(); }
 }
 me.addEventListener("click", () => {
   if (busy) return;
   hop();
-  if (!state.open) { state.open = true; state.group = null; render(); } else back();
+  if (!state.open) go([]); else back();
 });
 // 最初の1画面の、なにもないところを押したらとじる
 hero.addEventListener("click", e => {
   if (busy || !state.open || e.target.closest(".node, .me")) return;
-  state.open = false; state.group = null; render();
+  state.open = false; state.path = []; render();
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape") back(); });
-addEventListener("resize", () => place(visibleSet()));
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => place(visibleSet()));
+// 画面の大きさに合わせて、絵の大きさを1つ決める(いちばん多いカードのまとまりが入る大きさ)
+function updateBaseSize(){
+  let need = 0;
+  for (const b of Object.values(built)) for (const kids of b.groups.values()) {
+    const set = b.groupBack ? [...kids, b.groupBack] : kids;
+    if (set.some(c => c.classList.contains("is-card"))) need = Math.max(need, placeList(set, true));
+  }
+  if (need === baseSize) return;
+  baseSize = need;
+  if (!state.open) {   // とじているときは、アニメーションなしでそっと変える
+    stage.style.transition = "none"; setSize(baseSize); void stage.offsetWidth; stage.style.transition = "";
+  }
+}
+const relayout = () => { updateBaseSize(); place(visibleSet()); };
+updateBaseSize();
+addEventListener("resize", relayout);
+addEventListener("load", relayout);   // 絵の形を読めるようになってから、もう一度
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(relayout);
 
 /* ---------- モードの切り替え(背景・絵・ボタンが全部かわる) ---------- */
 function applyTheme(key){
@@ -764,60 +983,32 @@ function applyTheme(key){
   for (const [name, value] of Object.entries(m.theme)) rootEl.style.setProperty("--" + name, value);
   $("themeColor").content = m.theme.bg;
   stage.classList.toggle("is-vrc", m.sprite === 1);
-  rootEl.dataset.mode = key;   // About のアイコンもいっしょにかわる
+  rootEl.dataset.mode = key;
 }
 function switchMode(key){
   if (busy || key === state.mode) return;
   busy = true;
-  state.group = null;
+  state.path = [];
   show([]);                                   // いまのボタンを絵の中へ
   setTimeout(() => {
     state.mode = key; applyTheme(key); hop();  // 背景と絵がかわる
     setTimeout(() => {
-      state.open = true; render();            // あたらしいボタンがぽんっと出る
-      busy = false;
+      busy = false; go([]);                   // あたらしいボタンがぽんっと出る
     }, 450);
   }, 380);
 }
 
-/* ---------- About をひらく・とじる ---------- */
-function whenBackAtTop(fn){
-  const t0 = performance.now();
-  (function tick(){
-    if (scrollY < 2 || performance.now() - t0 > 1500) fn();
-    else requestAnimationFrame(tick);
-  })();
+/* ---------- /#about・/#works で来たときは、最初からそこをひらく(古い /about/・/monooki/ からもここに来る)
+   ひらいたら # はアドレスから消して、ふつうのトップのアドレスにもどす ---------- */
+function openHash(){
+  const path = built[state.mode].hashes[location.hash.slice(1)];
+  if (path) go(path);
+  if (location.hash) history.replaceState(null, "", location.pathname + location.search);
 }
-function setAbout(open, instant){
-  const behavior = (instant || reduceMotion.matches) ? "auto" : "smooth";
-  if (open === aboutOpen) {
-    if (open) about.scrollIntoView({ behavior, block: "start" });
-    return;
-  }
-  aboutOpen = open;
-  aboutButtons.forEach(b => b.setAttribute("aria-expanded", String(open)));
-  if (open) {
-    rootEl.classList.add("about-open");
-    about.classList.add("open");
-    history.replaceState(null, "", "#about");
-    about.scrollIntoView({ behavior, block: "start" });
-    aboutTitle.focus({ preventScroll: true });
-  } else {
-    history.replaceState(null, "", location.pathname + location.search);
-    me.focus({ preventScroll: true });
-    // 上までもどってからたたむ(途中でまた開かれたらそのまま)
-    const collapse = () => { if (!aboutOpen) { about.classList.remove("open"); rootEl.classList.remove("about-open"); } };
-    if (behavior === "auto" || scrollY < 2) { scrollTo(0, 0); collapse(); }
-    else { scrollTo({ top: 0, behavior }); whenBackAtTop(collapse); }
-  }
+addEventListener("hashchange", openHash);
+if (location.hash) {
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(openHash); else openHash();
 }
-$("aboutClose").addEventListener("click", () => setAbout(false));
-// About の中のもくじ(# を使うと About がとじてしまうので、ボタンでスクロールする)
-document.querySelectorAll("[data-jump]").forEach(b => b.addEventListener("click", () => {
-  $(b.dataset.jump).scrollIntoView({ behavior: reduceMotion.matches ? "auto" : "smooth", block: "start" });
-}));
-addEventListener("hashchange", () => setAbout(location.hash === "#about"));
-if (location.hash === "#about") setAbout(true, true);   // /#about で直接ひらける
 </script>
 </body>
 </html>
