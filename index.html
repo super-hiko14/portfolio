@@ -423,10 +423,10 @@ const MODES = {
           { title: "Super Hiko14", text: "最近VRChatに引き籠り気味なVRChatterです。" },
           { title: "誕生日",       text: "8/14" },
           { title: "MBTI",         text: "INFP-T" },
-          { title: "よくいる場所", text: "VRChat。ときどき Minecraft" },
+          { title: "よくいる場所", text: "VRChat/Minecraft" },
           { title: "高級ジェネ™",  text: "Minecraft統合版サーバーのオーナー。総参加人数3700人以上", url: "https://kokyujene.super-hiko14.com" },
           { title: "得意なこと",   text: "コマンドを組んだり、建築をしたり" },
-          { title: "つくるもの",   text: "「これあったら便利かも」を、乱雑に" },
+          { title: "つくるもの",   text: "よくありそうでも群を抜いて奇想天外を目指しています" },
       ]},
       { label: "Works", hash: "works", items: [
           { label: "作ったもの", items: [
@@ -438,17 +438,18 @@ const MODES = {
               { title: "ポリゴンアート", text: "背景をお洒落にしたいときに", url: "/monooki/polygon/" },
           ]},
           { label: "ドット絵", items: [
-              { img: "/sozai/images/works/e_hiko.png",     pixel: true, pic: true, title: "Super Hiko14" },
-              { img: "/sozai/images/works/e_hiko_vrc.png", pixel: true, pic: true, title: "Super Hiko14 (VRC)" },
-              { img: "/sozai/images/works/e_kento.png",    pixel: true, pic: true, title: "Kento" },
-              { img: "/sozai/images/works/e_remu.png",     pixel: true, pic: true, title: "Remu" },
-              { img: "/sozai/images/works/e_sol.png",      pixel: true, pic: true, title: "Sol" },
+              { img: "/sozai/images/works/e_hiko.png",     pixel: true, pic: true, title: "Super Hiko14のアイコン" },
+              { img: "/sozai/images/works/e_hiko_vrc.png", pixel: true, pic: true, title: "Super Hiko14(VRC)のアイコン" },
+              { img: "/sozai/images/works/e_kento.png",    pixel: true, pic: true, title: "KenNovaのアイコン" },
+              { img: "/sozai/images/works/e_remu.png",     pixel: true, pic: true, title: "RemuRemuのアイコン" },
+              { img: "/sozai/images/works/e_sol.png",      pixel: true, pic: true, title: "Solsticeのアイコン" },
           ]},
       ]},
       { label: "リンク", items: [
           { label: "Mail",    url: "mailto:info@tsumiki.app" },
           { label: "X",       url: "https://x.com/KokyuJene" },
-          { label: "Discord", url: "https://discord.com/users/1375710396123451503" },
+          { label: "Discord(User)", url: "https://discord.com/users/1375710396123451503" },
+          { label: "Discord(鯖)", url: "https://discord.gg/M7KcgkRwyu" },
           { label: "YouTube", items: [
               { label: "@super-hiko14", url: "https://www.youtube.com/@super-hiko14" },
               { label: "@KokyuJene",    url: "https://www.youtube.com/@KokyuJene" },
@@ -841,11 +842,17 @@ function placeList(set, dry){
     }
   }
 
+  // 入りきらないときは、絵を小さくする前に、カードが絵のふちに少しかぶるのをゆるす(まんなかは空けておく)。
+  // OVERLAP は、絵の四角のふちから内がわへ、どこまでかぶっていいか(幅・高さに対する割合)
+  const OVERLAP = [0, .14, .26];
   const plans = [];
-  for (const size of dry ? [0, 1, 2] : [baseSize]) {
+  for (const size of dry ? [0, 1, 2] : [baseSize]) for (let lv = 0; lv < OVERLAP.length; lv++) {
     const GAP_ME = size === 2 ? 12 : small ? 18 : 36;
-    const u = unionOf(measureBody(size));
+    const whole = unionOf(measureBody(size));
+    const fx = (whole.r - whole.l) * OVERLAP[lv], fy = (whole.b - whole.t) * OVERLAP[lv];
+    const u = { l: whole.l + fx, r: whole.r - fx, t: whole.t + fy, b: whole.b - fy };
     const cx = (u.l + u.r) / 2, cy = (u.t + u.b) / 2;
+    const key = size * OVERLAP.length + lv;   // 小さいほど好き:絵が大きく、かぶりが少ない
 
     // 左右に1列ずつ(広い画面)
     {
@@ -860,11 +867,11 @@ function placeList(set, dry){
       if (back && back.offsetWidth / 2 > (u.r - u.l) / 2 + GAP_ME - GAP)
         backY = Math.max(backY, colTop(hL) + hL + GAP, colTop(hR) + hR + GAP);
       const fitsY = Math.max(hL, hR) <= bound.b - bound.t && (!back || backY + backH <= bound.b);
-      plans.push({ size, GAP_ME, kind: "side", ws: items.map(() => W), fits: fitsX && fitsY, u, cx, cy, k, backY, rank: size * 3 });
+      plans.push({ size, GAP_ME, kind: "side", ws: items.map(() => W), fits: fitsX && fitsY, u, cx, cy, k, backY, rank: key * 3 });
       // 絵の下に場所がないとき(横向きのスマホなど)は、右の列のいちばん下に「‹ もどる」
       if (back) {
         const fitsY2 = Math.max(hL, hR + GAP + backH) <= bound.b - bound.t;
-        plans.push({ size, GAP_ME, kind: "side", ws: items.map(() => W), fits: fitsX && fitsY2, u, cx, cy, k, backInCol: true, rank: size * 3 + 0.5 });
+        plans.push({ size, GAP_ME, kind: "side", ws: items.map(() => W), fits: fitsX && fitsY2, u, cx, cy, k, backInCol: true, rank: key * 3 + 0.5 });
       }
     }
     // 上下に(せまい画面)
@@ -886,10 +893,11 @@ function placeList(set, dry){
         if (!best || score < best.score) best = { top, score, over, shift };
       }
       plans.push({ size, GAP_ME, kind: "tb", ws: L.ws, rows: L.rows, rowH, fits: best.over === 0, over: best.over,
-                   top: best.top, shift: best.shift, u, cx, cy, rank: L.rank === 100 ? 100 + size : size * 3 + L.rank });
+                   top: best.top, shift: best.shift, u, cx, cy, rank: L.rank === 100 ? 100 + key : key * 3 + L.rank });
     }
   }
-  // 好きな順:絵が大きいまま(左右 → 上下1列 → 短いカードを2つずつ) → 絵を小さくして同じ順 → ぜんぶ2列。
+  // 好きな順:絵が大きいまま(左右 → 上下1列 → 短いカードを2つずつ) → ふちに少しかぶせて同じ順
+  // → もう少しかぶせて同じ順 → (それでもだめなら)絵を小さくして同じ順 → ぜんぶ2列。
   // どれも入らなければ、はみ出しがいちばん少ないもの
   plans.sort((a, b) => a.rank - b.rank);
   const plan = plans.find(p => p.fits) || plans.filter(p => p.kind === "tb").sort((a, b) => a.over - b.over || a.rank - b.rank)[0];
