@@ -57,14 +57,12 @@
   --safe-bottom:env(safe-area-inset-bottom,0px);
   --safe-left:env(safe-area-inset-left,0px);
   --safe-right:env(safe-area-inset-right,0px);
-  /* iPhone(iOS 26 から)は、下のツールバーがページの上に浮いていて、そこに置いたものが隠れる。
-     そのぶんを下にあけておく(JS が html に .ios をつける) */
-  --bar:0px;
-  --foot:calc(2.6rem + var(--safe-bottom) + var(--bar));   /* フッターの高さ */
+  /* 下の余白(ホームバーなど)。ページが画面のいちばん下まで届いていないとき(ブラウザのツールバーが下にあるとき)は、
+     JS が 0 にする */
+  --pad-bottom:var(--safe-bottom);
+  --foot:calc(2.6rem + var(--pad-bottom));   /* フッターの高さ */
   box-sizing:border-box;
 }
-/* 下からあわせて 78px 以上(ホームバーのない iPhone SE でも同じくらいあける)。横向きのときは、ツールバーは上にある */
-@media (orientation:portrait){html.ios{--bar:max(44px,calc(78px - var(--safe-bottom)))}}
 *,*::before,*::after{box-sizing:inherit}
 /* 1画面だけ。スクロールもひっぱり(バウンド)もさせない */
 html,body{overflow:hidden;overscroll-behavior:none}
@@ -83,9 +81,10 @@ body{
 /* 最初の1画面(絵とボタン) */
 .hero{
   position:relative;overflow:hidden;
-  /* ブラウザが実際に見せている高さ(--app-h、JS が測る)より高くしない。はみ出すと押せなくなる */
-  height:100vh;height:100svh;height:min(100svh,var(--app-h,100svh));
-  padding:var(--safe-top) var(--safe-right) calc(var(--safe-bottom) + var(--bar)) var(--safe-left);
+  /* 見えている高さぴったり。dvh を基本に、JS が実際に測った高さ(--app-h)があればそれを使う
+     (ブラウザによっては svh・dvh がツールバーの裏まで含んだ高さになり、下が隠れて押せなくなるため) */
+  height:100vh;height:100dvh;height:var(--app-h,100dvh);
+  padding:var(--safe-top) var(--safe-right) var(--pad-bottom) var(--safe-left);
   display:grid;place-items:center;
 }
 /* 絵の大きさ。登録しておくと、大きさが変わるときになめらかに動く */
@@ -349,7 +348,7 @@ footer{
   position:relative;
   height:var(--foot);margin-top:calc(var(--foot) * -1);
   display:flex;flex-direction:column;justify-content:flex-end;
-  padding:0 1rem calc(.9rem + var(--safe-bottom) + var(--bar));
+  padding:0 1rem calc(.9rem + var(--pad-bottom));
   text-align:center;font-size:16px;color:var(--line);
   transition:color var(--swap-time) ease;
   pointer-events:none;   /* 画面幅いっぱいの透明な帯が、下のほうのボタンをふさがないように */
@@ -498,13 +497,15 @@ const $ = id => document.getElementById(id);
 const rootEl = document.documentElement;
 const hero = $("hero"), stage = $("stage"), me = $("me"), sprites = $("sprites");
 const footLine = document.querySelector("footer p");
-// iPhone は下のツールバーが浮いているので、そのぶんをあける(CSS の --bar)
-if (/iPhone|iPod/.test(navigator.userAgent)) document.documentElement.classList.add("ios");
 // 実際に見えている高さ。100svh が見えている高さより大きいブラウザがあるので、JS でも測っておく
 const measureHeight = () => {
   const vv = window.visualViewport;
   const h = Math.min(innerHeight, vv ? vv.height * vv.scale : innerHeight);   // 拡大中でも、もとの高さで
-  if (h > 0) document.documentElement.style.setProperty("--app-h", Math.round(h) + "px");
+  const root = document.documentElement.style;
+  if (h > 0) root.setProperty("--app-h", Math.round(h) + "px");
+  // ページが画面のいちばん下まで届いていない(下にブラウザのツールバーがある)なら、ホームバーのぶんの余白はいらない
+  const screenH = innerWidth < innerHeight ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
+  root.setProperty("--pad-bottom", h > 0 && h < screenH - 1 ? "0px" : "var(--safe-bottom)");
   // カードを詰めるかどうか:上下の余白(ノッチ・ツールバー)を引いた高さで決める
   const cs = getComputedStyle(hero);
   const room = (h > 0 ? h : innerHeight) - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
