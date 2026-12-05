@@ -167,8 +167,8 @@ body{
 .pair{display:flex;flex-direction:column;align-items:center;gap:.4rem}
 .msg{
   --p:3px;
-  display:block;max-width:16em;padding:calc(.4rem + var(--p)) calc(.95rem + var(--p));
-  color:var(--line);font-size:16px;line-height:1.3;text-align:center;
+  display:block;max-width:min(20em,calc(100vw - 40px));padding:calc(.4rem + var(--p)) calc(.95rem + var(--p));
+  color:var(--line);font-size:16px;line-height:1.3;text-align:center;text-wrap:balance;
   user-select:none;
 }
 @supports (background:color-mix(in srgb,red,blue)){
@@ -749,7 +749,9 @@ function placeRing(set){
   const u = unionOf(body);
   const cx = (u.l + u.r) / 2, cy = (u.t + u.b) / 2;
   const small = innerWidth <= 600;
-  const GAP_ME = small ? 20 : Math.min(56, Math.max(36, (u.r - u.l) * 0.16));   // 絵とのすきま
+  const GAP_ME = small ? 4 : Math.min(56, Math.max(36, (u.r - u.l) * 0.16));   // 絵とのすきま
+  // スマホは場所がせまいので、絵(ほとんど透明)にかぶってもいい。まんなか(顔と体)だけは空けておく
+  const keep = small ? [{ l: u.l + (u.r - u.l) * .27, r: u.r - (u.r - u.l) * .27, t: u.t + (u.b - u.t) * .2, b: u.b - (u.b - u.t) * .22 }] : body;
   const GAP = small ? 8 : 12;                                                   // となりどうしのすきま
   const step = 360 / n;
   const off = (n === 3 || n === 6 || n === 8) ? 0 : 0.5;   // 3・6・8個のときは真上にも置く
@@ -767,7 +769,7 @@ function placeRing(set){
     for (let dA = 0; dA <= 180 && dA * 2.5 < bestScore; dA += 3) {
       for (const sg of dA ? [1, -1] : [1]) {
         const a = (base + sg * dA) * Math.PI / 180, dx = Math.cos(a), dy = Math.sin(a);
-        const clear = t => { const bx = boxAt(cx + dx * t, cy + dy * t, w, h); return body.every(b => gapBetween(bx, b) >= GAP_ME); };
+        const clear = t => { const bx = boxAt(cx + dx * t, cy + dy * t, w, h); return keep.every(b => gapBetween(bx, b) >= GAP_ME); };
         let lo = 0, hi = Math.hypot(area.width, area.height);
         if (!clear(hi)) continue;
         for (let k = 0; k < 16; k++) { const mid = (lo + hi) / 2; if (clear(mid)) hi = mid; else lo = mid; }
@@ -787,7 +789,7 @@ function placeRing(set){
       best = { x: cx, y: cy }; let bestOv = Infinity;
       for (let y = bound.t + h / 2; y <= bound.b - h / 2; y += 8) for (let x = bound.l + w / 2; x <= bound.r - w / 2; x += 8) {
         const bx = boxAt(x, y, w, h);
-        const ov = [...body, ...placed].reduce((s, p) => s + Math.max(0, GAP - gapBetween(bx, p)), 0);
+        const ov = [...keep, ...placed].reduce((s, p) => s + Math.max(0, GAP - gapBetween(bx, p)), 0);
         if (ov < bestOv) { bestOv = ov; best = { x, y }; }
       }
     }
