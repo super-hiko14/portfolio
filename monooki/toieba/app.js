@@ -28,7 +28,7 @@ const STR = {
     todoPh: '新しいToDoを入力してEnter', todoEmpty: 'まだ何もありません', timerPh: '例: 5m 集中タイム (Enterで追加)', timerEmpty: 'タイマーがありません',
     setTheme: 'テーマ', setLang: '言語', setAccent: 'テーマカラー', auto: '自動', light: 'ライト', dark: 'ダーク', customColor: '好きな色を選ぶ',
     bookmarks: 'ブックマーク', clearAll: '全部消去', bmEmpty: 'まだありません。結果の「保存」(Ctrl+S) を押すとここに残せます',
-    copied: 'コピーしました ✓', alts: '別の解釈',
+    copied: 'コピーしました ✓', splitHead: '解釈が分かれました — クリックか Tab で選ぶ',
     kCopy: 'コピー', kRegen: '再生成', kAgain: 'もう一度', kConfirm: '確定', kAlt: '別の解釈に切り替え', kClose: '閉じる',
     todoAdded: 'ToDo追加 ✓', todoDone: 'ToDo完了 ✓', todoRemoved: 'ToDo削除 ✓', todoStart: 'まずは1件追加しよう', todoProgress: (d, n) => d + ' / ' + n + ' 完了',
     timerAdded: 'タイマー開始 ✓', timerRemoved: 'タイマー削除 ✓', timerRestarted: 'タイマーリスタート ✓', timerDone: '終了', timerUp: '時間です',
@@ -44,7 +44,7 @@ const STR = {
     setSize: '文字の大きさ', sizeS: '小', sizeM: '中', sizeL: '大',
     setRound: '角の形', roundR: 'まるい', roundS: 'ひかえめ', roundQ: '四角',
     setFont: '数字の書体', fontMono: '等幅', fontSans: 'ふつう',
-    setQuick: '空欄のとき入力例を出す', setRows: 'くわしい内訳を出す', setAlts: '別の解釈を出す', setSound: 'タイマー終了の音',
+    setQuick: '空欄のとき入力例を出す', setRows: 'くわしい内訳を出す', setAlts: '別の解釈を並べて出す', setSound: 'タイマー終了の音',
     setClose: 'Enter でコピーしたら閉じる', setHistory: '入力履歴を残す (↑↓ で呼び出し)',
     setBackup: 'ブックマーク・ToDo・設定', exportBtn: '書き出す', importBtn: '読み込む', importGo: '読み込む',
     importPh: '書き出したデータをここに貼り付け', exported: 'データをコピーしました。メモ帳などに貼って保存できます',
@@ -59,7 +59,7 @@ const STR = {
     todoPh: 'Type a to-do and press Enter', todoEmpty: 'Nothing here yet', timerPh: 'e.g. 5m focus (Enter to add)', timerEmpty: 'No timers',
     setTheme: 'Theme', setLang: 'Language', setAccent: 'Accent color', auto: 'Auto', light: 'Light', dark: 'Dark', customColor: 'Pick any color',
     bookmarks: 'BOOKMARKS', clearAll: 'Clear all', bmEmpty: 'Nothing yet. Press "Save" (Ctrl+S) on a result to keep it here',
-    copied: 'Copied ✓', alts: 'OTHER READINGS',
+    copied: 'Copied ✓', splitHead: 'SEVERAL READINGS — CLICK OR TAB TO CHOOSE',
     kCopy: 'copy', kRegen: 'regenerate', kAgain: 'again', kConfirm: 'confirm', kAlt: 'switch reading', kClose: 'close',
     todoAdded: 'To-do added ✓', todoDone: 'To-do done ✓', todoRemoved: 'To-do removed ✓', todoStart: 'Add your first one', todoProgress: (d, n) => d + ' / ' + n + ' done',
     timerAdded: 'Timer started ✓', timerRemoved: 'Timer removed ✓', timerRestarted: 'Timer restarted ✓', timerDone: 'Done', timerUp: "Time's up",
@@ -75,7 +75,7 @@ const STR = {
     setSize: 'Text size', sizeS: 'S', sizeM: 'M', sizeL: 'L',
     setRound: 'Corners', roundR: 'Round', roundS: 'Soft', roundQ: 'Square',
     setFont: 'Number font', fontMono: 'Mono', fontSans: 'Regular',
-    setQuick: 'Show examples when empty', setRows: 'Show details', setAlts: 'Show other readings', setSound: 'Timer sound',
+    setQuick: 'Show examples when empty', setRows: 'Show details', setAlts: 'Show other readings side by side', setSound: 'Timer sound',
     setClose: 'Close after Enter copies', setHistory: 'Keep input history (↑↓)',
     setBackup: 'Bookmarks, to-dos, settings', exportBtn: 'Export', importBtn: 'Import', importGo: 'Import',
     importPh: 'Paste exported data here', exported: 'Data copied. Paste it into a text file to keep it',
@@ -149,7 +149,6 @@ function applySettings() {
   root.dataset.round = settings.round;
   root.dataset.font = settings.font;
   root.classList.toggle('no-rows', !settings.rows);
-  root.classList.toggle('no-alts', !settings.alts);
   lang = resolveLang();
   root.lang = lang;
   applyI18n();
@@ -191,7 +190,7 @@ darkMq.addEventListener('change', () => { if (settings.theme === 'auto') applySe
 
 // ===================== 要素 =====================
 const wrap = $('#wrap'), qEl = $('#q'), resEl = $('#result'), labelEl = $('#rlabel'), bigEl = $('#rbig'), rowsEl = $('#rrows'),
-      footEl = $('#rfoot'), altsEl = $('#alts'), regenBtn = $('#regen'),
+      footEl = $('#rfoot'), colsEl = $('#rcols'), regenBtn = $('#regen'),
       settingsEl = $('#settings'), hintsEl = $('#hints'), histWrap = $('#histwrap'), histEl = $('#hist'), quickEl = $('#quick'),
       bmOpen = $('#bmOpen'), bmCount = $('#bmCount'), bookmarkBtn = $('#bookmark'), bmLabel = $('#bmLabel'),
       copyBtn = $('#copyBtn'), copyLabel = $('#copyLabel'), infoBtn = $('#info'), gearBtn = $('#gear'),
@@ -219,11 +218,9 @@ const prefKey = () => results.map(r => r.id).sort().join('|');
 
 function evaluate() {
   results = qEl.value.trim() ? T.interpret(qEl.value, { lang, app: isApp }) : [];
-  if (results.length > 1) {
-    const i = results.findIndex(r => r.id === prefs[prefKey()]);
-    if (i > 0) results.unshift(results.splice(i, 1)[0]);
-  }
-  sel = 0;
+  // 前に選んだ解釈を最初から選んでおく (並び順は変えない。分割表示で左右が入れ替わらないように)
+  const i = results.length > 1 ? results.findIndex(r => r.id === prefs[prefKey()]) : -1;
+  sel = i > 0 ? i : 0;
   render();
 }
 
@@ -256,25 +253,29 @@ function render() {
   if (cmdDrawer && cmdDrawer !== want) { setDrawer(cmdDrawer, false); cmdDrawer = null; }
   if (want && drawers[want].hidden) { setDrawer(want, true); cmdDrawer = want; }
   if (!r || want) {
-    resEl.hidden = true; altsEl.innerHTML = '';
+    resEl.hidden = true; colsEl.innerHTML = '';
     pickerOpen = false;
     updateBookmarkBtn(); updateQuick(); postSize();
     return;
   }
   resEl.hidden = false;
-  labelEl.textContent = r.label;
+  const split = results.length > 1 && settings.alts;
+  resEl.classList.toggle('split', split);
+  labelEl.textContent = split ? t('splitHead') : r.label;
   regenBtn.hidden = !r.regen;
   copyBtn.hidden = !!(r.panel || r.action) || r.big === '' || r.big == null;
   resetCopyBtn();
 
   const hasBig = r.big !== '' && r.big != null;
-  bigEl.hidden = !hasBig;
+  bigEl.hidden = split || !hasBig;
   bigEl.classList.toggle('long', hasBig && String(r.big).length > 22);
   bigEl.innerHTML = (r.swatch ? swatchHtml(r.swatch) : '') + '<span class="bigtext">' + esc(r.big) + '</span><span class="copied" id="copied">' + esc(t('copied')) + '</span>';
   const rows = r.rows || [];
-  rowsEl.hidden = !rows.length;
-  rowsEl.innerHTML = rows.map(([k, v]) =>
-    '<button type="button" class="res-row" data-v="' + esc(v) + '"><span class="k">' + esc(k) + '</span><span class="v">' + esc(v) + '</span></button>').join('');
+  rowsEl.hidden = split || !rows.length;
+  rowsEl.innerHTML = rowsHtml(rows);
+  colsEl.hidden = !split;
+  colsEl.classList.toggle('many', results.length > 2);
+  colsEl.innerHTML = split ? results.map(colHtml).join('') : '';
 
   // パネル
   if (r.panel === 'picker') { pickerOpen = true; paintPicker(); }
@@ -289,17 +290,22 @@ function render() {
   if (r.panel === 'timer') { renderTimerList(); liveTimer = setInterval(renderTimerList, 1000); }
   for (const p of [cpanel, ppanel, tpanel, tmpanel]) p.classList.toggle('first', !hasBig && !rows.length);
 
-  // 毎秒かわる結果 (時計など)
-  if (r.refresh) liveTimer = setInterval(() => {
-    if (current !== r) return;
-    const n = r.refresh();
-    r.big = n.big; r.rows = n.rows;
-    const bt = bigEl.querySelector('.bigtext');
-    if (bt) bt.textContent = n.big;
-    rowsEl.querySelectorAll('.res-row').forEach((el, i) => {
-      if (!n.rows[i]) return;
-      el.dataset.v = n.rows[i][1]; el.querySelector('.v').textContent = n.rows[i][1];
-    });
+  // 毎秒かわる結果 (時計など)。分割表示ではどの列も動かす
+  const live = (split ? results : [r]).filter(x => x.refresh);
+  if (live.length) liveTimer = setInterval(() => {
+    for (const x of live) {
+      if (!results.includes(x)) continue;
+      const n = x.refresh();
+      x.big = n.big; x.rows = n.rows;
+      const box = split ? colsEl.querySelector('.res-col[data-i="' + results.indexOf(x) + '"]') : resEl;
+      if (!box) continue;
+      const bt = box.querySelector(split ? '.col-big .bigtext' : '#rbig .bigtext');
+      if (bt) bt.textContent = n.big;
+      box.querySelectorAll(split ? '.res-rows .res-row' : '#rrows .res-row').forEach((el, i) => {
+        if (!n.rows[i]) return;
+        el.dataset.v = n.rows[i][1]; el.querySelector('.v').textContent = n.rows[i][1];
+      });
+    }
   }, 1000);
 
   // キー操作のヒント
@@ -315,16 +321,25 @@ function render() {
   if (isApp) kb('Esc', t('kClose'));
   footEl.innerHTML = keys.join('');
 
-  // 別の解釈
-  altsEl.innerHTML = results.length < 2 ? '' : '<div class="alts-head">' + esc(t('alts')) + '</div>' + results.map((a, i) => i === sel ? '' :
-    '<button type="button" class="alt" data-i="' + i + '"><span class="alt-label">' + esc(a.label) + '</span>' +
-    '<span class="alt-big">' + (a.swatch ? swatchHtml(a.swatch) : '') + esc(a.big) + '</span></button>').join('');
-
   updateBookmarkBtn();
   updateQuick();
   postSize();
 }
-// 別の解釈を主役にする。次から同じ形の入力ではこちらを先に出す
+function rowsHtml(rows) {
+  return rows.map(([k, v]) =>
+    '<button type="button" class="res-row" data-v="' + esc(v) + '"><span class="k">' + esc(k) + '</span><span class="v">' + esc(v) + '</span></button>').join('');
+}
+// 分割表示の1列 (見出し・答え・内訳)
+function colHtml(a, i) {
+  const big = a.big == null ? '' : String(a.big);
+  return '<div class="res-col' + (i === sel ? ' sel' : '') + '" data-i="' + i + '" role="group" aria-current="' + (i === sel) + '">' +
+    '<div class="col-label">' + esc(a.label) + '</div>' +
+    '<div class="col-big' + (big.length > 14 ? ' long' : '') + '" title="' + esc(t('tCopy')) + '">' + (a.swatch ? swatchHtml(a.swatch) : '') +
+      '<span class="bigtext">' + esc(big) + '</span>' + (i === sel ? '<span class="copied">' + esc(t('copied')) + '</span>' : '') + '</div>' +
+    ((a.rows || []).length ? '<div class="res-rows">' + rowsHtml(a.rows) + '</div>' : '') +
+  '</div>';
+}
+// 別の解釈を主役にする。次から同じ形の入力ではこちらを先に選ぶ
 function promote(i) {
   if (!results[i]) return;
   sel = i;
@@ -332,7 +347,22 @@ function promote(i) {
   store.set('prefs', prefs);
   render();
 }
-altsEl.addEventListener('click', e => { const b = e.target.closest('.alt'); if (b) { promote(+b.dataset.i); qEl.focus(); } });
+// 列をクリック → その解釈を選ぶ。答えをクリック → 選んでコピー。内訳の行 → その値をコピー
+colsEl.addEventListener('click', async e => {
+  const col = e.target.closest('.res-col'); if (!col) return;
+  const i = +col.dataset.i;
+  const row = e.target.closest('.res-row');
+  if (row) {
+    await copyText(row.dataset.v);
+    row.classList.add('done');
+    setTimeout(() => row.classList.remove('done'), 1000);
+    return;
+  }
+  if (i !== sel) promote(i);
+  if (e.target.closest('.swatch') && current && current.kind === 'color') togglePicker();
+  else if (e.target.closest('.col-big')) copyPrimary();
+  qEl.focus();
+});
 
 // 操作の結果を一瞬だけ見せる (ToDo追加 ✓ など)
 function flash(label, big, swatch) {
@@ -343,7 +373,8 @@ function flash(label, big, swatch) {
   labelEl.textContent = label;
   bigEl.hidden = false; bigEl.classList.toggle('long', big.length > 22);
   bigEl.innerHTML = (swatch ? swatchHtml(swatch) : '') + '<span class="bigtext">' + esc(big) + '</span>';
-  rowsEl.hidden = true; regenBtn.hidden = true; copyBtn.hidden = true; footEl.innerHTML = ''; altsEl.innerHTML = '';
+  resEl.classList.remove('split'); colsEl.hidden = true; colsEl.innerHTML = '';
+  rowsEl.hidden = true; regenBtn.hidden = true; copyBtn.hidden = true; footEl.innerHTML = '';
   for (const p of [cpanel, ppanel, tpanel, tmpanel]) p.hidden = true;
   pickerOpen = false;
   updateBookmarkBtn(); updateQuick(); postSize();
@@ -372,7 +403,7 @@ async function copyText(text) {
 async function copyPrimary() {
   if (!current || current.panel || current.action) return;
   await copyText(String(current.copy !== undefined ? current.copy : current.big));
-  const c = $('#copied');
+  const c = resEl.querySelector(resEl.classList.contains('split') ? '.res-col.sel .copied' : '#copied');
   if (c) { c.classList.add('on'); setTimeout(() => c.classList.remove('on'), 1200); }
   copyBtn.classList.add('done'); copyLabel.textContent = t('copiedShort');
   clearTimeout(copyBtnTimer); copyBtnTimer = setTimeout(resetCopyBtn, 1400);
@@ -729,6 +760,7 @@ for (const sw of document.querySelectorAll('.sw')) {
     settings[k] = !settings[k];
     if (k === 'history' && !settings.history) { history = []; store.set('history', history); histIdx = -1; }
     saveSettings();
+    if (qEl.value.trim() && !resEl.hidden) render();
     updateQuick(); postSize();
   });
 }

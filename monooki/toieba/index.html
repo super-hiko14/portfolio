@@ -72,6 +72,8 @@
       </div>
       <div class="res-big" id="rbig" tabindex="0" role="button" data-i18n-title="tCopy"></div>
       <div class="res-rows" id="rrows"></div>
+      <!-- 解釈が割れたときは、ここに左右 (2つ以上なら格子) に並べる -->
+      <div class="res-cols" id="rcols" hidden></div>
 
       <div class="panel" id="cpanel" hidden>
         <div class="cp-row">
@@ -132,8 +134,6 @@
     </div>
   </div>
 
-  <div id="alts"></div>
-
   <div id="settings" class="box drawer" hidden>
     <div class="set-sec" data-i18n="secLook">見た目</div>
     <div class="set-row">
@@ -183,7 +183,7 @@
     </div>
     <div class="set-row"><span class="set-k" data-i18n="setQuick">空欄のとき入力例を出す</span><button type="button" class="sw" role="switch" data-set="quick"></button></div>
     <div class="set-row"><span class="set-k" data-i18n="setRows">くわしい内訳を出す</span><button type="button" class="sw" role="switch" data-set="rows"></button></div>
-    <div class="set-row"><span class="set-k" data-i18n="setAlts">別の解釈を出す</span><button type="button" class="sw" role="switch" data-set="alts"></button></div>
+    <div class="set-row"><span class="set-k" data-i18n="setAlts">別の解釈を並べて出す</span><button type="button" class="sw" role="switch" data-set="alts"></button></div>
     <div class="set-row web-only"><span class="set-k" data-i18n="setSound">タイマー終了の音</span><button type="button" class="sw" role="switch" data-set="sound"></button></div>
     <div class="set-row app-only"><span class="set-k" data-i18n="setClose">Enter でコピーしたら閉じる</span><button type="button" class="sw" role="switch" data-set="closeOnCopy"></button></div>
     <div class="set-row"><span class="set-k" data-i18n="setHistory">入力履歴を残す (↑↓ で呼び出し)</span><button type="button" class="sw" role="switch" data-set="history"></button></div>
