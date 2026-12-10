@@ -27,7 +27,7 @@ const STR = {
     done: '決定', passLen: '長さ', passAmbig: '紛らわしい文字も使う',
     todoPh: '新しいToDoを入力してEnter', todoEmpty: 'まだ何もありません', timerPh: '例: 5m 集中タイム (Enterで追加)', timerEmpty: 'タイマーがありません',
     setTheme: 'テーマ', setLang: '言語', setAccent: 'テーマカラー', auto: '自動', light: 'ライト', dark: 'ダーク', customColor: '好きな色を選ぶ',
-    bookmarks: 'ブックマーク', clearAll: '全部消去', bmEmpty: 'まだありません。結果を出して栞のボタンを押すと残せます',
+    bookmarks: 'ブックマーク', clearAll: '全部消去', bmEmpty: 'まだありません。結果の「保存」(Ctrl+S) を押すとここに残せます',
     copied: 'コピーしました ✓', alts: '別の解釈',
     kCopy: 'コピー', kRegen: '再生成', kAgain: 'もう一度', kConfirm: '確定', kAlt: '別の解釈に切り替え', kClose: '閉じる',
     todoAdded: 'ToDo追加 ✓', todoDone: 'ToDo完了 ✓', todoRemoved: 'ToDo削除 ✓', todoStart: 'まずは1件追加しよう', todoProgress: (d, n) => d + ' / ' + n + ' 完了',
@@ -37,6 +37,19 @@ const STR = {
     hintNote: 'たとえばこんな入力ができる (クリックで試す):',
     noteApp: k => k + ' で呼び出し・Esc で閉じる。終了はトレイアイコンから',
     appSettings: 'アプリの設定 (呼び出しキー・起動時に開始)', getWindows: 'Windows 版 — どの画面からでも Alt+Space で呼び出せます',
+    copy: 'コピー', copiedShort: 'コピー済み ✓', save: '保存', saved: '保存済み', regenShort: '作り直す', tUnsave: 'ブックマークから外す',
+    bmSaved: 'ブックマークに保存 ✓', bmRemoved: 'ブックマークから外しました', clearConfirm: 'もう一度押すと全部消えます',
+    quickHead: '試してみる', quickMore: 'ほかの例 ›',
+    secLook: '見た目', secBehavior: '動作', secData: 'データ',
+    setSize: '文字の大きさ', sizeS: '小', sizeM: '中', sizeL: '大',
+    setRound: '角の形', roundR: 'まるい', roundS: 'ひかえめ', roundQ: '四角',
+    setFont: '数字の書体', fontMono: '等幅', fontSans: 'ふつう',
+    setQuick: '空欄のとき入力例を出す', setRows: 'くわしい内訳を出す', setAlts: '別の解釈を出す', setSound: 'タイマー終了の音',
+    setClose: 'Enter でコピーしたら閉じる', setHistory: '入力履歴を残す (↑↓ で呼び出し)',
+    setBackup: 'ブックマーク・ToDo・設定', exportBtn: '書き出す', importBtn: '読み込む', importGo: '読み込む',
+    importPh: '書き出したデータをここに貼り付け', exported: 'データをコピーしました。メモ帳などに貼って保存できます',
+    imported: n => '読み込みました (' + n + ' 件)', importBad: '読み込めませんでした。書き出したデータをそのまま貼ってください',
+    keysHead: 'キー操作', keys: [['Enter', 'コピー / 確定'], ['Shift+Enter', '作り直す'], ['Tab', '別の解釈'], ['↑ ↓', '入力履歴'], ['Ctrl+S', 'ブックマークに保存'], ['Ctrl+B', 'ブックマーク一覧'], ['Esc', '消す / 閉じる']],
   },
   en: {
     title: 'Toieba — type it, get it', mark: 'TOIEBA', placeholder: 'e.g. 3980 + 10%',
@@ -45,7 +58,7 @@ const STR = {
     done: 'Done', passLen: 'Length', passAmbig: 'Include look-alikes',
     todoPh: 'Type a to-do and press Enter', todoEmpty: 'Nothing here yet', timerPh: 'e.g. 5m focus (Enter to add)', timerEmpty: 'No timers',
     setTheme: 'Theme', setLang: 'Language', setAccent: 'Accent color', auto: 'Auto', light: 'Light', dark: 'Dark', customColor: 'Pick any color',
-    bookmarks: 'BOOKMARKS', clearAll: 'Clear all', bmEmpty: 'Nothing yet. Get a result and press the bookmark button to keep it',
+    bookmarks: 'BOOKMARKS', clearAll: 'Clear all', bmEmpty: 'Nothing yet. Press "Save" (Ctrl+S) on a result to keep it here',
     copied: 'Copied ✓', alts: 'OTHER READINGS',
     kCopy: 'copy', kRegen: 'regenerate', kAgain: 'again', kConfirm: 'confirm', kAlt: 'switch reading', kClose: 'close',
     todoAdded: 'To-do added ✓', todoDone: 'To-do done ✓', todoRemoved: 'To-do removed ✓', todoStart: 'Add your first one', todoProgress: (d, n) => d + ' / ' + n + ' done',
@@ -55,6 +68,19 @@ const STR = {
     hintNote: 'Things you can type (click to try):',
     noteApp: k => k + ' to summon · Esc to close. Quit from the tray icon',
     appSettings: 'App settings (hotkey, start with Windows)', getWindows: 'Windows app — summon it anywhere with Alt+Space',
+    copy: 'Copy', copiedShort: 'Copied ✓', save: 'Save', saved: 'Saved', regenShort: 'Again', tUnsave: 'Remove bookmark',
+    bmSaved: 'Bookmarked ✓', bmRemoved: 'Bookmark removed', clearConfirm: 'Press again to delete all',
+    quickHead: 'TRY', quickMore: 'More ›',
+    secLook: 'APPEARANCE', secBehavior: 'BEHAVIOR', secData: 'DATA',
+    setSize: 'Text size', sizeS: 'S', sizeM: 'M', sizeL: 'L',
+    setRound: 'Corners', roundR: 'Round', roundS: 'Soft', roundQ: 'Square',
+    setFont: 'Number font', fontMono: 'Mono', fontSans: 'Regular',
+    setQuick: 'Show examples when empty', setRows: 'Show details', setAlts: 'Show other readings', setSound: 'Timer sound',
+    setClose: 'Close after Enter copies', setHistory: 'Keep input history (↑↓)',
+    setBackup: 'Bookmarks, to-dos, settings', exportBtn: 'Export', importBtn: 'Import', importGo: 'Import',
+    importPh: 'Paste exported data here', exported: 'Data copied. Paste it into a text file to keep it',
+    imported: n => 'Imported (' + n + ' items)', importBad: 'Could not import. Paste the exported data as is',
+    keysHead: 'KEYS', keys: [['Enter', 'copy / confirm'], ['Shift+Enter', 'regenerate'], ['Tab', 'other reading'], ['↑ ↓', 'history'], ['Ctrl+S', 'bookmark'], ['Ctrl+B', 'bookmarks'], ['Esc', 'clear / close']],
   },
 };
 // 使い方の例
@@ -82,8 +108,25 @@ const HINTS = {
 // ===================== 設定 =====================
 const DEFAULT_ACCENT = '#95af9d';
 const ACCENTS = [DEFAULT_ACCENT, '#d97757', '#5b8fd9', '#c9a243', '#9a6fb0', '#d9708f', '#4fa3a5', '#7d7f86'];
-const settings = Object.assign({ theme: 'auto', lang: 'auto', accent: DEFAULT_ACCENT }, store.get('settings', {}));
-if (!/^#[0-9a-f]{6}$/i.test(settings.accent)) settings.accent = DEFAULT_ACCENT;
+const DEFAULTS = {
+  theme: 'auto', lang: 'auto', accent: DEFAULT_ACCENT, size: 'm', round: 'round', font: 'mono',
+  quick: !isApp,   // アプリは小さな窓のままにしたいので既定はオフ
+  rows: true, alts: true, sound: true, closeOnCopy: true, history: true,
+};
+const CHOICES = { theme: ['auto', 'light', 'dark'], lang: ['auto', 'ja', 'en'], size: ['s', 'm', 'l'], round: ['round', 'soft', 'square'], font: ['mono', 'sans'] };
+// 保存されていた値や読み込んだ値のうち、正しいものだけを使う
+function cleanSettings(s) {
+  const out = Object.assign({}, DEFAULTS);
+  for (const k of Object.keys(DEFAULTS)) {
+    const v = s && s[k];
+    const ok = CHOICES[k] ? CHOICES[k].includes(v)
+      : typeof DEFAULTS[k] === 'boolean' ? typeof v === 'boolean'
+      : /^#[0-9a-f]{6}$/i.test(v || '');
+    if (ok) out[k] = v;
+  }
+  return out;
+}
+const settings = cleanSettings(store.get('settings', {}));
 const darkMq = matchMedia('(prefers-color-scheme: dark)');
 let lang = 'ja';
 let hostInfo = { hotkey: 'Alt+Space' };
@@ -102,10 +145,16 @@ function applySettings() {
   root.dataset.theme = settings.theme === 'dark' || (settings.theme !== 'light' && darkMq.matches) ? 'dark' : 'light';
   root.style.setProperty('--accent', settings.accent);
   root.style.setProperty('--on-accent', luminance(settings.accent) > 0.5 ? '#2E2C28' : '#fff');
+  root.dataset.size = settings.size;
+  root.dataset.round = settings.round;
+  root.dataset.font = settings.font;
+  root.classList.toggle('no-rows', !settings.rows);
+  root.classList.toggle('no-alts', !settings.alts);
   lang = resolveLang();
   root.lang = lang;
   applyI18n();
   syncSettingsUI();
+  updateQuick();
   postTheme();
 }
 function saveSettings() { store.set('settings', settings); applySettings(); }
@@ -116,7 +165,10 @@ function applyI18n() {
   for (const el of document.querySelectorAll('[data-i18n-title]')) { el.title = t(el.dataset.i18nTitle); el.setAttribute('aria-label', el.title); }
   renderSetNote();
   buildHints();
+  buildQuick();
   renderBookmarks();
+  updateBookmarkBtn();
+  if (!copyBtn.classList.contains('done')) copyLabel.textContent = t('copy');
 }
 // 設定のいちばん下のひとこと。アプリの中ならアプリの設定へ、ブラウザなら Windows 版へ案内する
 function renderSetNote() {
@@ -140,8 +192,9 @@ darkMq.addEventListener('change', () => { if (settings.theme === 'auto') applySe
 // ===================== 要素 =====================
 const wrap = $('#wrap'), qEl = $('#q'), resEl = $('#result'), labelEl = $('#rlabel'), bigEl = $('#rbig'), rowsEl = $('#rrows'),
       footEl = $('#rfoot'), altsEl = $('#alts'), regenBtn = $('#regen'),
-      settingsEl = $('#settings'), hintsEl = $('#hints'), histWrap = $('#histwrap'), histEl = $('#hist'),
-      bmToggleWrap = $('#bmToggleWrap'), bmToggle = $('#bmToggle'), bookmarkBtn = $('#bookmark'), infoBtn = $('#info'), gearBtn = $('#gear'),
+      settingsEl = $('#settings'), hintsEl = $('#hints'), histWrap = $('#histwrap'), histEl = $('#hist'), quickEl = $('#quick'),
+      bmOpen = $('#bmOpen'), bmCount = $('#bmCount'), bookmarkBtn = $('#bookmark'), bmLabel = $('#bmLabel'),
+      copyBtn = $('#copyBtn'), copyLabel = $('#copyLabel'), infoBtn = $('#info'), gearBtn = $('#gear'),
       cpanel = $('#cpanel'), ppanel = $('#ppanel'), tpanel = $('#tpanel'), tmpanel = $('#tmpanel'),
       tpInput = $('#tpInput'), tpList = $('#tpList'), tpEmpty = $('#tpEmpty'),
       tmInput = $('#tmInput'), tmList = $('#tmList'), tmEmpty = $('#tmEmpty'), toastEl = $('#toast');
@@ -176,12 +229,23 @@ function evaluate() {
 
 const drawers = { settings: settingsEl, help: hintsEl, bookmarks: histWrap };
 let cmdDrawer = null;   // 「設定」などのコマンドで開いた引き出し (入力が変わったら閉じる)
+// 引き出しは一度にひとつだけ開く (アプリの窓が縦に伸びすぎないように)
 function setDrawer(name, open) {
-  drawers[name].hidden = !open;
+  for (const k of Object.keys(drawers)) drawers[k].hidden = k === name ? !open : (open ? true : drawers[k].hidden);
   gearBtn.classList.toggle('on', !settingsEl.hidden);
   infoBtn.classList.toggle('on', !hintsEl.hidden);
-  bmToggle.classList.toggle('open', !histWrap.hidden);
+  bmOpen.classList.toggle('on', !histWrap.hidden);
+  gearBtn.setAttribute('aria-expanded', String(!settingsEl.hidden));
+  infoBtn.setAttribute('aria-expanded', String(!hintsEl.hidden));
+  bmOpen.setAttribute('aria-expanded', String(!histWrap.hidden));
+  if (!histWrap.hidden) renderBookmarks();   // 開くたびに答えを出し直す (日付などは日々変わる)
+  updateQuick();
   postSize();
+}
+const anyDrawerOpen = () => Object.values(drawers).some(d => !d.hidden);
+// 入力欄が空で、ほかに何も出ていないときだけ入力例を出す
+function updateQuick() {
+  quickEl.hidden = !(settings.quick && !qEl.value.trim() && resEl.hidden && !anyDrawerOpen());
 }
 
 function render() {
@@ -194,12 +258,14 @@ function render() {
   if (!r || want) {
     resEl.hidden = true; altsEl.innerHTML = '';
     pickerOpen = false;
-    updateBookmarkBtn(); postSize();
+    updateBookmarkBtn(); updateQuick(); postSize();
     return;
   }
   resEl.hidden = false;
   labelEl.textContent = r.label;
   regenBtn.hidden = !r.regen;
+  copyBtn.hidden = !!(r.panel || r.action) || r.big === '' || r.big == null;
+  resetCopyBtn();
 
   const hasBig = r.big !== '' && r.big != null;
   bigEl.hidden = !hasBig;
@@ -245,6 +311,7 @@ function render() {
     else { kb('Enter', t('kCopy')); if (r.regen) kb('Shift+Enter', t('kRegen')); }
   }
   if (results.length > 1) kb('Tab', t('kAlt'));
+  if (bookmarkable(r)) kb('Ctrl+S', t('save'));
   if (isApp) kb('Esc', t('kClose'));
   footEl.innerHTML = keys.join('');
 
@@ -254,6 +321,7 @@ function render() {
     '<span class="alt-big">' + (a.swatch ? swatchHtml(a.swatch) : '') + esc(a.big) + '</span></button>').join('');
 
   updateBookmarkBtn();
+  updateQuick();
   postSize();
 }
 // 別の解釈を主役にする。次から同じ形の入力ではこちらを先に出す
@@ -275,18 +343,18 @@ function flash(label, big, swatch) {
   labelEl.textContent = label;
   bigEl.hidden = false; bigEl.classList.toggle('long', big.length > 22);
   bigEl.innerHTML = (swatch ? swatchHtml(swatch) : '') + '<span class="bigtext">' + esc(big) + '</span>';
-  rowsEl.hidden = true; regenBtn.hidden = true; footEl.innerHTML = ''; altsEl.innerHTML = '';
+  rowsEl.hidden = true; regenBtn.hidden = true; copyBtn.hidden = true; footEl.innerHTML = ''; altsEl.innerHTML = '';
   for (const p of [cpanel, ppanel, tpanel, tmpanel]) p.hidden = true;
   pickerOpen = false;
-  updateBookmarkBtn(); postSize();
+  updateBookmarkBtn(); updateQuick(); postSize();
   clearTimeout(flashTimer);
   flashTimer = setTimeout(() => { if (!qEl.value.trim()) render(); }, 1100);
 }
 let toastTimer = null;
-function toast(msg) {
+function toast(msg, ms) {
   toastEl.textContent = msg; toastEl.classList.add('on');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toastEl.classList.remove('on'), 6000);
+  toastTimer = setTimeout(() => toastEl.classList.remove('on'), ms || 6000);
 }
 
 // ===================== コピー =====================
@@ -306,8 +374,13 @@ async function copyPrimary() {
   await copyText(String(current.copy !== undefined ? current.copy : current.big));
   const c = $('#copied');
   if (c) { c.classList.add('on'); setTimeout(() => c.classList.remove('on'), 1200); }
+  copyBtn.classList.add('done'); copyLabel.textContent = t('copiedShort');
+  clearTimeout(copyBtnTimer); copyBtnTimer = setTimeout(resetCopyBtn, 1400);
   remember(qEl.value);
 }
+let copyBtnTimer = null;
+function resetCopyBtn() { clearTimeout(copyBtnTimer); copyBtn.classList.remove('done'); copyLabel.textContent = t('copy'); }
+copyBtn.addEventListener('click', () => { copyPrimary(); qEl.focus(); });
 bigEl.addEventListener('click', e => {
   if (!current) return;
   if (current.kind === 'color' && e.target.closest('.swatch')) { togglePicker(); return; }
@@ -504,7 +577,7 @@ tmInput.addEventListener('keydown', e => {
   tmInput.value = ''; renderTimerList(); postSize();
 });
 function beep() {
-  if (!audio) return;
+  if (!audio || !settings.sound) return;
   try {
     for (let i = 0; i < 3; i++) {
       const o = audio.createOscillator(), g = audio.createGain(), at = audio.currentTime + i * 0.32;
@@ -557,46 +630,87 @@ function onEnter(alt) {
   if (r.action) { remember(qEl.value); runAction(r.action); return; }
   if (r.panel) return;
   if (r.regen && (r.enter === 'regen') !== alt) { evaluate(); return; }   // 振り直し
-  copyPrimary().then(() => { if (isApp) setTimeout(hideApp, 160); });
+  copyPrimary().then(() => { if (isApp && settings.closeOnCopy) setTimeout(hideApp, 160); });
 }
 
 // ===================== ブックマーク =====================
-function bookmarkable(r) { return !!r && !r.action && !r.panel; }
+function bookmarkable(r) { return !!r && !r.action && !r.panel && r.big !== '' && r.big != null; }
+const isSaved = () => bookmarks.some(b => b.q === qEl.value.trim());
 function updateBookmarkBtn() {
-  bookmarkBtn.disabled = !bookmarkable(current);
-  bookmarkBtn.classList.toggle('saved', bookmarkable(current) && bookmarks.some(b => b.q === qEl.value.trim()));
+  const ok = bookmarkable(current), saved = ok && isSaved();
+  bookmarkBtn.hidden = !ok;
+  bookmarkBtn.classList.toggle('saved', saved);
+  bmLabel.textContent = saved ? t('saved') : t('save');
+  bookmarkBtn.title = saved ? t('tUnsave') : t('tBookmark');
+  bookmarkBtn.setAttribute('aria-label', bookmarkBtn.title);
+  bookmarkBtn.setAttribute('aria-pressed', String(saved));
+}
+// 保存したときの答えではなく、いま計算し直した答えを出す (「12/25まで」の日数などが古くならないように)。
+// パスワードやサイコロのように毎回変わるものは、保存したときの値のまま
+function liveAnswer(b) {
+  try {
+    const list = T.interpret(b.q, { lang, app: isApp });
+    const r = (b.id && list.find(x => x.id === b.id)) || list[0];
+    if (r && !r.regen && !r.action && !r.panel && r.big !== '' && r.big != null) return String(r.big);
+  } catch (e) {}
+  return b.a;
 }
 function renderBookmarks() {
-  bmToggleWrap.hidden = bookmarks.length === 0;
-  if (!bookmarks.length && !isApp) histWrap.hidden = true;
-  $('#clear').hidden = !bookmarks.length;
-  histEl.innerHTML = bookmarks.length ? bookmarks.map((h, i) =>
-    '<li tabindex="0" data-i="' + i + '"><span class="hq">' + esc(h.q) + '</span><span class="ha">' + esc(h.a) + '</span></li>').join('')
-    : '<div class="hist-empty">' + esc(t('bmEmpty')) + '</div>';
-  bmToggle.classList.toggle('open', !histWrap.hidden);
+  const n = bookmarks.length;
+  bmCount.hidden = !n;
+  bmCount.textContent = n > 99 ? '99+' : String(n);
+  disarmClear();
+  $('#clear').hidden = !n;
+  histEl.innerHTML = n ? bookmarks.map((h, i) =>
+    '<li data-i="' + i + '"><button type="button" class="bm-open"><span class="hq">' + esc(h.q) + '</span><span class="ha">' + esc(liveAnswer(h)) + '</span></button>' +
+    '<button type="button" class="mini-btn del" aria-label="' + esc(t('aDelete')) + '" title="' + esc(t('aDelete')) + '">×</button></li>').join('')
+    : '<li class="hist-empty">' + esc(t('bmEmpty')) + '</li>';
   postSize();
 }
-bookmarkBtn.addEventListener('click', () => {
-  if (bookmarkBtn.disabled || !current) return;
+function toggleBookmark() {
+  if (!bookmarkable(current)) return;
   const q = qEl.value.trim(); if (!q) return;
   const idx = bookmarks.findIndex(b => b.q === q);
-  if (idx >= 0) bookmarks.splice(idx, 1);
-  else { bookmarks.unshift({ q, a: String(current.big), label: current.label }); bookmarks.length = Math.min(bookmarks.length, 50); }
+  if (idx >= 0) { bookmarks.splice(idx, 1); toast(t('bmRemoved'), 2000); }
+  else {
+    bookmarks.unshift({ q, a: String(current.big), label: current.label, id: current.id });
+    bookmarks.length = Math.min(bookmarks.length, 50);
+    toast(t('bmSaved'), 2000);
+  }
   store.set('bookmarks', bookmarks);
   renderBookmarks(); updateBookmarkBtn();
-  bookmarkBtn.classList.add('pulse');
-  setTimeout(() => bookmarkBtn.classList.remove('pulse'), 320);
-});
-function openBookmark(li) {
-  if (!li || !bookmarks[+li.dataset.i]) return;
-  qEl.value = bookmarks[+li.dataset.i].q;
+  bookmarkBtn.classList.add('pulse'); bmOpen.classList.add('pulse');
+  setTimeout(() => { bookmarkBtn.classList.remove('pulse'); bmOpen.classList.remove('pulse'); }, 320);
+}
+bookmarkBtn.addEventListener('click', () => { toggleBookmark(); qEl.focus(); });
+function openBookmark(i) {
+  if (!bookmarks[i]) return;
+  qEl.value = bookmarks[i].q;
   setDrawer('bookmarks', false); cmdDrawer = null;
   evaluate(); qEl.focus();
 }
-histEl.addEventListener('click', e => openBookmark(e.target.closest('li')));
-histEl.addEventListener('keydown', e => { if (e.key === 'Enter') openBookmark(e.target.closest('li')); });
-$('#clear').addEventListener('click', () => { bookmarks = []; store.set('bookmarks', bookmarks); renderBookmarks(); updateBookmarkBtn(); });
-bmToggle.addEventListener('click', () => { cmdDrawer = null; setDrawer('bookmarks', histWrap.hidden); });
+histEl.addEventListener('click', e => {
+  const li = e.target.closest('li[data-i]'); if (!li) return;
+  const i = +li.dataset.i;
+  if (e.target.closest('.del')) {
+    bookmarks.splice(i, 1); store.set('bookmarks', bookmarks);
+    renderBookmarks(); updateBookmarkBtn();
+    const next = histEl.querySelector('li[data-i="' + Math.min(i, bookmarks.length - 1) + '"] .bm-open');
+    (next || qEl).focus();
+    return;
+  }
+  openBookmark(i);
+});
+// 「全部消去」は押し間違えると戻せないので、2回押して消す
+let clearArmed = null;
+function disarmClear() { clearTimeout(clearArmed); clearArmed = null; const c = $('#clear'); c.classList.remove('armed'); c.textContent = t('clearAll'); }
+$('#clear').addEventListener('click', () => {
+  const c = $('#clear');
+  if (!clearArmed) { c.classList.add('armed'); c.textContent = t('clearConfirm'); clearArmed = setTimeout(disarmClear, 3000); return; }
+  bookmarks = []; store.set('bookmarks', bookmarks); renderBookmarks(); updateBookmarkBtn(); qEl.focus();
+});
+function toggleBookmarks() { cmdDrawer = null; setDrawer('bookmarks', histWrap.hidden); }
+bmOpen.addEventListener('click', toggleBookmarks);
 
 // ===================== 設定・使い方 =====================
 gearBtn.addEventListener('click', () => { cmdDrawer = null; setDrawer('settings', settingsEl.hidden); });
@@ -607,6 +721,15 @@ for (const seg of document.querySelectorAll('.seg')) {
     settings[seg.dataset.set] = b.dataset.v;
     saveSettings();
     if (qEl.value.trim()) evaluate();
+  });
+}
+for (const sw of document.querySelectorAll('.sw')) {
+  sw.addEventListener('click', () => {
+    const k = sw.dataset.set;
+    settings[k] = !settings[k];
+    if (k === 'history' && !settings.history) { history = []; store.set('history', history); histIdx = -1; }
+    saveSettings();
+    updateQuick(); postSize();
   });
 }
 const accList = $('#accList');
@@ -624,6 +747,11 @@ accCustom.firstChild.addEventListener('input', e => { settings.accent = e.target
 function syncSettingsUI() {
   for (const seg of document.querySelectorAll('.seg'))
     for (const b of seg.children) b.setAttribute('aria-pressed', String(settings[seg.dataset.set] === b.dataset.v));
+  for (const sw of document.querySelectorAll('.sw')) {
+    sw.setAttribute('aria-checked', String(!!settings[sw.dataset.set]));
+    const label = sw.parentElement.querySelector('.set-k');
+    if (label) sw.setAttribute('aria-label', label.textContent);
+  }
   const custom = !ACCENTS.includes(settings.accent.toLowerCase());
   for (const b of accList.querySelectorAll('button.acc')) b.setAttribute('aria-pressed', String(b.dataset.v === settings.accent.toLowerCase()));
   accCustom.setAttribute('aria-pressed', String(custom));
@@ -631,20 +759,78 @@ function syncSettingsUI() {
   accCustom.firstChild.value = settings.accent;
 }
 function buildHints() {
+  const keys = (hostInfo.hotkey && isApp ? [[hostInfo.hotkey, lang === 'en' ? 'show / hide' : '出す / しまう']] : []).concat(t('keys'));
   hintsEl.innerHTML = '<div class="hint-note">' + esc(t('hintNote')) + '</div>' + HINTS[lang].map(([cat, list]) =>
     '<div class="hint-group"><div class="hint-cat">' + esc(cat) + '</div>' +
-    list.map(h => '<button type="button" class="chip">' + esc(h) + '</button>').join('') + '</div>').join('');
+    list.map(h => '<button type="button" class="chip">' + esc(h) + '</button>').join('') + '</div>').join('') +
+    '<div class="hint-group hint-keys"><div class="hint-cat">' + esc(t('keysHead')) + '</div>' +
+    keys.map(([k, v]) => '<span><kbd>' + esc(k) + '</kbd>' + esc(v) + '</span>').join('') + '</div>';
 }
-hintsEl.addEventListener('click', e => {
-  const b = e.target.closest('.chip'); if (!b) return;
-  qEl.value = b.textContent;
+function tryExample(text) {
+  qEl.value = text;
   setDrawer('help', false); cmdDrawer = null;
   evaluate(); qEl.focus();
+}
+hintsEl.addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) tryExample(b.textContent); });
+// 入力例のミニ版: 各カテゴリの最初のひとつずつ
+function buildQuick() {
+  quickEl.innerHTML = '<span class="quick-head">' + esc(t('quickHead')) + '</span>' +
+    HINTS[lang].slice(0, -1).map(([, list]) => '<button type="button" class="chip">' + esc(list[0]) + '</button>').join('') +
+    '<button type="button" class="chip more" id="quickMore">' + esc(t('quickMore')) + '</button>';
+}
+quickEl.addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  if (b.id === 'quickMore') { cmdDrawer = null; setDrawer('help', true); return; }
+  tryExample(b.textContent);
+});
+
+// ===================== データの書き出し・読み込み =====================
+// アプリとブラウザで保存場所が別なので、行き来できるように文字 (JSON) でやりとりする
+$('#exportBtn').addEventListener('click', async () => {
+  const data = { app: 'toieba', v: 1, exportedAt: new Date().toISOString(), settings, bookmarks, todos };
+  await copyText(JSON.stringify(data));
+  toast(t('exported'));
+});
+$('#importBtn').addEventListener('click', () => {
+  const box = $('#importBox');
+  box.hidden = !box.hidden;
+  if (!box.hidden) $('#importText').focus();
+  postSize();
+});
+$('#importGo').addEventListener('click', () => {
+  const ta = $('#importText');
+  let d = null;
+  try { d = JSON.parse(ta.value.trim()); } catch (e) {}
+  if (!d || d.app !== 'toieba' || typeof d !== 'object') { toast(t('importBad')); return; }
+  let n = 0;
+  // ブックマークと ToDo は今あるものに足す (同じものは足さない)。設定は読み込んだほうにする
+  if (Array.isArray(d.bookmarks)) {
+    for (const b of d.bookmarks.slice().reverse()) {
+      if (!b || typeof b.q !== 'string' || !b.q.trim() || bookmarks.some(x => x.q === b.q)) continue;
+      bookmarks.unshift({ q: b.q, a: String(b.a == null ? '' : b.a), label: String(b.label || ''), id: typeof b.id === 'string' ? b.id : undefined });
+      n++;
+    }
+    bookmarks.length = Math.min(bookmarks.length, 50);
+    store.set('bookmarks', bookmarks);
+  }
+  if (Array.isArray(d.todos)) {
+    for (const x of d.todos.slice().reverse()) {
+      if (!x || typeof x.text !== 'string' || !x.text.trim() || todos.some(y => y.id === x.id || y.text === x.text)) continue;
+      todos.unshift({ id: typeof x.id === 'string' ? x.id : 't' + Date.now() + Math.random().toString(36).slice(2, 7), text: x.text, done: !!x.done });
+      n++;
+    }
+    saveTodos();
+  }
+  if (d.settings && typeof d.settings === 'object') Object.assign(settings, cleanSettings(Object.assign({}, settings, d.settings)));
+  ta.value = ''; $('#importBox').hidden = true;
+  saveSettings();
+  toast(t('imported')(n), 3000);
+  postSize();
 });
 
 // ===================== 入力 =====================
 function remember(q) {
-  q = q.trim(); if (!q) return;
+  q = q.trim(); if (!q || !settings.history) return;
   history = [q, ...history.filter(x => x !== q)].slice(0, 30);
   store.set('history', history);
   histIdx = -1;
@@ -654,10 +840,10 @@ qEl.addEventListener('keydown', e => {
   if (e.isComposing || e.keyCode === 229) return;   // 日本語入力の変換中 (確定の Enter など) は何もしない
   if (e.key === 'Enter') { e.preventDefault(); onEnter(e.shiftKey || e.ctrlKey); return; }
   if (e.key === 'Escape') {
-    const anyDrawer = Object.values(drawers).some(d => !d.hidden);
-    if (qEl.value || !resEl.hidden || (isApp && anyDrawer)) {
+    if (qEl.value || !resEl.hidden || anyDrawerOpen()) {
       qEl.value = ''; histIdx = -1;
-      if (isApp) for (const k of Object.keys(drawers)) setDrawer(k, false);
+      for (const k of Object.keys(drawers)) setDrawer(k, false);
+      cmdDrawer = null;
       results = []; render();
     } else if (isApp) hideApp();
     return;
@@ -675,6 +861,14 @@ qEl.addEventListener('keydown', e => {
     evaluate();
     histIdx = keep;
   }
+});
+// どこにフォーカスがあっても効くショートカット
+document.addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.isComposing) return;
+  const k = e.key.toLowerCase();
+  if (k === 's') { e.preventDefault(); if (bookmarkable(current)) toggleBookmark(); }
+  else if (k === 'b') { e.preventDefault(); toggleBookmarks(); if (histWrap.hidden) qEl.focus(); }
+  else if (k === ',') { e.preventDefault(); cmdDrawer = null; setDrawer('settings', settingsEl.hidden); }
 });
 
 // ===================== Windows 版との橋渡し =====================

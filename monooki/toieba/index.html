@@ -13,6 +13,9 @@
   var dark = s.theme === 'dark' || (s.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
   r.dataset.theme = dark ? 'dark' : 'light';
   if (/^#[0-9a-f]{6}$/i.test(s.accent || '')) r.style.setProperty('--accent', s.accent);
+  if (/^[sl]$/.test(s.size || '')) r.dataset.size = s.size;
+  if (/^(soft|square)$/.test(s.round || '')) r.dataset.round = s.round;
+  if (s.font === 'sans') r.dataset.font = 'sans';
   // Windows 版 (WebView2) か、確認用の ?app
   if ((window.chrome && window.chrome.webview) || /[?&]app\b/.test(location.search)) r.classList.add('app');
 })();
@@ -27,10 +30,13 @@
   <header>
     <div class="mark" data-i18n="mark">トイエバ</div>
     <div class="hdr-btns" id="tools">
-      <button id="bookmark" class="icon-btn" type="button" data-i18n-title="tBookmark" disabled>
+      <button id="bmOpen" class="icon-btn" type="button" data-i18n-title="tShowBookmarks">
         <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+        <span class="badge" id="bmCount" hidden></span>
       </button>
-      <button id="info" class="icon-btn" type="button" data-i18n-title="tHelp">i</button>
+      <button id="info" class="icon-btn" type="button" data-i18n-title="tHelp">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.6-3 4.5"/><path d="M12 18h.01"/></svg>
+      </button>
       <button id="gear" class="icon-btn" type="button" data-i18n-title="tSettings">
         <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
       </button>
@@ -42,19 +48,27 @@
       data-i18n-ph="placeholder" placeholder="例: 3980 + 10%">
   </div>
 
-  <div id="bmToggleWrap" hidden>
-    <button id="bmToggle" type="button" data-i18n-title="tShowBookmarks">
-      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
-    </button>
-  </div>
+  <!-- 入力欄が空のときに出す「試してみる」 -->
+  <div id="quick" hidden></div>
 
   <div id="result" class="box" hidden>
     <div class="res-inner">
       <div class="res-head">
         <div class="res-label" id="rlabel"></div>
-        <button id="regen" type="button" data-i18n-title="tRegen" hidden>
-          <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
-        </button>
+        <div class="res-acts">
+          <button id="regen" class="act-btn" type="button" data-i18n-title="tRegen" hidden>
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
+            <span data-i18n="regenShort">作り直す</span>
+          </button>
+          <button id="copyBtn" class="act-btn" type="button" data-i18n-title="tCopy" hidden>
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>
+            <span id="copyLabel">コピー</span>
+          </button>
+          <button id="bookmark" class="act-btn" type="button" data-i18n-title="tBookmark" hidden>
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+            <span id="bmLabel">保存</span>
+          </button>
+        </div>
       </div>
       <div class="res-big" id="rbig" tabindex="0" role="button" data-i18n-title="tCopy"></div>
       <div class="res-rows" id="rrows"></div>
@@ -121,6 +135,7 @@
   <div id="alts"></div>
 
   <div id="settings" class="box drawer" hidden>
+    <div class="set-sec" data-i18n="secLook">見た目</div>
     <div class="set-row">
       <span class="set-k" data-i18n="setTheme">テーマ</span>
       <div class="seg" data-set="theme">
@@ -130,6 +145,35 @@
       </div>
     </div>
     <div class="set-row">
+      <span class="set-k" data-i18n="setAccent">テーマカラー</span>
+      <div class="acc-list" id="accList"></div>
+    </div>
+    <div class="set-row">
+      <span class="set-k" data-i18n="setSize">文字の大きさ</span>
+      <div class="seg" data-set="size">
+        <button type="button" data-v="s" data-i18n="sizeS">小</button>
+        <button type="button" data-v="m" data-i18n="sizeM">中</button>
+        <button type="button" data-v="l" data-i18n="sizeL">大</button>
+      </div>
+    </div>
+    <div class="set-row">
+      <span class="set-k" data-i18n="setRound">角の形</span>
+      <div class="seg" data-set="round">
+        <button type="button" data-v="round" data-i18n="roundR">まるい</button>
+        <button type="button" data-v="soft" data-i18n="roundS">ひかえめ</button>
+        <button type="button" data-v="square" data-i18n="roundQ">四角</button>
+      </div>
+    </div>
+    <div class="set-row">
+      <span class="set-k" data-i18n="setFont">数字の書体</span>
+      <div class="seg" data-set="font">
+        <button type="button" data-v="mono" data-i18n="fontMono">等幅</button>
+        <button type="button" data-v="sans" data-i18n="fontSans">ふつう</button>
+      </div>
+    </div>
+
+    <div class="set-sec" data-i18n="secBehavior">動作</div>
+    <div class="set-row">
       <span class="set-k" data-i18n="setLang">言語</span>
       <div class="seg" data-set="lang">
         <button type="button" data-v="auto" data-i18n="auto">自動</button>
@@ -137,16 +181,31 @@
         <button type="button" data-v="en">English</button>
       </div>
     </div>
+    <div class="set-row"><span class="set-k" data-i18n="setQuick">空欄のとき入力例を出す</span><button type="button" class="sw" role="switch" data-set="quick"></button></div>
+    <div class="set-row"><span class="set-k" data-i18n="setRows">くわしい内訳を出す</span><button type="button" class="sw" role="switch" data-set="rows"></button></div>
+    <div class="set-row"><span class="set-k" data-i18n="setAlts">別の解釈を出す</span><button type="button" class="sw" role="switch" data-set="alts"></button></div>
+    <div class="set-row web-only"><span class="set-k" data-i18n="setSound">タイマー終了の音</span><button type="button" class="sw" role="switch" data-set="sound"></button></div>
+    <div class="set-row app-only"><span class="set-k" data-i18n="setClose">Enter でコピーしたら閉じる</span><button type="button" class="sw" role="switch" data-set="closeOnCopy"></button></div>
+    <div class="set-row"><span class="set-k" data-i18n="setHistory">入力履歴を残す (↑↓ で呼び出し)</span><button type="button" class="sw" role="switch" data-set="history"></button></div>
+
+    <div class="set-sec" data-i18n="secData">データ</div>
     <div class="set-row">
-      <span class="set-k" data-i18n="setAccent">テーマカラー</span>
-      <div class="acc-list" id="accList"></div>
+      <span class="set-k" data-i18n="setBackup">ブックマーク・ToDo・設定</span>
+      <div class="set-btns">
+        <button type="button" class="ghost-btn" id="exportBtn" data-i18n="exportBtn">書き出す</button>
+        <button type="button" class="ghost-btn" id="importBtn" data-i18n="importBtn">読み込む</button>
+      </div>
+    </div>
+    <div class="import-box" id="importBox" hidden>
+      <textarea id="importText" class="field area" rows="3" spellcheck="false" data-i18n-ph="importPh"></textarea>
+      <button type="button" class="btn" id="importGo" data-i18n="importGo">読み込む</button>
     </div>
     <div class="set-note" id="setNote"></div>
   </div>
 
   <div id="hints" class="drawer" hidden></div>
 
-  <div id="histwrap" hidden>
+  <div id="histwrap" class="drawer" hidden>
     <div class="hist-head">
       <div class="hist-title" data-i18n="bookmarks">ブックマーク</div>
       <button id="clear" type="button" data-i18n="clearAll">全部消去</button>
