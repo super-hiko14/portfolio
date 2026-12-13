@@ -201,11 +201,9 @@ body{
 .stage.is-vrc .s1{opacity:1}
 /* 押した瞬間のぴょん：ドットに縛られず、なめらかに一瞬だけ */
 .sprites.hop{animation:hop var(--hop-time) linear}
-/* なにもしていないときの、ゆっくりした息(ドット1つぶん上下する) */
+/* なにもしていないときは、じっとしている(ふわふわ動くのは目にやさしくないので、動かさない) */
 .me{position:relative}
 .bob{display:block;position:relative;z-index:1}
-.stage:not(.is-open) .bob{animation:idle 2.4s steps(1,end) infinite}
-@keyframes idle{0%{transform:none}55%{transform:translateY(calc(var(--w) / 40))}}
 /* 足もとのかげ(ドットの楕円) */
 .shadow{
   --u:calc(var(--w) / 40);
@@ -243,6 +241,84 @@ body{
   .name{font-size:24px}
   .brand{font-size:16px}
 }
+/* ---- Discord のいまの様子 ----
+   どちらも名前と同じく、ひらいたら消える。読みこめるまでは出さない(JS が hidden をはずす)
+   --d は「キャラのドットの半分」の大きさ */
+.stage{--d:calc(var(--w) / 80)}
+/* ドットの角2段(線の色の枠) / 角1段(中身) */
+.tile{
+  display:block;padding:var(--d);background:var(--line);
+  clip-path:polygon(
+    0 calc(var(--d)*2),var(--d) calc(var(--d)*2),var(--d) var(--d),calc(var(--d)*2) var(--d),calc(var(--d)*2) 0,
+    calc(100% - var(--d)*2) 0,calc(100% - var(--d)*2) var(--d),calc(100% - var(--d)) var(--d),calc(100% - var(--d)) calc(var(--d)*2),100% calc(var(--d)*2),
+    100% calc(100% - var(--d)*2),calc(100% - var(--d)) calc(100% - var(--d)*2),calc(100% - var(--d)) calc(100% - var(--d)),calc(100% - var(--d)*2) calc(100% - var(--d)),calc(100% - var(--d)*2) 100%,
+    calc(var(--d)*2) 100%,calc(var(--d)*2) calc(100% - var(--d)),var(--d) calc(100% - var(--d)),var(--d) calc(100% - var(--d)*2),0 calc(100% - var(--d)*2));
+  transition:background-color var(--swap-time) ease;
+}
+.tile canvas{
+  display:block;width:calc(var(--d) * 16);height:calc(var(--d) * 16);
+  background:var(--paper);
+  image-rendering:pixelated;image-rendering:crisp-edges;
+  clip-path:polygon(0 var(--d),var(--d) var(--d),var(--d) 0,calc(100% - var(--d)) 0,calc(100% - var(--d)) var(--d),100% var(--d),
+    100% calc(100% - var(--d)),calc(100% - var(--d)) calc(100% - var(--d)),calc(100% - var(--d)) 100%,var(--d) 100%,var(--d) calc(100% - var(--d)),0 calc(100% - var(--d)));
+  transition:background-color var(--swap-time) ease;
+}
+
+/* ステータス:キャラの右足の横に、アイコンだけをアイテムみたいに浮かべる(大きさ・位置は絵の幅に合わせる) */
+.st{
+  position:absolute;z-index:1;
+  left:calc(var(--w) * .735);top:calc(var(--w) * .675);
+  width:calc(var(--d) * 16);height:calc(var(--d) * 16);
+  cursor:pointer;
+  transition:opacity .3s ease,visibility .3s;
+}
+.st[hidden]{display:none}
+.stage.is-open .st{opacity:0;visibility:hidden}
+.st img{
+  display:block;width:100%;height:100%;
+  image-rendering:pixelated;image-rendering:crisp-edges;
+  -webkit-user-drag:none;user-select:none;
+}
+.st .float{display:block}
+/* 足もとのかげ(キャラのかげと同じ高さ) */
+.st .gshadow{
+  position:absolute;left:50%;top:calc(var(--w) * (.865 - .675));
+  width:calc(var(--d) * 10);height:calc(var(--d) * 3);
+  transform:translateX(-50%);
+  background:var(--line);opacity:.16;
+  clip-path:polygon(calc(var(--d)*3) 0,calc(100% - var(--d)*3) 0,calc(100% - var(--d)*3) var(--d),100% var(--d),
+    100% calc(100% - var(--d)),calc(100% - var(--d)*3) calc(100% - var(--d)),calc(100% - var(--d)*3) 100%,
+    calc(var(--d)*3) 100%,calc(var(--d)*3) calc(100% - var(--d)),0 calc(100% - var(--d)),0 var(--d),calc(var(--d)*3) var(--d));
+  transition:background-color var(--swap-time) ease;
+}
+/* 出てくるとき・変わったとき:上からぽとっと落ちてくる */
+.st.drop .float{animation:drop .55s cubic-bezier(.3,0,.5,1)}
+@keyframes drop{
+  0%{transform:translateY(calc(var(--d) * -10));opacity:0}
+  55%{transform:none;opacity:1}
+  75%{transform:translateY(calc(var(--d) * -2))}
+  100%{transform:none}
+}
+
+/* いまプレイしているゲーム:「さわってみて」の下に、ドット絵にしたアイコンと名前 */
+.game{
+  --d:3px;
+  display:flex;align-items:center;gap:10px;margin:6px 0 0;
+  color:var(--ink);line-height:1;
+  transition:color var(--swap-time) ease;
+}
+.game[hidden],.game .tile[hidden]{display:none}
+.game .gtx{display:flex;flex-direction:column;gap:5px;min-width:0;max-width:min(13em,calc(100vw - 110px))}
+.game:has(.tile[hidden]) .gtx{text-align:center}
+.game .gname{font-size:18px;overflow:hidden;text-overflow:ellipsis}
+.game .gtime{font-size:13px;color:var(--line);transition:color var(--swap-time) ease}
+.game.pop{animation:pop .5s cubic-bezier(.16,.9,.3,1)}
+@keyframes pop{from{opacity:0;transform:translateY(-4px)}}
+@media (max-height:500px){
+  .game{--d:2px;margin-top:2px;gap:8px}
+  .game .gname{font-size:15px}
+  .game .gtime{font-size:12px}
+}
 /* はじめて来た人むけのひとこと(一度ひらいたら消える) */
 .hint{
   margin:0;
@@ -251,8 +327,10 @@ body{
   transition:opacity .4s ease;
 }
 .hint::before{content:"▲ ";font-size:.8em}
-.hint.gone{opacity:0;animation:none}
+/* 一度ひらいたら、場所ごとなくす(ひらいているあいだは名前ごと見えないので、ぱっと消してもわからない) */
+.hint.gone{display:none}
 @keyframes blink{0%{opacity:1}70%{opacity:.35}}
+
 @keyframes hop{
   0%  {transform:translateY(0);animation-timing-function:ease-out}
   50% {transform:translateY(calc(var(--w) * -.032));animation-timing-function:ease-in}
@@ -364,7 +442,7 @@ footer .legal a:hover,footer .legal a:focus-visible{text-decoration:underline;te
 }
 
 @media (prefers-reduced-motion:reduce){
-  .sprites.hop,.stage:not(.is-open) .bob,.hint{animation:none}
+  .sprites.hop,.hint,.st.drop .float,.game.pop{animation:none}
   .node,.node.show,.s,html,body,footer{transition:none}
 }
 </style>
@@ -385,9 +463,17 @@ footer .legal a:hover,footer .legal a:focus-visible{text-decoration:underline;te
           </span>
         </span>
       </button>
+      <span class="st" id="status" role="img" hidden>
+        <span class="gshadow" aria-hidden="true"></span>
+        <span class="float"><img id="statusIcon" alt="" width="16" height="16" draggable="false"></span>
+      </span>
       <div class="title" id="title">
         <h1 class="name">Super Hiko14</h1>
         <p class="hint" id="hint" aria-hidden="true">さわってみて</p>
+        <p class="game" id="game" hidden>
+          <span class="tile" aria-hidden="true"><canvas id="gameIcon" width="16" height="16"></canvas></span>
+          <span class="gtx"><span class="gname" id="gameName"></span><span class="gtime" id="gameTime"></span></span>
+        </p>
       </div>
     </div>
   </div>
@@ -1074,6 +1160,152 @@ addEventListener("hashchange", openHash);
 if (location.hash) {
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(openHash); else openHash();
 }
+
+/* =============================================
+   Discord のいまの様子(Lanyard: https://github.com/Phineas/lanyard)
+   キャラの右足の横に、オンライン/離席中/取り込み中/オフライン のアイコン。
+   名前の下(「さわってみて」の下)に、いまプレイしているゲーム。
+   読みこめなかったときは、なにも出さない(いままでどおりの見た目)
+============================================= */
+const DISCORD_ID = "1375710396123451503";
+const STATUS = {
+  online:  { icon: "online",   text: "オンライン" },
+  idle:    { icon: "riseki",   text: "離席中" },
+  dnd:     { icon: "torikomi", text: "取り込み中" },
+  offline: { icon: "offline",  text: "オフライン" },
+};
+const statusEl = $("status"), gameEl = $("game"), gameIcon = $("gameIcon");
+statusEl.addEventListener("click", () => me.click());   // アイコンを押しても、キャラを押したのと同じ
+// 絵と名前のまとまりの高さが変わったら、まんなかに来るように置きなおす(ひらいているときは何もしない)
+const settleTitle = () => { if (!state.open && !busy) setShift(closedShift()); };
+const replay = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
+
+// ゲームの絵:そのゲームのアイコン → なければ、ゲームが出している絵(Rich Presence)
+const appIcons = new Map();
+function appIcon(appId){
+  if (!appIcons.has(appId)) appIcons.set(appId,
+    fetch(`https://discord.com/api/v9/applications/${appId}/rpc`)
+      .then(r => r.ok ? r.json() : null)
+      .then(d => d && d.icon ? `https://cdn.discordapp.com/app-icons/${appId}/${d.icon}.png?size=128` : null)
+      .catch(() => null));
+  return appIcons.get(appId);
+}
+function assetUrl(appId, key){
+  if (!key) return null;
+  if (key.startsWith("mp:")) return "https://media.discordapp.net/" + key.slice(3);
+  if (key.includes(":")) return null;
+  return appId ? `https://cdn.discordapp.com/app-assets/${appId}/${key}.png?size=128` : null;
+}
+async function gameImage(g){
+  const list = [];
+  if (g.application_id) list.push(await appIcon(g.application_id));
+  if (g.assets) list.push(assetUrl(g.application_id, g.assets.large_image), assetUrl(g.application_id, g.assets.small_image));
+  for (const url of list) { const im = url && await loadImg(url); if (im) return im; }
+  return null;
+}
+const loadImg = url => new Promise(ok => {
+  const im = new Image();
+  const t = setTimeout(() => ok(null), 4000);
+  im.onload = () => { clearTimeout(t); ok(im.naturalWidth ? im : null); };
+  im.onerror = () => { clearTimeout(t); ok(null); };
+  im.referrerPolicy = "no-referrer";
+  im.src = url;
+});
+// アイコンを 16×16 のドット絵にする。いきなり縮めると色がつぶれるので、半分ずつ縮めていく
+function pixelate(im){
+  const N = gameIcon.width;
+  // まんなかの正方形だけ使う(横長の絵でもつぶれないように)
+  const s = Math.min(im.naturalWidth, im.naturalHeight);
+  let src = im, sx = (im.naturalWidth - s) / 2, sy = (im.naturalHeight - s) / 2, size = s;
+  while (size / 2 >= N * 2) {
+    const c = document.createElement("canvas"); c.width = c.height = Math.round(size / 2);
+    const g = c.getContext("2d"); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+    g.drawImage(src, sx, sy, size, size, 0, 0, c.width, c.height);
+    src = c; sx = sy = 0; size = c.width;
+  }
+  const g = gameIcon.getContext("2d");
+  g.clearRect(0, 0, N, N);
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+  g.drawImage(src, sx, sy, size, size, 0, 0, N, N);
+}
+
+// 遊んでいる時間
+function playedFor(start){
+  const m = Math.floor((Date.now() - start) / 60000);
+  if (!start || m < 0) return "プレイ中";
+  if (m < 1) return "プレイ中";
+  if (m < 60) return `プレイ中 · ${m}分`;
+  return `プレイ中 · ${Math.floor(m / 60)}時間${m % 60 ? (m % 60) + "分" : ""}`;
+}
+let gameStart = 0, gameKey = "", shownStatus = "", seq = 0;
+const showTime = () => { $("gameTime").textContent = playedFor(gameStart); };
+setInterval(() => { if (gameKey) showTime(); }, 20000);
+
+async function showPresence(p){
+  if (!p) return;
+  const my = ++seq;
+  // ステータス
+  const st = STATUS[p.discord_status] || STATUS.offline;
+  if (p.discord_status !== shownStatus) {
+    $("statusIcon").src = `/sozai/images/status/${st.icon}.png`;
+    statusEl.setAttribute("aria-label", "Discord: " + st.text);
+    statusEl.title = st.text;
+    statusEl.hidden = false;
+    replay(statusEl, "drop");   // 変わるたびに、ぽとっと落ちてくる
+    shownStatus = p.discord_status;
+  }
+  // いまプレイしているゲーム(type 0 = Playing。カスタムステータスなどは出さない)
+  const g = (p.activities || []).find(a => a.type === 0);
+  const key = g ? (g.application_id || g.name) : "";
+  if (key === gameKey) {
+    if (g) { gameStart = (g.timestamps && g.timestamps.start) || gameStart; showTime(); }
+    return;
+  }
+  if (!g) { gameKey = ""; gameEl.hidden = true; settleTitle(); return; }
+  const img = await gameImage(g);
+  if (my !== seq) return;   // 待っているあいだに、また変わった
+  gameKey = key;
+  gameStart = (g.timestamps && g.timestamps.start) || 0;
+  $("gameName").textContent = g.name;
+  showTime();
+  gameIcon.parentNode.hidden = !img;   // アイコンが見つからないゲームは、名前だけ
+  if (img) pixelate(img);
+  gameEl.hidden = false;
+  replay(gameEl, "pop");
+  settleTitle();
+}
+
+// まずはふつうに1回読みこんで、そのあとは WebSocket で変わったらすぐ届くようにする
+function fetchPresence(){
+  return fetch(`https://api.lanyard.rest/v1/users/${DISCORD_ID}`)
+    .then(r => r.json()).then(j => { if (j.success) showPresence(j.data); })
+    .catch(() => {});
+}
+function watchPresence(){
+  let retry = 0, hb = 0;
+  const open = () => {
+    let ws;
+    try { ws = new WebSocket("wss://api.lanyard.rest/socket"); } catch (_) { return; }
+    ws.onmessage = e => {
+      let m; try { m = JSON.parse(e.data); } catch (_) { return; }
+      if (m.op === 1) {
+        clearInterval(hb);
+        hb = setInterval(() => { if (ws.readyState === 1) ws.send('{"op":3}'); }, m.d.heartbeat_interval);
+        ws.send(JSON.stringify({ op: 2, d: { subscribe_to_id: DISCORD_ID } }));
+      } else if (m.op === 0 && (m.t === "INIT_STATE" || m.t === "PRESENCE_UPDATE")) {
+        retry = 0; showPresence(m.d);
+      }
+    };
+    ws.onclose = () => {
+      clearInterval(hb);
+      // つながらないあいだも、ときどきふつうに読みこんでおく
+      setTimeout(() => { fetchPresence(); open(); }, Math.min(60000, 3000 * 2 ** retry++));
+    };
+  };
+  open();
+}
+fetchPresence();
+watchPresence();
 </script>
 </body>
 </html>
