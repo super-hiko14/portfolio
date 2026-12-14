@@ -1,0 +1,105 @@
+# X(@hiko14_vrc_)の最新ポスト(画像や動画のついていないもの)を1時間ごとに取ってきて、data/x-latest.json に保存する。
+# トップページ(index.html)がこのファイルを読んで、キャラの頭の上の吹き出しに出す。
+#
+# 取得には RustScrapling(rscr、ログイン不要の x コマンド)だけを使う:
+#   rustscrapling x profile hiko14_vrc_ --no-replies
+# いまは rscr の中の Yahoo!リアルタイム検索の経路でしか取れず、その経路は配布版(v0.2.0)にはまだ入っていないので、
+# main の決まったコミット(RSCR_REV)からビルドする。ビルドは初回だけで、2回目からはキャッシュを使う。
+# rscr を新しくしたいときは、RSCR_REV を新しいコミットに書きかえる。
+#
+# 取れなかったとき(X 側やミラーの都合)は、前のファイルをそのまま残す。ポストが変わったときだけコミットする。
+# 「Actions」タブの「X latest post」→「Run workflow」で、すぐに1回動かすこともできる。
+
+name: X latest post
+
+on:
+  schedule:
+    - cron: "17 * * * *"   # 毎時17分(UTC)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: x-latest
+  cancel-in-progress: false
+
+env:
+  X_HANDLE: hiko14_vrc_
+  RSCR_REV: 431293db80c01a5e082b869b90aa176e6ed9d9e0
+  RSCR_DIR: .rscr   # rscr を置く場所(コミットはしない)
+
+jobs:
+  fetch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: rscr を用意する(キャッシュ)
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.RSCR_DIR }}
+          key: rscr-${{ env.RSCR_REV }}-ubuntu-24.04
+
+      - name: rscr をビルドする(キャッシュがないときだけ)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config libxml2-dev clang libclang-dev cmake nasm
+          rustup toolchain install stable --profile minimal
+          cargo +stable install --locked \
+            --git https://github.com/iiinno/RustScrapling --rev "$RSCR_REV" \
+            --root "$GITHUB_WORKSPACE/$RSCR_DIR" rustscrapling-cli
+
+      - name: 最新ポストを取ってくる
+        run: |
+          RSCR="$GITHUB_WORKSPACE/$RSCR_DIR/bin/rustscrapling"
+          "$RSCR" --version || { sudo apt-get install -y libxml2 && "$RSCR" --version; }
+          raw="$RUNNER_TEMP/profile.json"
+          if ! "$RSCR" x profile "$X_HANDLE" --count 20 --no-replies --no-local-search \
+               --no-input --no-wrap-untrusted --timeout 20 > "$raw" 2> "$RUNNER_TEMP/err.json"; then
+            echo "::warning::rscr で取れませんでした。前のファイルをそのまま使います。"
+            head -c 4000 "$RUNNER_TEMP/err.json"; echo
+            exit 0
+          fi
+          echo "channel: $(jq -r '.channel // "-"' "$raw"), posts: $(jq -r '.post_count // 0' "$raw")"
+          # ページで使うぶんだけにする。リポスト・返信・画像や動画つきのポストは飛ばして、文字だけの最新のポストを1つ
+          # (rscr は新しい順に並べて返す)
+          jq --arg h "$X_HANDLE" '
+            [ .posts[]?
+              | select(((.text // "") | startswith("RT @")) | not)
+              | select(.in_reply_to_id == null)
+              | select(((.media_urls // []) | length) == 0 and ((.media // []) | length) == 0)
+              | select((.text // "") | gsub("https?://t\\.co/\\S+"; "") | test("\\S")) ][0]
+            | if . == null then empty else {
+                handle: $h,
+                id: (.id | tostring),
+                url: ("https://x.com/" + $h + "/status/" + (.id | tostring)),
+                text: (.text // ""),
+                created_at
+              } end' "$raw" > "$RUNNER_TEMP/x-latest.json"
+          if ! jq -e '.id | test("^[0-9]+$")' "$RUNNER_TEMP/x-latest.json" > /dev/null 2>&1; then
+            echo "::warning::使えるポストが見つかりませんでした。前のファイルをそのまま使います。"
+            exit 0
+          fi
+          mkdir -p data
+          mv "$RUNNER_TEMP/x-latest.json" data/x-latest.json
+          cat data/x-latest.json
+
+      - name: 変わっていたらコミットする
+        run: |
+          git add data/x-latest.json
+          if git diff --cached --quiet; then
+            echo "ポストは変わっていません。"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update the latest X post"
+          for i in 1 2 3 4; do
+            git pull --rebase --autostash && git push && exit 0
+            sleep $((i * 5))
+          done
+          exit 1

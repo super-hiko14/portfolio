@@ -103,14 +103,14 @@ body{
 /* ---------- 2. ドットの角 ----------
    --p が「ドット1つぶん」の大きさ(枠線の太さも同じ)。
    外側(--edge)を線の色でぬり、内側(--fill)を紙の色で重ねて枠に見せる。 */
-.chip,.msg,.card{
+.chip,.msg,.card,.tb{
   --p1:var(--p); --p2:calc(var(--p)*2); --p3:calc(var(--p)*3);
   --q1:calc(100% - var(--p)); --q2:calc(100% - var(--p)*2); --q3:calc(100% - var(--p)*3);
   position:relative;isolation:isolate;
   background:var(--line);
   clip-path:var(--edge);
 }
-.chip::before,.msg::before,.card::before{
+.chip::before,.msg::before,.card::before,.tb::before{
   content:"";position:absolute;inset:0;z-index:-1;
   background:var(--paper);
   clip-path:var(--fill);
@@ -130,7 +130,7 @@ body{
     var(--p3) var(--q1),var(--p3) var(--q2),var(--p2) var(--q2),var(--p2) var(--q3),var(--p1) var(--q3));
 }
 /* 角2段 */
-.msg{
+.msg,.tb{
   --edge:polygon(
     0 var(--p2),var(--p1) var(--p2),var(--p1) var(--p1),var(--p2) var(--p1),var(--p2) 0,
     var(--q2) 0,var(--q2) var(--p1),var(--q1) var(--p1),var(--q1) var(--p2),100% var(--p2),
@@ -279,7 +279,38 @@ body{
   image-rendering:pixelated;image-rendering:crisp-edges;
   -webkit-user-drag:none;user-select:none;
 }
-.st .float{display:block}
+.st .float{display:block;position:relative}
+/* アイコンの下側に重ねる、小さい名札(ゲームのアイテム名みたいに)。左の小さい□はアイコンと同じ色 */
+.st .stl{
+  --p:2px;
+  position:absolute;left:50%;top:72%;z-index:1;
+  transform:translateX(-50%);
+  display:flex;align-items:center;gap:5px;
+  padding:calc(3px + var(--p)) calc(6px + var(--p)) calc(2px + var(--p)) calc(5px + var(--p));   /* ドットの字は下に寄るので、上を少し多めに */
+  font-size:12px;line-height:12px;white-space:nowrap;color:var(--ink);
+  background:var(--line);
+  clip-path:polygon(0 var(--p),var(--p) var(--p),var(--p) 0,calc(100% - var(--p)) 0,calc(100% - var(--p)) var(--p),100% var(--p),
+    100% calc(100% - var(--p)),calc(100% - var(--p)) calc(100% - var(--p)),calc(100% - var(--p)) 100%,var(--p) 100%,var(--p) calc(100% - var(--p)),0 calc(100% - var(--p)));
+  transition:background-color var(--swap-time) ease,color var(--swap-time) ease;
+}
+.st .stl:empty{display:none}
+/* 中の紙の色(枠の内がわ) */
+.st .stl::before{
+  content:"";position:absolute;inset:var(--p);z-index:-1;
+  background:var(--paper);
+  transition:background-color var(--swap-time) ease;
+}
+.st .stl{isolation:isolate}
+/* 色の□(ドット2×2ぶん) */
+.st .stl::after{content:"";order:-1;flex:none;width:6px;height:6px;margin-top:-1px;background:var(--sc,var(--line))}
+.st[data-status="online"]{--sc:#7fbf7e}
+.st[data-status="riseki"]{--sc:#c3c47a}
+.st[data-status="torikomi"]{--sc:#a46161}
+.st[data-status="offline"]{--sc:#696969}
+.stage.tiny .st .stl,.stage.roomy .st .stl{font-size:11px;line-height:11px;gap:4px;padding:calc(2px + var(--p)) calc(5px + var(--p)) calc(1px + var(--p)) calc(4px + var(--p))}
+.stage.tiny .st .stl::after,.stage.roomy .st .stl::after{width:5px;height:5px}
+/* 絵が小さいときは、名札のほうがアイコンより大きくなる。足もとや名前にかからないよう、アイコンの右がわに重ねる */
+.stage.tiny .st .stl,.stage.roomy .st .stl{left:78%;top:55%;transform:translateY(-50%)}
 /* 足もとのかげ(キャラのかげと同じ高さ) */
 .st .gshadow{
   position:absolute;left:50%;top:calc(var(--w) * (.865 - .675));
@@ -319,6 +350,70 @@ body{
   .game .gname{font-size:15px}
   .game .gtime{font-size:12px}
 }
+/* ---- X の最新ポスト:頭の上の「考えごとの吹き出し」 ----
+   名前やステータスと同じく、ひらいたら消える。読みこめるまで・頭の上に場所がないときは出さない(JS が決める)。
+   ふわふわ動かさない。出てくるときに一度だけ、ぽんっと出る */
+.think{
+  position:absolute;z-index:1;left:50%;
+  bottom:calc(100% - var(--w) * .115);   /* しっぽの先が、頭のてっぺんのすぐ上に来る */
+  transform:translateX(-50%);
+  display:block;width:max-content;max-width:min(300px,calc(100vw - 32px));
+  padding-bottom:36px;   /* しっぽ(○2つ)の場所 */
+  color:var(--ink);text-decoration:none;
+  cursor:pointer;touch-action:manipulation;
+  transition:opacity .3s ease,visibility .3s;
+}
+/* VRChat の絵は頭のてっぺんが少し低い(上から 12.5% → 15%) */
+.stage.is-vrc .think{bottom:calc(100% - var(--w) * .14)}
+.think[hidden],.think.no-room{display:none}
+.stage.is-open .think{opacity:0;visibility:hidden}
+.think .tb{
+  --p:3px;
+  display:flex;align-items:center;gap:10px;
+  padding:calc(.45rem + var(--p)) calc(.75rem + var(--p));
+  transition:background-color .15s ease;
+}
+.think .ttx{display:flex;flex-direction:column;gap:4px;min-width:0}
+.think .tq{
+  max-width:14em;font-size:15px;line-height:1.4;
+  white-space:pre-line;overflow-wrap:anywhere;word-break:auto-phrase;text-wrap:pretty;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden;
+}
+.think .tq:empty{display:none}
+.think .tw{font-size:12px;line-height:1;color:var(--line);transition:color var(--swap-time) ease}
+/* しっぽ:ドットの○を2つ。吹き出しから頭のほうへ、だんだん小さく */
+.think .dot{
+  position:absolute;left:calc(50% + 14px);
+  background:var(--line);
+  clip-path:polygon(3px 0,calc(100% - 3px) 0,calc(100% - 3px) 3px,100% 3px,100% calc(100% - 3px),calc(100% - 3px) calc(100% - 3px),
+    calc(100% - 3px) 100%,3px 100%,3px calc(100% - 3px),0 calc(100% - 3px),0 3px,3px 3px);
+  transition:background-color .15s ease;
+}
+.think .dot::before{content:"";position:absolute;inset:3px;background:var(--paper);transition:background-color .15s ease}
+.think .d1{bottom:14px;width:18px;height:18px}
+.think .d2{bottom:0;width:12px;height:12px;margin-left:-9px}
+.think:focus-visible{outline:none}
+.think:focus-visible .tq{text-decoration:underline;text-underline-offset:4px}
+.think:focus-visible .tb,.think:active .tb,.think:focus-visible .dot,.think:active .dot{background:var(--ink)}
+.think:focus-visible .tb::before,.think:active .tb::before,.think:focus-visible .dot::before,.think:active .dot::before{background:var(--hover)}
+@media (hover:hover){
+  .think:hover .tb,.think:hover .dot{background:var(--ink)}
+  .think:hover .tb::before,.think:hover .dot::before{background:var(--hover)}
+}
+.think.pop{animation:thinkpop .5s cubic-bezier(.16,.9,.3,1)}
+@keyframes thinkpop{from{opacity:0;translate:0 4px}}
+@media (max-width:600px){
+  .think .tb{gap:9px;padding:calc(.4rem + var(--p)) calc(.65rem + var(--p))}
+  .think .tq{font-size:14px;max-width:13em}
+}
+/* 絵が小さい画面(iPhone SE・横向きなど)では、吹き出しも小さく。絵より目立たないように */
+.stage.tiny .think .tb,.stage.roomy .think .tb{gap:8px;padding:calc(.3rem + var(--p)) calc(.55rem + var(--p))}
+.stage.tiny .think .tq,.stage.roomy .think .tq{font-size:13px;max-width:12em;-webkit-line-clamp:2;line-clamp:2}
+.stage.tiny .think .tw,.stage.roomy .think .tw{font-size:11px}
+.stage.tiny .think{padding-bottom:28px}
+.stage.tiny .think .d1{bottom:10px;width:15px;height:15px}
+.stage.tiny .think .d2{width:11px;height:11px;margin-left:-7px}
+
 /* はじめて来た人むけのひとこと(一度ひらいたら消える) */
 .hint{
   margin:0;
@@ -442,7 +537,7 @@ footer .legal a:hover,footer .legal a:focus-visible{text-decoration:underline;te
 }
 
 @media (prefers-reduced-motion:reduce){
-  .sprites.hop,.hint,.st.drop .float,.game.pop{animation:none}
+  .sprites.hop,.hint,.st.drop .float,.game.pop,.think.pop{animation:none}
   .node,.node.show,.s,html,body,footer{transition:none}
 }
 </style>
@@ -465,8 +560,14 @@ footer .legal a:hover,footer .legal a:focus-visible{text-decoration:underline;te
       </button>
       <span class="st" id="status" role="img" hidden>
         <span class="gshadow" aria-hidden="true"></span>
-        <span class="float"><img id="statusIcon" alt="" width="16" height="16" draggable="false"></span>
+        <span class="float"><img id="statusIcon" alt="" width="16" height="16" draggable="false"><span class="stl" id="statusText" aria-hidden="true"></span></span>
       </span>
+      <a class="think" id="think" target="_blank" rel="noopener noreferrer" hidden>
+        <span class="tb">
+          <span class="ttx"><span class="tq" id="thinkText"></span><span class="tw" id="thinkTime"></span></span>
+        </span>
+        <span class="dot d1" aria-hidden="true"></span><span class="dot d2" aria-hidden="true"></span>
+      </a>
       <div class="title" id="title">
         <h1 class="name">Super Hiko14</h1>
         <p class="hint" id="hint" aria-hidden="true">さわってみて</p>
@@ -807,11 +908,28 @@ const SIZE_CLASS = ["", "roomy", "tiny"];
 const sizeOf = () => SIZE_CLASS.indexOf(SIZE_CLASS.find(k => k && stage.classList.contains(k)) || "");
 function setSize(level){ SIZE_CLASS.forEach((k, i) => { if (k) stage.classList.toggle(k, i === level); }); }
 const setShift = y => { stage.style.translate = y ? `0 ${y}px` : ""; };
-// とじているときは、絵と名前をひとまとめにして、画面のまんなかに来るよう少し上げる
-const closedShift = () => {
+// とじているときは、吹き出し・絵・名前をひとまとめにして、画面のまんなかに来るよう上下にずらす
+const thinkEl = $("think");
+const shownThink = () => !thinkEl.hidden && !thinkEl.classList.contains("no-room");
+const shiftFor = () => {
   const t = $("title");
-  return -Math.max(0, t.offsetTop + t.offsetHeight - stage.offsetHeight) / 2;
+  const below = Math.max(0, t.offsetTop + t.offsetHeight - stage.offsetHeight);
+  const above = shownThink() ? Math.max(0, -thinkEl.offsetTop) : 0;
+  return (above - below) / 2;
 };
+// 吹き出しを出しても、上の端からはみ出さず、名前がフッターにかからないときだけ出す(低い画面・横向きのスマホでは出さない)
+function fitThink(){
+  if (thinkEl.hidden) return;
+  thinkEl.classList.remove("no-room");
+  const cs = getComputedStyle(hero);
+  const top = (parseFloat(cs.paddingTop) || 0) + EDGE;
+  const bottom = footLine.getBoundingClientRect().top - hero.getBoundingClientRect().top - EDGE;
+  const t = $("title");
+  const y = stage.offsetTop + shiftFor();
+  const fits = y + thinkEl.offsetTop >= top && y + t.offsetTop + t.offsetHeight <= bottom;
+  thinkEl.classList.toggle("no-room", !fits);
+}
+const closedShift = () => { fitThink(); return shiftFor(); };
 // 絵の大きさを、アニメーションさせずにこっそり測る(ずらす前の、まんなかの位置で)
 function measureBody(level){
   const prev = sizeOf(), prevShift = stage.style.translate;
@@ -1249,6 +1367,8 @@ async function showPresence(p){
   if (p.discord_status !== shownStatus) {
     $("statusIcon").src = `/sozai/images/status/${st.icon}.png`;
     statusEl.setAttribute("aria-label", "Discord: " + st.text);
+    $("statusText").textContent = st.text;
+    statusEl.dataset.status = st.icon;
     statusEl.title = st.text;
     statusEl.hidden = false;
     replay(statusEl, "drop");   // 変わるたびに、ぽとっと落ちてくる
@@ -1306,6 +1426,70 @@ function watchPresence(){
 }
 fetchPresence();
 watchPresence();
+
+/* =============================================
+   X の最新ポスト(頭の上の考えごとの吹き出し)
+   GitHub Actions が1時間ごとに RustScrapling(rscr)で取ってきて /data/x-latest.json に置いている(画像のない最新のポスト)
+   (.github/workflows/x-latest.yml)。読みこめなかったときは、なにも出さない
+============================================= */
+const X_HANDLE = "hiko14_vrc_";
+const X_JSON = "/data/x-latest.json";
+let post = null;
+
+// 本文:t.co の短いリンク(画像や引用のリンク)は吹き出しでは出さない
+const ENTITIES = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'" };
+const cleanText = s => String(s || "")
+  .replace(/&(amp|lt|gt|quot|#39);/g, m => ENTITIES[m])
+  .replace(/https?:\/\/t\.co\/\S+/g, "")
+  .split("\n").map(l => l.replace(/[ \t\u3000]+/g, " ").trim()).join("\n")
+  .replace(/\n{3,}/g, "\n\n").trim();
+// "2026-12-13T05:38:37Z" も "Sat Dec 13 05:38:37 +0000 2026" も読めるように
+function parseTime(s){
+  if (!s) return NaN;
+  let t = Date.parse(s);
+  if (isNaN(t)) {
+    const m = /^\w{3} (\w{3}) (\d{1,2}) (\d\d:\d\d:\d\d) ([+-]\d{4}) (\d{4})$/.exec(s);
+    if (m) t = Date.parse(`${m[2]} ${m[1]} ${m[5]} ${m[3]} GMT${m[4]}`);
+  }
+  return t;
+}
+function ago(t){
+  if (isNaN(t)) return "";
+  const m = Math.floor((Date.now() - t) / 60000);
+  if (m < 1) return "たった今";
+  if (m < 60) return `${m}分前`;
+  if (m < 60 * 24) return `${Math.floor(m / 60)}時間前`;
+  if (m < 60 * 24 * 7) return `${Math.floor(m / 1440)}日前`;
+  const d = new Date(t);
+  return `${d.getMonth() + 1}/${d.getDate()}`;
+}
+const showAgo = () => { if (post) $("thinkTime").textContent = ago(post.time); };
+setInterval(showAgo, 60000);
+
+function showPost(p){
+  if (!p || !/^\d+$/.test(String(p.id || ""))) return;
+  const id = String(p.id);
+  const text = cleanText(p.text);
+  if (!text || p.image) return;   // 画像つきのポストは出さない(取得側でも飛ばしている)
+  if (post && post.id === id) { showAgo(); return; }
+  post = { id, time: parseTime(p.created_at) };
+  thinkEl.href = `https://x.com/${X_HANDLE}/status/${id}`;
+  $("thinkText").textContent = text;
+  thinkEl.setAttribute("aria-label", `Xの最新のポスト: ${text}`);
+  thinkEl.title = "Xで見る";
+  showAgo();
+  thinkEl.hidden = false;
+  replay(thinkEl, "pop");
+  settleTitle();
+}
+function loadPost(){
+  fetch(X_JSON, { cache: "no-cache" })
+    .then(r => r.ok ? r.json() : null)
+    .then(showPost)
+    .catch(() => {});
+}
+loadPost();
+setInterval(loadPost, 15 * 60000);
 </script>
 </body>
 </html>
