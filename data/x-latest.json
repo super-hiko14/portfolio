@@ -1,7 +1,16 @@
 {
   "handle": "hiko14_vrc_",
-  "id": "2131921730935590976",
-  "url": "https://x.com/hiko14_vrc_/status/2131921730935590976",
-  "text": "失言が増えてきた",
-  "created_at": "2026-12-13T01:18:44Z"
+  "text_post": {
+    "id": "2131921730935590976",
+    "url": "https://x.com/hiko14_vrc_/status/2131921730935590976",
+    "text": "失言が増えてきた",
+    "created_at": "2026-12-13T01:18:44Z"
+  },
+  "image_post": {
+    "id": "2131961966566821890",
+    "url": "https://x.com/hiko14_vrc_/status/2131961966566821890",
+    "text": "あら https://t.co/P2ywkbZC16 https://t.co/sfIh26gzqf",
+    "created_at": "2026-12-13T03:58:37Z",
+    "image": "https://rts-pctr.c.yimg.jp/BgIFgYJGVIVv8u0nVJvw8B2FauAYMF4jOP5zFJAV4i6hjVpND1OjWZ7RVcmujne-hrYNa3hS8c_JrM7KjTCL2HhjSUAt6j0nFYZ1mvwcHsmCnnjO6IMP_8lZF1HA_3eECbypXvHozOFBclgT9oRG9nG8Gbmz6MeOb3URnD5gGIggbRl0ExMzAzWkYlo2w_s-rLaHZbnUX-BUovcSnFs3IA=="
+  }
 }
