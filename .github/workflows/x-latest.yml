@@ -1,5 +1,7 @@
-# X(@hiko14_vrc_)の最新ポスト(画像や動画のついていないもの)を1時間ごとに取ってきて、data/x-latest.json に保存する。
-# トップページ(index.html)がこのファイルを読んで、キャラの頭の上の吹き出しに出す。
+# X(@hiko14_vrc_)の最新ポストを1時間ごとに取ってきて、data/x-latest.json に保存する。
+#   text_post  … 文字だけ(画像や動画のついていない)の最新ポスト
+#   image_post … 画像つきの最新ポスト(image は1枚目の画像の URL)
+# トップページ(index.html)は、VRChat のモードのときに image_post をキャラの頭の上の吹き出しに出す。
 #
 # 取得には RustScrapling(rscr、ログイン不要の x コマンド)だけを使う:
 #   rustscrapling x profile hiko14_vrc_ --no-replies
@@ -7,7 +9,8 @@
 # main の決まったコミット(RSCR_REV)からビルドする。ビルドは初回だけで、2回目からはキャッシュを使う。
 # rscr を新しくしたいときは、RSCR_REV を新しいコミットに書きかえる。
 #
-# 取れなかったとき(X 側やミラーの都合)は、前のファイルをそのまま残す。ポストが変わったときだけコミットする。
+# 取れなかったとき(X 側やミラーの都合)は、前のファイルをそのまま残す。今回の中に片方が見つからなかったときも、そのぶんは前のものを残す。
+# ポストが変わったときだけコミットする。
 # 「Actions」タブの「X latest post」→「Run workflow」で、すぐに1回動かすこともできる。
 
 name: X latest post
@@ -34,11 +37,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: rscr を用意する(キャッシュ)
         id: cache
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ${{ env.RSCR_DIR }}
           key: rscr-${{ env.RSCR_REV }}-ubuntu-24.04
@@ -58,29 +61,46 @@ jobs:
           RSCR="$GITHUB_WORKSPACE/$RSCR_DIR/bin/rustscrapling"
           "$RSCR" --version || { sudo apt-get install -y libxml2 && "$RSCR" --version; }
           raw="$RUNNER_TEMP/profile.json"
-          if ! "$RSCR" x profile "$X_HANDLE" --count 20 --no-replies --no-local-search \
+          if ! "$RSCR" x profile "$X_HANDLE" --count 40 --no-replies --no-local-search \
                --no-input --no-wrap-untrusted --timeout 20 > "$raw" 2> "$RUNNER_TEMP/err.json"; then
             echo "::warning::rscr で取れませんでした。前のファイルをそのまま使います。"
             head -c 4000 "$RUNNER_TEMP/err.json"; echo
             exit 0
           fi
           echo "channel: $(jq -r '.channel // "-"' "$raw"), posts: $(jq -r '.post_count // 0' "$raw")"
-          # ページで使うぶんだけにする。リポスト・返信・画像や動画つきのポストは飛ばして、文字だけの最新のポストを1つ
-          # (rscr は新しい順に並べて返す)
-          jq --arg h "$X_HANDLE" '
-            [ .posts[]?
-              | select(((.text // "") | startswith("RT @")) | not)
-              | select(.in_reply_to_id == null)
-              | select(((.media_urls // []) | length) == 0 and ((.media // []) | length) == 0)
-              | select((.text // "") | gsub("https?://t\\.co/\\S+"; "") | test("\\S")) ][0]
-            | if . == null then empty else {
-                handle: $h,
+          # ページで使うぶんだけにする。リポストと返信はのぞいて、新しい順に
+          #   文字だけ(画像や動画なし)の最新ポスト と 画像つきの最新ポスト(1枚目の画像。動画のファイルは使わない) を1つずつ
+          old="$RUNNER_TEMP/old.json"
+          if [ -f data/x-latest.json ]; then cp data/x-latest.json "$old"; else echo '{}' > "$old"; fi
+          jq --arg h "$X_HANDLE" --slurpfile old "$old" '
+            def when: (.created_at // "") as $t
+              | (try ($t | fromdateiso8601) catch (try ($t | strptime("%a %b %d %H:%M:%S %z %Y") | mktime) catch 0));
+            def pic: [ (.media_urls // [])[] | select(type == "string" and startswith("https://"))
+                       | select(test("\.(mp4|m3u8)([?#]|$)") | not) ][0];
+            def hasmedia: ((.media_urls // []) | length) > 0 or ((.media // []) | length) > 0;
+            def slim(img): {
                 id: (.id | tostring),
                 url: ("https://x.com/" + $h + "/status/" + (.id | tostring)),
                 text: (.text // ""),
                 created_at
-              } end' "$raw" > "$RUNNER_TEMP/x-latest.json"
-          if ! jq -e '.id | test("^[0-9]+$")' "$RUNNER_TEMP/x-latest.json" > /dev/null 2>&1; then
+              } + (if img then { image: img } else {} end);
+            ($old[0] // {}) as $o
+            | [ .posts[]?
+                | select(((.text // "") | startswith("RT @")) | not)
+                | select(.in_reply_to_id == null) ]
+            | sort_by(when) | reverse
+            | ( [ .[] | select(hasmedia | not)
+                      | select((.text // "") | gsub("https?://t\.co/\S+"; "") | test("\S")) ][0]
+                | if . then slim(null) else null end ) as $text
+            | ( [ .[] | select(pic != null) ][0]
+                | if . then slim(pic) else null end ) as $image
+            | {
+                handle: $h,
+                text_post: ($text // $o.text_post // (if ($o.id? // null) then ($o | del(.handle)) else null end)),
+                image_post: ($image // $o.image_post)
+              }' "$raw" > "$RUNNER_TEMP/x-latest.json"
+          if ! jq -e '[.text_post.id?, .image_post.id?] | map(select(. != null and test("^[0-9]+$"))) | length > 0' \
+               "$RUNNER_TEMP/x-latest.json" > /dev/null 2>&1; then
             echo "::warning::使えるポストが見つかりませんでした。前のファイルをそのまま使います。"
             exit 0
           fi

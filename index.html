@@ -255,7 +255,7 @@ body{
     calc(var(--d)*2) 100%,calc(var(--d)*2) calc(100% - var(--d)),var(--d) calc(100% - var(--d)),var(--d) calc(100% - var(--d)*2),0 calc(100% - var(--d)*2));
   transition:background-color var(--swap-time) ease;
 }
-.tile canvas{
+.tile canvas,.tile img{
   display:block;width:calc(var(--d) * 16);height:calc(var(--d) * 16);
   background:var(--paper);
   image-rendering:pixelated;image-rendering:crisp-edges;
@@ -280,13 +280,14 @@ body{
   -webkit-user-drag:none;user-select:none;
 }
 .st .float{display:block;position:relative}
-/* アイコンの下側に重ねる、小さい名札(ゲームのアイテム名みたいに)。左の小さい□はアイコンと同じ色 */
+/* アイコンの下側に重ねる、小さい名札(ゲームのアイテム名みたいに) */
 .st .stl{
   --p:2px;
   position:absolute;left:50%;top:72%;z-index:1;
-  transform:translateX(-50%);
-  display:flex;align-items:center;gap:5px;
-  padding:calc(3px + var(--p)) calc(6px + var(--p)) calc(2px + var(--p)) calc(5px + var(--p));   /* ドットの字は下に寄るので、上を少し多めに */
+  /* まんなかにそろえる。ただし長い名札(スマホでオンライン)は、アイコンの左はしより 6px 以上は左に出さない(キャラの足にかからないように) */
+  transform:translateX(max(-50%, calc(var(--d) * -8 - 6px)));
+  display:block;
+  padding:calc(3px + var(--p)) calc(6px + var(--p)) calc(2px + var(--p));   /* ドットの字は下に寄るので、上を少し多めに */
   font-size:12px;line-height:12px;white-space:nowrap;color:var(--ink);
   background:var(--line);
   clip-path:polygon(0 var(--p),var(--p) var(--p),var(--p) 0,calc(100% - var(--p)) 0,calc(100% - var(--p)) var(--p),100% var(--p),
@@ -301,14 +302,7 @@ body{
   transition:background-color var(--swap-time) ease;
 }
 .st .stl{isolation:isolate}
-/* 色の□(ドット2×2ぶん) */
-.st .stl::after{content:"";order:-1;flex:none;width:6px;height:6px;margin-top:-1px;background:var(--sc,var(--line))}
-.st[data-status="online"]{--sc:#7fbf7e}
-.st[data-status="riseki"]{--sc:#c3c47a}
-.st[data-status="torikomi"]{--sc:#a46161}
-.st[data-status="offline"]{--sc:#696969}
-.stage.tiny .st .stl,.stage.roomy .st .stl{font-size:11px;line-height:11px;gap:4px;padding:calc(2px + var(--p)) calc(5px + var(--p)) calc(1px + var(--p)) calc(4px + var(--p))}
-.stage.tiny .st .stl::after,.stage.roomy .st .stl::after{width:5px;height:5px}
+.stage.tiny .st .stl,.stage.roomy .st .stl{font-size:11px;line-height:11px;padding:calc(2px + var(--p)) calc(5px + var(--p)) calc(1px + var(--p))}
 /* 絵が小さいときは、名札のほうがアイコンより大きくなる。足もとや名前にかからないよう、アイコンの右がわに重ねる */
 .stage.tiny .st .stl,.stage.roomy .st .stl{left:78%;top:55%;transform:translateY(-50%)}
 /* 足もとのかげ(キャラのかげと同じ高さ) */
@@ -350,8 +344,9 @@ body{
   .game .gname{font-size:15px}
   .game .gtime{font-size:12px}
 }
-/* ---- X の最新ポスト:頭の上の「考えごとの吹き出し」 ----
-   名前やステータスと同じく、ひらいたら消える。読みこめるまで・頭の上に場所がないときは出さない(JS が決める)。
+/* ---- 頭の上の「考えごとの吹き出し」 ----
+   ふつうのモード:Discord のカスタムステータス(絵文字と文字)/ VRChat のモード:X の画像つきの最新ポスト
+   名前やステータスと同じく、ひらいたら消える。出すものがないとき・頭の上に場所がないときは出さない(JS が決める)。
    ふわふわ動かさない。出てくるときに一度だけ、ぽんっと出る */
 .think{
   position:absolute;z-index:1;left:50%;
@@ -360,12 +355,13 @@ body{
   display:block;width:max-content;max-width:min(300px,calc(100vw - 32px));
   padding-bottom:36px;   /* しっぽ(○2つ)の場所 */
   color:var(--ink);text-decoration:none;
-  cursor:pointer;touch-action:manipulation;
+  cursor:default;touch-action:manipulation;
   transition:opacity .3s ease,visibility .3s;
 }
 /* VRChat の絵は頭のてっぺんが少し低い(上から 12.5% → 15%) */
 .stage.is-vrc .think{bottom:calc(100% - var(--w) * .14)}
-.think[hidden],.think.no-room{display:none}
+.think[href]{cursor:pointer}   /* X のポストのときだけ、押すとひらく */
+.think[hidden],.think.no-room,.think .tb [hidden]{display:none}
 .stage.is-open .think{opacity:0;visibility:hidden}
 .think .tb{
   --p:3px;
@@ -373,6 +369,14 @@ body{
   padding:calc(.45rem + var(--p)) calc(.75rem + var(--p));
   transition:background-color .15s ease;
 }
+/* X の画像(1枚目だけ):ステータスのアイコンと同じドットの枠 */
+.think .tile{--d:2px;flex:none}
+.think .tile img{width:52px;height:52px;object-fit:cover;-webkit-user-drag:none;user-select:none}
+/* Discord の絵文字:ふつうの絵文字はゲームのアイコンと同じくドット絵に(14×14 を 2倍)。
+   サーバーの絵文字(細かいイラストが多い)は、Discord の CDN の絵をそのまま */
+.think .emo{flex:none;display:block;width:28px;height:28px;image-rendering:pixelated;image-rendering:crisp-edges}
+.think .emo.cus{object-fit:contain;image-rendering:auto;-webkit-user-drag:none;user-select:none}
+.think.solo .emo{width:42px;height:42px}   /* 絵文字だけのときは大きめ(3倍) */
 .think .ttx{display:flex;flex-direction:column;gap:4px;min-width:0}
 .think .tq{
   max-width:14em;font-size:15px;line-height:1.4;
@@ -394,22 +398,25 @@ body{
 .think .d2{bottom:0;width:12px;height:12px;margin-left:-9px}
 .think:focus-visible{outline:none}
 .think:focus-visible .tq{text-decoration:underline;text-underline-offset:4px}
-.think:focus-visible .tb,.think:active .tb,.think:focus-visible .dot,.think:active .dot{background:var(--ink)}
-.think:focus-visible .tb::before,.think:active .tb::before,.think:focus-visible .dot::before,.think:active .dot::before{background:var(--hover)}
+.think:focus-visible .tb,.think[href]:active .tb,.think:focus-visible .dot,.think[href]:active .dot{background:var(--ink)}
+.think:focus-visible .tb::before,.think[href]:active .tb::before,.think:focus-visible .dot::before,.think[href]:active .dot::before{background:var(--hover)}
 @media (hover:hover){
-  .think:hover .tb,.think:hover .dot{background:var(--ink)}
-  .think:hover .tb::before,.think:hover .dot::before{background:var(--hover)}
+  .think[href]:hover .tb,.think[href]:hover .dot{background:var(--ink)}
+  .think[href]:hover .tb::before,.think[href]:hover .dot::before{background:var(--hover)}
 }
 .think.pop{animation:thinkpop .5s cubic-bezier(.16,.9,.3,1)}
 @keyframes thinkpop{from{opacity:0;translate:0 4px}}
 @media (max-width:600px){
   .think .tb{gap:9px;padding:calc(.4rem + var(--p)) calc(.65rem + var(--p))}
   .think .tq{font-size:14px;max-width:13em}
+  .think .tile img{width:46px;height:46px}
 }
 /* 絵が小さい画面(iPhone SE・横向きなど)では、吹き出しも小さく。絵より目立たないように */
 .stage.tiny .think .tb,.stage.roomy .think .tb{gap:8px;padding:calc(.3rem + var(--p)) calc(.55rem + var(--p))}
 .stage.tiny .think .tq,.stage.roomy .think .tq{font-size:13px;max-width:12em;-webkit-line-clamp:2;line-clamp:2}
 .stage.tiny .think .tw,.stage.roomy .think .tw{font-size:11px}
+.stage.tiny .think .tile img,.stage.roomy .think .tile img{width:38px;height:38px}
+.stage.tiny .think.solo .emo,.stage.roomy .think.solo .emo{width:28px;height:28px}
 .stage.tiny .think{padding-bottom:28px}
 .stage.tiny .think .d1{bottom:10px;width:15px;height:15px}
 .stage.tiny .think .d2{width:11px;height:11px;margin-left:-7px}
@@ -562,8 +569,11 @@ footer .legal a:hover,footer .legal a:focus-visible{text-decoration:underline;te
         <span class="gshadow" aria-hidden="true"></span>
         <span class="float"><img id="statusIcon" alt="" width="16" height="16" draggable="false"><span class="stl" id="statusText" aria-hidden="true"></span></span>
       </span>
-      <a class="think" id="think" target="_blank" rel="noopener noreferrer" hidden>
+      <a class="think" id="think" hidden>
         <span class="tb">
+          <span class="tile" id="thinkPic" aria-hidden="true" hidden><img id="thinkImg" alt="" width="52" height="52" draggable="false" referrerpolicy="no-referrer" decoding="async"></span>
+          <canvas class="emo" id="thinkEmoji" width="14" height="14" aria-hidden="true" hidden></canvas>
+          <img class="emo cus" id="thinkEmojiImg" alt="" width="28" height="28" draggable="false" referrerpolicy="no-referrer" decoding="async" hidden>
           <span class="ttx"><span class="tq" id="thinkText"></span><span class="tw" id="thinkTime"></span></span>
         </span>
         <span class="dot d1" aria-hidden="true"></span><span class="dot d2" aria-hidden="true"></span>
@@ -646,21 +656,19 @@ const MODES = {
       { label: "リンク", items: [
           { label: "Mail",    url: "mailto:info@tsumiki.app" },
           { label: "X",       url: "https://x.com/KokyuJene" },
-          { label: "Discord(User)", url: "https://discord.com/users/1375710396123451503" },
-          { label: "Discord(鯖)", url: "https://discord.gg/M7KcgkRwyu" },
+          { label: "Discord", items: [
+              { label: "プロフ", url: "https://discord.com/users/1375710396123451503" },
+              { label: "鯖",    url: "https://discord.gg/M7KcgkRwyu" },
+          ]},
           { label: "YouTube", items: [
               { label: "@super-hiko14", url: "https://www.youtube.com/@super-hiko14" },
               { label: "@KokyuJene",    url: "https://www.youtube.com/@KokyuJene" },
           ]},
-          { label: "お問い合わせ", url: "/contact/", msg: "ご連絡はこちらから" },
+          { label: "お問い合わせ", url: "/contact/"},
       ]},
       { label: "雑記", items: [
           { label: "Blog", url: "https://super-hiko14.me/blog/",  msg: "適当に殴り書きしてます" },
           { label: "日記", url: "https://super-hiko14.me/diary/", msg: "更新がよく途絶える1行日記です" },
-      ]},
-      { label: "見ちゃう?", items: [
-          { label: "ツミキapp", url: "https://tsumiki.app/",          msg: "使ってくれたら喜びます" },
-          { label: "ofuse",     url: "https://ofuse.me/superhiko14/", msg: "お手紙やご支援喜びます" },
       ]},
       { label: "VRChat ›", goto: "vrc" },
     ],
@@ -1253,6 +1261,8 @@ function applyTheme(key){
   $("themeColor").content = m.theme.bg;
   stage.classList.toggle("is-vrc", m.sprite === 1);
   rootEl.dataset.mode = key;
+  renderThink();   // 吹き出しの中身もモードに合わせる
+  updateStatusIcon();   // ステータスのアイコンも、モード用の絵に
 }
 function switchMode(key){
   if (busy || key === state.mode) return;
@@ -1291,7 +1301,21 @@ const STATUS = {
   idle:    { icon: "riseki",   text: "離席中" },
   dnd:     { icon: "torikomi", text: "取り込み中" },
   offline: { icon: "offline",  text: "オフライン" },
+  mobile:  { icon: "phone",    text: "スマホでオンライン" },   // Discord と同じく、オンラインでスマホだけから使っているとき
 };
+// VRChat のモード用の絵があるもの(緑がページに合わないので差し替える)
+const STATUS_VRC = new Set(["online", "phone"]);
+const statusIconUrl = icon => `/sozai/images/status/${icon}${state.mode === "vrc" && STATUS_VRC.has(icon) ? "_vrc" : ""}.png`;
+// Lanyard の様子から、どのステータスにするか
+function statusKey(p){
+  const k = STATUS[p.discord_status] ? p.discord_status : "offline";
+  if (k === "online" && p.active_on_discord_mobile && !p.active_on_discord_desktop && !p.active_on_discord_web) return "mobile";
+  return k;
+}
+// モードが変わったら、アイコンの絵だけ差し替える
+function updateStatusIcon(){
+  if (shownStatus) $("statusIcon").src = statusIconUrl(STATUS[shownStatus].icon);
+}
 const statusEl = $("status"), gameEl = $("game"), gameIcon = $("gameIcon");
 statusEl.addEventListener("click", () => me.click());   // アイコンを押しても、キャラを押したのと同じ
 // 絵と名前のまとまりの高さが変わったら、まんなかに来るように置きなおす(ひらいているときは何もしない)
@@ -1329,19 +1353,20 @@ const loadImg = url => new Promise(ok => {
   im.referrerPolicy = "no-referrer";
   im.src = url;
 });
-// アイコンを 16×16 のドット絵にする。いきなり縮めると色がつぶれるので、半分ずつ縮めていく
-function pixelate(im){
-  const N = gameIcon.width;
+// 絵を out(canvas)の大きさのドット絵にする(ゲームのアイコンは 16×16)。いきなり縮めると色がつぶれるので、半分ずつ縮めていく
+function pixelate(im, out = gameIcon){
+  const N = out.width;
   // まんなかの正方形だけ使う(横長の絵でもつぶれないように)
-  const s = Math.min(im.naturalWidth, im.naturalHeight);
-  let src = im, sx = (im.naturalWidth - s) / 2, sy = (im.naturalHeight - s) / 2, size = s;
+  const w = im.naturalWidth || im.width, h = im.naturalHeight || im.height;
+  const s = Math.min(w, h);
+  let src = im, sx = (w - s) / 2, sy = (h - s) / 2, size = s;
   while (size / 2 >= N * 2) {
     const c = document.createElement("canvas"); c.width = c.height = Math.round(size / 2);
     const g = c.getContext("2d"); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
     g.drawImage(src, sx, sy, size, size, 0, 0, c.width, c.height);
     src = c; sx = sy = 0; size = c.width;
   }
-  const g = gameIcon.getContext("2d");
+  const g = out.getContext("2d");
   g.clearRect(0, 0, N, N);
   g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
   g.drawImage(src, sx, sy, size, size, 0, 0, N, N);
@@ -1363,17 +1388,17 @@ async function showPresence(p){
   if (!p) return;
   const my = ++seq;
   // ステータス
-  const st = STATUS[p.discord_status] || STATUS.offline;
-  if (p.discord_status !== shownStatus) {
-    $("statusIcon").src = `/sozai/images/status/${st.icon}.png`;
+  const sk = statusKey(p), st = STATUS[sk];
+  if (sk !== shownStatus) {
+    shownStatus = sk;
+    $("statusIcon").src = statusIconUrl(st.icon);
     statusEl.setAttribute("aria-label", "Discord: " + st.text);
     $("statusText").textContent = st.text;
-    statusEl.dataset.status = st.icon;
     statusEl.title = st.text;
     statusEl.hidden = false;
     replay(statusEl, "drop");   // 変わるたびに、ぽとっと落ちてくる
-    shownStatus = p.discord_status;
   }
+  setCustomStatus(p);   // カスタムステータスは、頭の上の吹き出しへ
   // いまプレイしているゲーム(type 0 = Playing。カスタムステータスなどは出さない)
   const g = (p.activities || []).find(a => a.type === 0);
   const key = g ? (g.application_id || g.name) : "";
@@ -1428,14 +1453,89 @@ fetchPresence();
 watchPresence();
 
 /* =============================================
-   X の最新ポスト(頭の上の考えごとの吹き出し)
-   GitHub Actions が1時間ごとに RustScrapling(rscr)で取ってきて /data/x-latest.json に置いている(画像のない最新のポスト)
-   (.github/workflows/x-latest.yml)。読みこめなかったときは、なにも出さない
+   頭の上の考えごとの吹き出し
+   ・ふつうのモード:Discord のカスタムステータス(Lanyard から。絵文字と文字)。ないときは出さない
+   ・VRChat のモード:X の画像つきの最新ポスト(1枚目の画像と一緒に)。押すと X でひらく
+     GitHub Actions が1時間ごとに RustScrapling(rscr)で取ってきて /data/x-latest.json に置いている
+     (.github/workflows/x-latest.yml)。読みこめなかったときは、なにも出さない
 ============================================= */
 const X_HANDLE = "hiko14_vrc_";
 const X_JSON = "/data/x-latest.json";
-let post = null;
+const EMOJI_DOTS = 14;   // 絵文字のドット絵の大きさ(#thinkEmoji と同じ)
+const thinkData = { discord: null, x: null };
+let thinkKey = "";
 
+function renderThink(){
+  const d = state.mode === "vrc" ? thinkData.x : thinkData.discord;
+  const key = d ? state.mode + ":" + d.key : "";
+  if (key === thinkKey) { showAgo(); return; }
+  thinkKey = key;
+  if (!d) { thinkEl.hidden = true; settleTitle(); return; }
+  // 押せるのは X のポストだけ
+  if (d.url) {
+    thinkEl.href = d.url; thinkEl.target = "_blank"; thinkEl.rel = "noopener noreferrer"; thinkEl.title = "Xで見る";
+  } else {
+    ["href", "target", "rel", "title"].forEach(a => thinkEl.removeAttribute(a));
+  }
+  thinkEl.setAttribute("aria-label", d.label);
+  // 画像(X)
+  const pic = $("thinkPic"), img = $("thinkImg");
+  if (d.image) img.src = d.image; else img.removeAttribute("src");
+  pic.hidden = !d.image;
+  // 絵文字(Discord):ふつうの絵文字はドット絵(canvas)、サーバーの絵文字は CDN の URL のまま
+  const emo = $("thinkEmoji"), emoImg = $("thinkEmojiImg");
+  emo.hidden = !d.emoji;
+  if (d.emoji) { const g = emo.getContext("2d"); g.clearRect(0, 0, emo.width, emo.height); g.drawImage(d.emoji, 0, 0); }
+  if (d.emojiUrl) emoImg.src = d.emojiUrl; else emoImg.removeAttribute("src");
+  emoImg.hidden = !d.emojiUrl;
+  // 文字と時間
+  $("thinkText").textContent = d.text || "";
+  $("thinkTime").textContent = d.time ? ago(d.time) : "";
+  $("thinkText").parentNode.hidden = !d.text && !d.time;
+  thinkEl.classList.toggle("solo", !d.text && !d.time && !d.image);   // 絵文字だけ
+  thinkEl.hidden = false;
+  replay(thinkEl, "pop");
+  settleTitle();
+}
+
+/* ---- Discord のカスタムステータス ---- */
+// ふつうの絵文字(🔥 など)は、いちど大きく描いてからドット絵にする
+function emojiSource(ch){
+  const c = document.createElement("canvas"); c.width = c.height = 96;
+  const g = c.getContext("2d");
+  g.font = '80px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+  g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillText(ch, 48, 52);
+  const a = g.getImageData(0, 0, 96, 96).data;
+  for (let i = 3; i < a.length; i += 4) if (a[i]) return c;
+  return null;   // 描けなかった(この端末にない絵文字)
+}
+let csKey = "", csSeq = 0;
+async function setCustomStatus(p){
+  const a = (p.activities || []).find(x => x.type === 4);
+  const text = a && typeof a.state === "string" ? a.state.trim() : "";
+  const e = a && a.emoji;
+  const key = JSON.stringify([text, e && e.id, e && e.name]);
+  if (key === csKey) return;
+  csKey = key;
+  const my = ++csSeq;
+  let emoji = null, emojiUrl = "";
+  if (e && e.id && /^\d+$/.test(e.id)) {
+    // サーバーの絵文字:保存はせず、Discord の CDN の URL をそのまま使う(動く絵文字も、止まった1枚目の .png)
+    const url = `https://cdn.discordapp.com/emojis/${e.id}.png?size=64`;
+    if (await loadImg(url)) emojiUrl = url;   // 読みこめてから出す
+  } else if (e && e.name) {
+    const src = emojiSource(e.name);
+    if (src) { emoji = document.createElement("canvas"); emoji.width = emoji.height = EMOJI_DOTS; pixelate(src, emoji); }
+  }
+  if (my !== csSeq) return;   // 待っているあいだに、また変わった
+  thinkData.discord = text || emoji || emojiUrl
+    ? { key, text, emoji, emojiUrl, label: `Discordのステータス: ${text || (e && e.name) || ""}` }
+    : null;
+  renderThink();
+}
+
+/* ---- X の画像つきの最新ポスト(VRChat のモード) ---- */
 // 本文:t.co の短いリンク(画像や引用のリンク)は吹き出しでは出さない
 const ENTITIES = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'" };
 const cleanText = s => String(s || "")
@@ -1463,24 +1563,27 @@ function ago(t){
   const d = new Date(t);
   return `${d.getMonth() + 1}/${d.getDate()}`;
 }
-const showAgo = () => { if (post) $("thinkTime").textContent = ago(post.time); };
+function showAgo(){
+  const d = thinkData.x;
+  if (state.mode === "vrc" && d && d.time && !thinkEl.hidden) $("thinkTime").textContent = ago(d.time);
+}
 setInterval(showAgo, 60000);
 
-function showPost(p){
-  if (!p || !/^\d+$/.test(String(p.id || ""))) return;
-  const id = String(p.id);
+async function showPost(j){
+  const p = j && j.image_post;
+  const id = p && String(p.id || "");
+  const image = p && typeof p.image === "string" && p.image.startsWith("https://") ? p.image : "";
+  if (!p || !/^\d+$/.test(id) || !image) { thinkData.x = null; renderThink(); return; }
+  if (thinkData.x && thinkData.x.id === id) { showAgo(); return; }
   const text = cleanText(p.text);
-  if (!text || p.image) return;   // 画像つきのポストは出さない(取得側でも飛ばしている)
-  if (post && post.id === id) { showAgo(); return; }
-  post = { id, time: parseTime(p.created_at) };
-  thinkEl.href = `https://x.com/${X_HANDLE}/status/${id}`;
-  $("thinkText").textContent = text;
-  thinkEl.setAttribute("aria-label", `Xの最新のポスト: ${text}`);
-  thinkEl.title = "Xで見る";
-  showAgo();
-  thinkEl.hidden = false;
-  replay(thinkEl, "pop");
-  settleTitle();
+  // 画像は読みこめてから出す(読みこめなかったら文字だけ。文字もなければ出さない)
+  const ok = await loadImg(image);
+  thinkData.x = ok || text ? {
+    key: id, id, text, image: ok ? image : "", time: parseTime(p.created_at),
+    url: `https://x.com/${X_HANDLE}/status/${id}`,
+    label: `Xの最新のポスト: ${text || "画像"}`,
+  } : null;
+  renderThink();
 }
 function loadPost(){
   fetch(X_JSON, { cache: "no-cache" })
