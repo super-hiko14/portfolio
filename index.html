@@ -1455,7 +1455,7 @@ watchPresence();
 /* =============================================
    頭の上の考えごとの吹き出し
    ・ふつうのモード:Discord のカスタムステータス(Lanyard から。絵文字と文字)。ないときは出さない
-   ・VRChat のモード:X の画像つきの最新ポスト(1枚目の画像と一緒に)。押すと X でひらく
+   ・VRChat のモード:X の最新ポスト(画像つきなら1枚目の画像と一緒に)。押すと X でひらく
      GitHub Actions が1時間ごとに RustScrapling(rscr)で取ってきて /data/x-latest.json に置いている
      (.github/workflows/x-latest.yml)。読みこめなかったときは、なにも出さない
 ============================================= */
@@ -1535,7 +1535,7 @@ async function setCustomStatus(p){
   renderThink();
 }
 
-/* ---- X の画像つきの最新ポスト(VRChat のモード) ---- */
+/* ---- X の最新ポスト(VRChat のモード) ---- */
 // 本文:t.co の短いリンク(画像や引用のリンク)は吹き出しでは出さない
 const ENTITIES = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'" };
 const cleanText = s => String(s || "")
@@ -1569,15 +1569,26 @@ function showAgo(){
 }
 setInterval(showAgo, 60000);
 
+// 文字だけの最新(text_post)と画像つきの最新(image_post)のうち、新しい方を選ぶ
+// 時間が読めないときや同じときは、ポストの番号(大きいほど新しい)で比べる
+const idOf = p => p && /^\d+$/.test(String(p.id || "")) ? String(p.id) : "";
+const newerId = (a, b) => a.length !== b.length ? a.length > b.length : a > b;
+function pickPost(j){
+  const posts = [j && j.text_post, j && j.image_post].filter(idOf);
+  if (posts.length < 2) return posts[0] || null;
+  const [a, b] = posts, ta = parseTime(a.created_at), tb = parseTime(b.created_at);
+  if (!isNaN(ta) && !isNaN(tb) && ta !== tb) return ta > tb ? a : b;
+  return newerId(idOf(a), idOf(b)) ? a : b;
+}
 async function showPost(j){
-  const p = j && j.image_post;
-  const id = p && String(p.id || "");
+  const p = pickPost(j);
+  const id = idOf(p);
   const image = p && typeof p.image === "string" && p.image.startsWith("https://") ? p.image : "";
-  if (!p || !/^\d+$/.test(id) || !image) { thinkData.x = null; renderThink(); return; }
+  if (!id) { thinkData.x = null; renderThink(); return; }
   if (thinkData.x && thinkData.x.id === id) { showAgo(); return; }
   const text = cleanText(p.text);
   // 画像は読みこめてから出す(読みこめなかったら文字だけ。文字もなければ出さない)
-  const ok = await loadImg(image);
+  const ok = image ? await loadImg(image) : false;
   thinkData.x = ok || text ? {
     key: id, id, text, image: ok ? image : "", time: parseTime(p.created_at),
     url: `https://x.com/${X_HANDLE}/status/${id}`,
