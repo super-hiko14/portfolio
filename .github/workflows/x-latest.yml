@@ -76,7 +76,7 @@ jobs:
             def when: (.created_at // "") as $t
               | (try ($t | fromdateiso8601) catch (try ($t | strptime("%a %b %d %H:%M:%S %z %Y") | mktime) catch 0));
             def pic: [ (.media_urls // [])[] | select(type == "string" and startswith("https://"))
-                       | select(test("\.(mp4|m3u8)([?#]|$)") | not) ][0];
+                       | select(test("\\.(mp4|m3u8)([?#]|$)") | not) ][0];
             def hasmedia: ((.media_urls // []) | length) > 0 or ((.media // []) | length) > 0;
             def slim(img): {
                 id: (.id | tostring),
@@ -90,7 +90,7 @@ jobs:
                 | select(.in_reply_to_id == null) ]
             | sort_by(when) | reverse
             | ( [ .[] | select(hasmedia | not)
-                      | select((.text // "") | gsub("https?://t\.co/\S+"; "") | test("\S")) ][0]
+                      | select((.text // "") | gsub("https?://t\\.co/\\S+"; "") | test("\\S")) ][0]
                 | if . then slim(null) else null end ) as $text
             | ( [ .[] | select(pic != null) ][0]
                 | if . then slim(pic) else null end ) as $image
