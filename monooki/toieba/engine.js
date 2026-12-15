@@ -1110,10 +1110,15 @@ function textStats(text) {
   const words = (text.trim().match(/\S+/g) || []).length, lines = text.split('\n').length;
   let bytes = 0;
   for (const ch of text) { const c = ch.codePointAt(0); bytes += c < 0x80 ? 1 : c < 0x800 ? 2 : c < 0x10000 ? 3 : 4; }
+  // Enter でコピーするのは、書式や見えない文字を落としたプレーンテキスト。文字数は内訳の行をクリックでコピー
   return { kind: 'text', fallback: true, label: L('文字数カウント', 'Character count'), big: L(chars + ' 文字', chars + (chars === 1 ? ' character' : ' characters')),
-    copy: String(chars),
-    rows: [[L('空白を除く', 'Without spaces'), L(noSpace + ' 文字', String(noSpace))], [L('単語数', 'Words'), L(words + ' 語', String(words))],
+    copy: plainText(text),
+    rows: [[L('文字数', 'Characters'), String(chars)], [L('空白を除く', 'Without spaces'), L(noSpace + ' 文字', String(noSpace))], [L('単語数', 'Words'), L(words + ' 語', String(words))],
            ['UTF-8', L(bytes + ' バイト', bytes + ' bytes')], ...(lines > 1 ? [[L('行数', 'Lines'), L(lines + ' 行', String(lines))]] : [])] };
+}
+// プレーンテキストにする: 改行をそろえ、ゼロ幅の文字や BOM を消し、ノーブレークスペースをふつうの空白に、行末の空白を落とす
+function plainText(s) {
+  return String(s).replace(/\r\n?/g, '\n').replace(/[\u200B-\u200D\u2060\uFEFF]/g, '').replace(/[\u00A0\u202F]/g, ' ').replace(/[ \t\u3000]+$/gm, '');
 }
 function b64enc(s) { let bin = ''; for (const b of new TextEncoder().encode(s)) bin += String.fromCharCode(b); return btoa(bin); }
 function b64dec(s) { const bin = atob(s.replace(/\s/g, '').replace(/-/g, '+').replace(/_/g, '/')); return new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(bin, c => c.charCodeAt(0))); }
@@ -1276,8 +1281,19 @@ function interpret(raw, opts) {
   lang = opts.lang === 'en' ? 'en' : 'ja';
   const q0 = String(raw).trim();
   if (!q0) return [];
-  const q = normalize(q0);
   const done = list => { for (const r of list) r.id = r.id || r.kind; return list; };
+  // 改行のある入力は文章として扱う (数えるか、先頭が「upper」などの文字ツールならそれ)
+  if (q0.includes('\n')) {
+    for (const [re, fn] of TEXT_TOOLS) {
+      const m = q0.match(re);
+      if (!m) continue;
+      const text = q0.slice(m[0].length).replace(/^[ \t]*\n?/, '');
+      if (!text.trim()) break;
+      try { return done([Object.assign({ kind: 'text', rows: [] }, fn(text))]); } catch (e) { break; }
+    }
+    return done([textStats(q0)]);
+  }
+  const q = normalize(q0);
   for (const f of EXCLUSIVE) {
     let r = null;
     try { r = f(q, q0, opts); } catch (e) {}

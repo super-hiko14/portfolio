@@ -49,11 +49,12 @@ const STR = {
     setBackup: 'ブックマーク・ToDo・設定', exportBtn: '書き出す', importBtn: '読み込む', importGo: '読み込む',
     importPh: '書き出したデータをここに貼り付け', exported: 'データをコピーしました。メモ帳などに貼って保存できます',
     imported: n => '読み込みました (' + n + ' 件)', importBad: '読み込めませんでした。書き出したデータをそのまま貼ってください',
-    lnHead: 'アプリ・設定・ファイル', lnFiles: 'ファイル', lnKind: { app: 'アプリ', setting: '設定', folder: 'フォルダ', file: 'ファイル', system: '操作', url: 'リンク', web: 'ウェブ' },
+    lnHead: 'アプリ・設定・ファイル', lnFiles: 'ファイル', lnKind: { app: 'アプリ', setting: '設定', folder: 'フォルダ', file: 'ファイル', system: '操作', url: 'リンク', web: 'ウェブ', answer: '答え' },
     lnOpenUrl: 'ブラウザで開く', lnWeb: q => '「' + q + '」をウェブで検索', lnFailed: n => n + ' を開けませんでした', lnNone: '見つかりませんでした',
-    kOpen: '開く', kReveal: 'フォルダで表示', kPick: '選ぶ',
-    lnKeys: [['↑ ↓', '候補を選ぶ (入力中)'], ['Shift+Enter', '候補のフォルダを開く'], ['f + 空白', 'ファイルだけ探す']],
-    keysHead: 'キー操作', keys: [['Enter', 'コピー / 確定'], ['Shift+Enter', '作り直す'], ['Tab', '別の解釈'], ['↑ ↓', '入力履歴'], ['Ctrl+S', 'ブックマークに保存'], ['Ctrl+B', 'ブックマーク一覧'], ['Esc', '消す / 閉じる']],
+    kOpen: '開く', kReveal: 'フォルダで表示', kPick: '選ぶ', kCopyText: 'テキストをコピー', kNewline: '改行',
+    lnAnswer: f => 'いつもの答え · Enter で' + (f ? 'テキストをコピー' : 'コピー'),
+    lnKeys: [['↑ ↓', '候補を選ぶ (入力中)'], ['Ctrl+Enter', '候補のフォルダを開く'], ['f + 空白', 'ファイルだけ探す']],
+    keysHead: 'キー操作', keys: [['Enter', 'コピー / 確定'], ['Shift+Enter', '作り直す / 改行 (文字数のとき)'], ['Tab', '別の解釈'], ['↑ ↓', '入力履歴'], ['Ctrl+S', 'ブックマークに保存'], ['Ctrl+B', 'ブックマーク一覧'], ['Esc', '消す / 閉じる']],
   },
   en: {
     title: 'Toieba — type it, get it', mark: 'TOIEBA', placeholder: 'e.g. 3980 + 10%',
@@ -84,11 +85,12 @@ const STR = {
     setBackup: 'Bookmarks, to-dos, settings', exportBtn: 'Export', importBtn: 'Import', importGo: 'Import',
     importPh: 'Paste exported data here', exported: 'Data copied. Paste it into a text file to keep it',
     imported: n => 'Imported (' + n + ' items)', importBad: 'Could not import. Paste the exported data as is',
-    lnHead: 'APPS, SETTINGS & FILES', lnFiles: 'FILES', lnKind: { app: 'App', setting: 'Setting', folder: 'Folder', file: 'File', system: 'Action', url: 'Link', web: 'Web' },
+    lnHead: 'APPS, SETTINGS & FILES', lnFiles: 'FILES', lnKind: { app: 'App', setting: 'Setting', folder: 'Folder', file: 'File', system: 'Action', url: 'Link', web: 'Web', answer: 'Answer' },
     lnOpenUrl: 'Open in browser', lnWeb: q => 'Search the web for "' + q + '"', lnFailed: n => 'Could not open ' + n, lnNone: 'Nothing found',
-    kOpen: 'open', kReveal: 'show in folder', kPick: 'choose',
-    lnKeys: [['↑ ↓', 'choose a match (while typing)'], ['Shift+Enter', 'show it in its folder'], ['f + space', 'search files only']],
-    keysHead: 'KEYS', keys: [['Enter', 'copy / confirm'], ['Shift+Enter', 'regenerate'], ['Tab', 'other reading'], ['↑ ↓', 'history'], ['Ctrl+S', 'bookmark'], ['Ctrl+B', 'bookmarks'], ['Esc', 'clear / close']],
+    kOpen: 'open', kReveal: 'show in folder', kPick: 'choose', kCopyText: 'copy as plain text', kNewline: 'new line',
+    lnAnswer: f => 'Usual answer · Enter to copy' + (f ? ' the plain text' : ''),
+    lnKeys: [['↑ ↓', 'choose a match (while typing)'], ['Ctrl+Enter', 'show it in its folder'], ['f + space', 'search files only']],
+    keysHead: 'KEYS', keys: [['Enter', 'copy / confirm'], ['Shift+Enter', 'regenerate / new line (text)'], ['Tab', 'other reading'], ['↑ ↓', 'history'], ['Ctrl+S', 'bookmark'], ['Ctrl+B', 'bookmarks'], ['Esc', 'clear / close']],
   },
 };
 // 使い方の例
@@ -235,7 +237,13 @@ let liveTimer = null, flashTimer = null;
 function stopLive() { if (liveTimer) { clearInterval(liveTimer); liveTimer = null; } }
 const prefKey = () => results.map(r => r.id).sort().join('|');
 
+// 入力欄の高さを中身に合わせる (改行したら伸びる)
+function fitQ() {
+  qEl.style.height = 'auto';
+  qEl.style.height = qEl.scrollHeight + 'px';
+}
 function evaluate() {
+  fitQ();
   results = qEl.value.trim() ? T.interpret(qEl.value, { lang, app: isApp }) : [];
   // 前に選んだ解釈を最初から選んでおく (並び順は変えない。分割表示で左右が入れ替わらないように)
   const i = results.length > 1 ? results.findIndex(r => r.id === prefs[prefKey()]) : -1;
@@ -333,6 +341,7 @@ function render() {
   const keys = [];
   const kb = (k, label) => keys.push('<span><kbd>' + k + '</kbd>' + esc(label) + '</span>');
   if (r.action) kb('Enter', t('kConfirm'));
+  else if (r.fallback) { kb('Enter', t('kCopyText')); kb('Shift+Enter', t('kNewline')); }
   else if (!r.panel) {
     if (r.regen && r.enter === 'regen') { kb('Enter', t('kAgain')); kb('Shift+Enter', t('kCopy')); }
     else { kb('Enter', t('kCopy')); if (r.regen) kb('Shift+Enter', t('kRegen')); }
@@ -389,7 +398,7 @@ colsEl.addEventListener('click', async e => {
 // 操作の結果を一瞬だけ見せる (ToDo追加 ✓ など)
 function flash(label, big, swatch) {
   results = []; sel = 0; current = null; stopLive();
-  qEl.value = '';
+  qEl.value = ''; fitQ();
   if (cmdDrawer) { setDrawer(cmdDrawer, false); cmdDrawer = null; }
   resEl.hidden = false;
   labelEl.textContent = label;
@@ -893,8 +902,10 @@ qEl.addEventListener('input', () => { histIdx = -1; evaluate(); });
 qEl.addEventListener('keydown', e => {
   if (e.isComposing || e.keyCode === 229) return;   // 日本語入力の変換中 (確定の Enter など) は何もしない
   if (e.key === 'Enter') {
+    // 文章 (文字数カウント) のときの Shift+Enter は改行
+    if (e.shiftKey && !e.ctrlKey && (!current || current.fallback || qEl.value.includes('\n'))) return;
     e.preventDefault();
-    if (ln.sel >= 0 && !launchEl.hidden) openLaunch(ln.sel, e.shiftKey || e.ctrlKey);
+    if (ln.sel >= 0 && !launchEl.hidden) openLaunch(ln.sel, e.ctrlKey);
     else onEnter(e.shiftKey || e.ctrlKey);
     return;
   }
@@ -953,7 +964,7 @@ function urlOf(s) {
 // 何を探すか。コマンド (todo・タイマー・設定など) のときは探さない
 function launchQuery() {
   const raw = qEl.value.trim();
-  if (!ln.on || !raw) return null;
+  if (!ln.on || !raw || raw.includes('\n')) return null;
   const m = raw.match(FILE_PREFIX);
   if (m) return { q: m[1].trim(), files: 2, only: true, fallback: false };
   const r = results[0];
@@ -998,6 +1009,10 @@ function drawLaunch(fresh) {
   if (m && !m.only && m.fallback) {
     const u = urlOf(m.q);
     if (u) items.unshift({ id: 'url', kind: 'url', name: u.replace(/^https?:\/\//i, ''), sub: t('lnOpenUrl'), url: u, local: true });
+    // 候補が主役のときも、いつもの答え (文字数など) を別の解釈としてひとつ並べる
+    const a = results[0];
+    if (ln.primary && a && a.big !== '' && a.big != null && !a.action && !a.panel)
+      items.push({ id: 'answer', kind: 'answer', name: String(a.big), sub: a.label + ' — ' + t('lnAnswer')(!!a.fallback), local: true, answer: true });
     if ([...m.q].length >= 2 && !/^(?:[a-z]:|\\\\|%|~)/i.test(m.q)) items.push({ id: 'web', kind: 'web', name: t('lnWeb')(m.q), sub: 'Google', url: 'https://www.google.com/search?q=' + encodeURIComponent(m.q), local: true });
   }
   // 「ウェブで検索」だけなら、届くまでは出さない (打つたびに出たり消えたりしないように)
@@ -1021,7 +1036,8 @@ function drawLaunch(fresh) {
 function drawLaunchKeys() {
   const x = lnItems[ln.sel], keys = [];
   const kb = (k, label) => keys.push('<span><kbd>' + k + '</kbd>' + esc(label) + '</span>');
-  if (x) { kb('Enter', t('kOpen')); if (x.reveal) kb('Shift+Enter', t('kReveal')); }
+  if (x && x.answer) { kb('Enter', current && current.fallback ? t('kCopyText') : t('kCopy')); kb('Shift+Enter', t('kNewline')); }
+  else if (x) { kb('Enter', t('kOpen')); if (x.reveal) kb('Ctrl+Enter', t('kReveal')); }
   if (lnItems.length > 1 || !x) kb('↑ ↓', t('kPick'));
   lnFoot.innerHTML = keys.join('');
 }
@@ -1039,6 +1055,7 @@ const GLYPHS = {
   system: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
   url: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
   web: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+  answer: '<path d="M5 9h14M5 15h14"/>',
 };
 function glyph(kind) {
   return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (GLYPHS[kind] || GLYPHS.file) + '</svg>';
@@ -1057,6 +1074,7 @@ function moveLaunch(d) {
 }
 function openLaunch(i, reveal) {
   const x = lnItems[i]; if (!x) return;
+  if (x.answer) { copyPrimary().then(() => { if (isApp && settings.closeOnCopy) setTimeout(hideApp, 160); }); return; }
   remember(qEl.value);
   if (x.local) { window.open(x.url, '_blank'); hideApp(); return; }   // 本体が普段のブラウザで開く
   post({ type: 'launch', id: x.id, reveal: !!reveal && !!x.reveal });

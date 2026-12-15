@@ -102,6 +102,8 @@ header {
   padding: 20px 0;
   color: var(--ink);
   caret-color: var(--accent);
+  display: block; resize: none; overflow-y: auto; max-height: 260px;
+  line-height: 1.35; white-space: pre-wrap; word-break: break-word;
 }
 #q::placeholder { color: var(--ph); font-size: calc(24px * var(--fs)); font-family: var(--sans); }
 .box.inputbox:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
@@ -498,3 +500,4 @@ html.app ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 8px
 .ln-item.sel .ln-kind { color: var(--accent-ink); font-weight: 600; }
 #lnFoot { margin: 8px 12px 0; }
 html.app #launch { margin-top: 0; border-top: 1px solid var(--line); padding: 8px 12px 12px; }
+.res-big .bigtext, .col-big .bigtext { white-space: pre-line; }   /* 改行のある答え (文章の大文字化など) はそのまま改行して見せる */

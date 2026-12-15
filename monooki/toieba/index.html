@@ -44,8 +44,9 @@
   </header>
 
   <div class="box inputbox" id="inputbox">
-    <input id="q" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" autofocus
-      data-i18n-ph="placeholder" placeholder="例: 3980 + 10%">
+    <!-- ふだんは 1 行。文章を数えるときは Shift+Enter で改行できる (高さは中身に合わせて伸びる) -->
+    <textarea id="q" rows="1" autocomplete="off" autocapitalize="off" spellcheck="false" autofocus
+      data-i18n-ph="placeholder" placeholder="例: 3980 + 10%"></textarea>
   </div>
 
   <!-- 入力欄が空のときに出す「試してみる」 -->
