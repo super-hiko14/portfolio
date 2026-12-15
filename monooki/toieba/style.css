@@ -102,7 +102,7 @@ header {
   padding: 20px 0;
   color: var(--ink);
   caret-color: var(--accent);
-  display: block; resize: none; overflow-y: auto; max-height: 260px;
+  display: block; resize: none; overflow-y: hidden; max-height: 260px;   /* 260px を超えたときだけ app.js がスクロールを許す */
   line-height: 1.35; white-space: pre-wrap; word-break: break-word;
 }
 #q::placeholder { color: var(--ph); font-size: calc(24px * var(--fs)); font-family: var(--sans); }
@@ -456,7 +456,9 @@ footer a:hover { color: var(--accent-ink); }
 /* ===================== Windows 版 (WebView) =====================
    ウィンドウそのものが入力欄になる。余白・ヘッダー・フッターを落として、結果は下に伸びる */
 html.app, html.app body { background: var(--card); }
-html.app body { display: block; min-height: 0; padding: 0; overflow: hidden auto; transition: none; }
+html.app body { display: block; min-height: 0; padding: 0; overflow: hidden; transition: none; }
+/* ウィンドウを最大まで伸ばしても入りきらないときだけスクロールさせる (引き出しを開いた瞬間にスクロールバーがちらつかないように) */
+html.app.tall body { overflow-y: auto; }
 html.app .wrap { max-width: none; }
 html.app header, html.app footer { display: none; }
 html.app .box { border: 0; border-radius: 0; background: transparent; }
@@ -501,3 +503,12 @@ html.app ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 8px
 #lnFoot { margin: 8px 12px 0; }
 html.app #launch { margin-top: 0; border-top: 1px solid var(--line); padding: 8px 12px 12px; }
 .res-big .bigtext, .col-big .bigtext { white-space: pre-line; }   /* 改行のある答え (文章の大文字化など) はそのまま改行して見せる */
+
+/* アプリ・ファイルの候補が主役のとき、いつもの答えは小さめのカードで候補の下に残す */
+#result.compact .res-rows, #result.compact .res-foot, #result.compact #bookmark, #result.compact #regen, #result.compact .panel { display: none !important; }
+#result.compact .res-inner { padding-top: 12px; padding-bottom: 12px; animation: none; }
+#result.compact .res-head { margin-bottom: 2px; }
+#result.compact .res-big { font-size: calc(22px * var(--fs)); }
+#result.compact.pick { background: var(--accent-soft); }
+#result.compact.pick .res-label::after { content: "  ·  Enter"; color: var(--sub); font-weight: 500; letter-spacing: .04em; }
+html:not(.app) #launch + #result.compact { margin-top: 12px; }

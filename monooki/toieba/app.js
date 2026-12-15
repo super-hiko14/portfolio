@@ -240,7 +240,9 @@ const prefKey = () => results.map(r => r.id).sort().join('|');
 // 入力欄の高さを中身に合わせる (改行したら伸びる)
 function fitQ() {
   qEl.style.height = 'auto';
-  qEl.style.height = qEl.scrollHeight + 'px';
+  const h = qEl.scrollHeight;
+  qEl.style.height = h + 'px';
+  qEl.style.overflowY = h > 260 ? 'auto' : 'hidden';   // 最大の高さを超えたときだけスクロール
 }
 function evaluate() {
   fitQ();
@@ -350,7 +352,7 @@ function render() {
   if (bookmarkable(r)) kb('Ctrl+S', t('save'));
   if (isApp) kb('Esc', t('kClose'));
   footEl.innerHTML = keys.join('');
-  if (ln.primary) resEl.hidden = true;   // アプリ・ファイルの候補が主役のときは、文字数の表示はしまう
+  placeLaunch();
 
   updateBookmarkBtn();
   updateQuick();
@@ -1009,12 +1011,11 @@ function drawLaunch(fresh) {
   if (m && !m.only && m.fallback) {
     const u = urlOf(m.q);
     if (u) items.unshift({ id: 'url', kind: 'url', name: u.replace(/^https?:\/\//i, ''), sub: t('lnOpenUrl'), url: u, local: true });
-    // 候補が主役のときも、いつもの答え (文字数など) を別の解釈としてひとつ並べる
-    const a = results[0];
-    if (ln.primary && a && a.big !== '' && a.big != null && !a.action && !a.panel)
-      items.push({ id: 'answer', kind: 'answer', name: String(a.big), sub: a.label + ' — ' + t('lnAnswer')(!!a.fallback), local: true, answer: true });
     if ([...m.q].length >= 2 && !/^(?:[a-z]:|\\\\|%|~)/i.test(m.q)) items.push({ id: 'web', kind: 'web', name: t('lnWeb')(m.q), sub: 'Google', url: 'https://www.google.com/search?q=' + encodeURIComponent(m.q), local: true });
   }
+  // 候補が主役のときも、いつもの答え (文字数など) は候補の下に小さなカードで残す。↓ でそこまで選べる
+  const a = results[0];
+  if (m && ln.primary && !m.only && a && a.big !== '' && a.big != null && !a.action && !a.panel) items.push({ id: 'answer', kind: 'answer', answer: true });
   // 「ウェブで検索」だけなら、届くまでは出さない (打つたびに出たり消えたりしないように)
   if (ln.waiting && !ln.host.length && !ln.primary) items.length = 0;
   lnItems = items;
@@ -1023,7 +1024,7 @@ function drawLaunch(fresh) {
   launchEl.hidden = !show;
   if (!show) { lnList.innerHTML = ''; return; }
   lnHead.textContent = m.only ? t('lnFiles') : ln.primary ? '' : t('lnHead');
-  lnList.innerHTML = items.length ? items.map((x, i) =>
+  lnList.innerHTML = items.length ? items.map((x, i) => x.answer ? '' :
     '<li class="ln-item' + (i === ln.sel ? ' sel' : '') + '" role="option" aria-selected="' + (i === ln.sel) + '" data-i="' + i + '">' +
       '<span class="ln-icon">' + (typeof x.icon === 'string' && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(x.icon) ? '<img alt="" src="' + x.icon + '">' : glyph(x.kind)) + '</span>' +
       '<span class="ln-text"><span class="ln-name">' + mark(x.name, m.q) + '</span>' +
@@ -1031,7 +1032,21 @@ function drawLaunch(fresh) {
       '<span class="ln-kind">' + esc(t('lnKind')[x.kind] || '') + '</span>' +
     '</li>').join('')
     : '<li class="hist-empty">' + esc(ln.waiting ? '…' : t('lnNone')) + '</li>';
+  markAnswer();
   drawLaunchKeys();
+}
+// 答えのカードを、候補が主役のときは候補の下へ、ふだんは上へ置く。小さくするかもここで
+function placeLaunch() {
+  const compact = ln.primary && !!ln.mode && !ln.mode.only;
+  resEl.classList.toggle('compact', compact);
+  if (ln.mode && ln.mode.only) resEl.hidden = true;   // 「f 〜」はファイルだけ
+  if (compact) { if (resEl.previousElementSibling !== launchEl) wrap.insertBefore(launchEl, resEl); }
+  else if (launchEl.previousElementSibling !== resEl) wrap.insertBefore(resEl, launchEl);
+  markAnswer();
+}
+function markAnswer() {
+  const x = lnItems[ln.sel];
+  resEl.classList.toggle('pick', !!(x && x.answer) && resEl.classList.contains('compact'));
 }
 function drawLaunchKeys() {
   const x = lnItems[ln.sel], keys = [];
@@ -1070,6 +1085,7 @@ function moveLaunch(d) {
     li.classList.toggle('sel', on); li.setAttribute('aria-selected', String(on));
     if (on) li.scrollIntoView({ block: 'nearest' });
   }
+  markAnswer();
   drawLaunchKeys();
 }
 function openLaunch(i, reveal) {
@@ -1092,6 +1108,8 @@ let lastHeight = -1;
 function postSize() {
   if (!isApp) return;
   const h = Math.ceil(wrap.getBoundingClientRect().height);
+  // ウィンドウは画面の 74% までしか伸びないので、それを超えるときだけスクロールを許す
+  root.classList.toggle('tall', h > screen.availHeight * 0.74 - 2);
   if (h === lastHeight) return;
   lastHeight = h;
   post({ type: 'size', height: h });
@@ -1134,6 +1152,9 @@ post({ type: 'ready' });
 // …/toieba/?q=5km のように、入力を URL で渡せる (リンクで共有する用)
 const initialQ = new URLSearchParams(location.search).get('q');
 if (initialQ) { qEl.value = initialQ; evaluate(); }
+fitQ();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitQ);   // 文字の形が読み込まれると高さが変わる
+addEventListener('resize', fitQ);
 postSize();
 qEl.focus();
 // オフラインでも開けるように (Windows 版をネットなしで使うときのため)
