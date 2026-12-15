@@ -11,7 +11,8 @@
  *   action?,           // Enter で実行する操作 { type, ... }
  *   panel?,            // 'todo' | 'timer' | 'picker' | 'settings' | 'help' | 'bookmarks'
  *   refresh?,          // () => { big, rows }  時計などの毎秒更新
- *   pass?              // パスワードの生成条件 (UI のパネル用)
+ *   pass?,             // パスワードの生成条件 (UI のパネル用)
+ *   fallback?          // どれにも当てはまらず文字数を数えただけ (アプリ版はアプリ・ファイル検索を主役にする)
  * }
  */
 (function (root) {
@@ -197,6 +198,8 @@ function evalMath(input) {
 }
 
 function tryMath(q) {
+  // 桁区切りのカンマは 3 桁ごとだけ (255,128,0 を 2551280 と読まない)
+  if (/\d,(?!\d{3}(?!\d))/.test(q)) return null;
   const v = evalMath(q);
   if (v === null) return null;
   if (!isFinite(v)) return { kind: 'math', label: L('計算', 'Calculation'), big: v > 0 ? '∞' : '−∞',
@@ -904,7 +907,9 @@ function parseColor(str) {
     c = { r: chan(m[1]), g: chan(m[2]), b: chan(m[3]), a: m[4] ? alphaVal(m[4]) : 1 };
   else if ((m = s.match(/^hsla?\(\s*([\d.]+)(?:deg|°)?\s*[, ]\s*([\d.]+)%?\s*[, ]\s*([\d.]+)%?\s*(?:[,/]\s*([\d.]+%?)\s*)?\)?$/)))
     c = Object.assign(hslToRgb(+m[1], +m[2] / 100, +m[3] / 100), { a: m[4] ? alphaVal(m[4]) : 1 });
-  else if ((m = s.match(/^(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})(?:\s*,\s*(1|0|0?\.\d+))?$/)) && +m[1] < 256 && +m[2] < 256 && +m[3] < 256)
+  // 255, 128, 0 のような 3 つの数。1,000,000 (桁区切り) は色にしない: 0 で始まる 2 桁以上 (000 など) があれば数とみなす
+  else if ((m = s.match(/^(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})(?:\s*,\s*(1|0|0?\.\d+))?$/)) && +m[1] < 256 && +m[2] < 256 && +m[3] < 256 &&
+           ![m[1], m[2], m[3]].some(x => x.length > 1 && x[0] === '0'))
     c = { r: +m[1], g: +m[2], b: +m[3], a: m[4] ? +m[4] : 1 };
   else if (NAMED_COLORS[s]) c = hexToRgba(NAMED_COLORS[s]);
   if (!c) return null;
@@ -1105,7 +1110,7 @@ function textStats(text) {
   const words = (text.trim().match(/\S+/g) || []).length, lines = text.split('\n').length;
   let bytes = 0;
   for (const ch of text) { const c = ch.codePointAt(0); bytes += c < 0x80 ? 1 : c < 0x800 ? 2 : c < 0x10000 ? 3 : 4; }
-  return { kind: 'text', label: L('文字数カウント', 'Character count'), big: L(chars + ' 文字', chars + (chars === 1 ? ' character' : ' characters')),
+  return { kind: 'text', fallback: true, label: L('文字数カウント', 'Character count'), big: L(chars + ' 文字', chars + (chars === 1 ? ' character' : ' characters')),
     copy: String(chars),
     rows: [[L('空白を除く', 'Without spaces'), L(noSpace + ' 文字', String(noSpace))], [L('単語数', 'Words'), L(words + ' 語', String(words))],
            ['UTF-8', L(bytes + ' バイト', bytes + ' bytes')], ...(lines > 1 ? [[L('行数', 'Lines'), L(lines + ' 行', String(lines))]] : [])] };
