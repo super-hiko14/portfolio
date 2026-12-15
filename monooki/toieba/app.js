@@ -998,7 +998,7 @@ function drawLaunch(fresh) {
   if (m && !m.only && m.fallback) {
     const u = urlOf(m.q);
     if (u) items.unshift({ id: 'url', kind: 'url', name: u.replace(/^https?:\/\//i, ''), sub: t('lnOpenUrl'), url: u, local: true });
-    if (!/^(?:[a-z]:|\\\\|%|~)/i.test(m.q)) items.push({ id: 'web', kind: 'web', name: t('lnWeb')(m.q), sub: 'Google', url: 'https://www.google.com/search?q=' + encodeURIComponent(m.q), local: true });
+    if ([...m.q].length >= 2 && !/^(?:[a-z]:|\\\\|%|~)/i.test(m.q)) items.push({ id: 'web', kind: 'web', name: t('lnWeb')(m.q), sub: 'Google', url: 'https://www.google.com/search?q=' + encodeURIComponent(m.q), local: true });
   }
   // 「ウェブで検索」だけなら、届くまでは出さない (打つたびに出たり消えたりしないように)
   if (ln.waiting && !ln.host.length && !ln.primary) items.length = 0;
