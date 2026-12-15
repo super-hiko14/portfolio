@@ -51,7 +51,7 @@ const STR = {
     imported: n => '読み込みました (' + n + ' 件)', importBad: '読み込めませんでした。書き出したデータをそのまま貼ってください',
     lnHead: 'アプリ・設定・ファイル', lnFiles: 'ファイル', lnKind: { app: 'アプリ', setting: '設定', folder: 'フォルダ', file: 'ファイル', system: '操作', url: 'リンク', web: 'ウェブ', answer: '答え' },
     lnOpenUrl: 'ブラウザで開く', lnWeb: q => '「' + q + '」をウェブで検索', lnFailed: n => n + ' を開けませんでした', lnNone: '見つかりませんでした',
-    kOpen: '開く', kReveal: 'フォルダで表示', kPick: '選ぶ', kCopyText: 'テキストをコピー', kNewline: '改行',
+    kOpen: '開く', kReveal: 'フォルダで表示', kPick: '選ぶ', kHide: '出さない', lnHidden: n => n + ' を候補に出さないようにしました (アプリの設定で戻せます)', kCopyText: 'テキストをコピー', kNewline: '改行',
     lnAnswer: f => 'いつもの答え · Enter で' + (f ? 'テキストをコピー' : 'コピー'),
     lnKeys: [['↑ ↓', '候補を選ぶ (入力中)'], ['Ctrl+Enter', '候補のフォルダを開く'], ['f + 空白', 'ファイルだけ探す']],
     keysHead: 'キー操作', keys: [['Enter', 'コピー / 確定'], ['Shift+Enter', '作り直す / 改行 (文字数のとき)'], ['Tab', '別の解釈'], ['↑ ↓', '入力履歴'], ['Ctrl+S', 'ブックマークに保存'], ['Ctrl+B', 'ブックマーク一覧'], ['Esc', '消す / 閉じる']],
@@ -87,7 +87,7 @@ const STR = {
     imported: n => 'Imported (' + n + ' items)', importBad: 'Could not import. Paste the exported data as is',
     lnHead: 'APPS, SETTINGS & FILES', lnFiles: 'FILES', lnKind: { app: 'App', setting: 'Setting', folder: 'Folder', file: 'File', system: 'Action', url: 'Link', web: 'Web', answer: 'Answer' },
     lnOpenUrl: 'Open in browser', lnWeb: q => 'Search the web for "' + q + '"', lnFailed: n => 'Could not open ' + n, lnNone: 'Nothing found',
-    kOpen: 'open', kReveal: 'show in folder', kPick: 'choose', kCopyText: 'copy as plain text', kNewline: 'new line',
+    kOpen: 'open', kReveal: 'show in folder', kPick: 'choose', kHide: 'hide', lnHidden: n => n + ' won\'t be shown again (undo in the app settings)', kCopyText: 'copy as plain text', kNewline: 'new line',
     lnAnswer: f => 'Usual answer · Enter to copy' + (f ? ' the plain text' : ''),
     lnKeys: [['↑ ↓', 'choose a match (while typing)'], ['Ctrl+Enter', 'show it in its folder'], ['f + space', 'search files only']],
     keysHead: 'KEYS', keys: [['Enter', 'copy / confirm'], ['Shift+Enter', 'regenerate / new line (text)'], ['Tab', 'other reading'], ['↑ ↓', 'history'], ['Ctrl+S', 'bookmark'], ['Ctrl+B', 'bookmarks'], ['Esc', 'clear / close']],
@@ -276,6 +276,7 @@ function updateQuick() {
   quickEl.hidden = !(settings.quick && !qEl.value.trim() && resEl.hidden && !anyDrawerOpen());
 }
 
+let lastKind = '';
 function render() {
   clearTimeout(flashTimer);
   stopLive();
@@ -289,6 +290,13 @@ function render() {
     updateBookmarkBtn(); updateQuick(); postSize();
     return;
   }
+  // 答えの種類が変わったら、カードを軽く出し直す (同じ種類で数字が変わるだけのときは動かさない)
+  const kindKey = r.id + '|' + r.label;
+  if (!resEl.hidden && lastKind && kindKey !== lastKind) {
+    const inner = resEl.querySelector('.res-inner');
+    inner.classList.remove('swap'); void inner.offsetWidth; inner.classList.add('swap');
+  }
+  lastKind = kindKey;
   resEl.hidden = false;
   const split = results.length > 1 && settings.alts;
   resEl.classList.toggle('split', split);
@@ -773,6 +781,15 @@ $('#clear').addEventListener('click', () => {
   if (!clearArmed) { c.classList.add('armed'); c.textContent = t('clearConfirm'); clearArmed = setTimeout(disarmClear, 3000); return; }
   bookmarks = []; store.set('bookmarks', bookmarks); renderBookmarks(); updateBookmarkBtn(); qEl.focus();
 });
+// 別のタブや窓で変えたら、こちらも読み直す。
+// (古い一覧のまま次の保存をすると、別のタブで消したブックマークや ToDo が戻ってきてしまう)
+addEventListener('storage', e => {
+  if (e.storageArea !== localStorage || !e.key || !e.key.startsWith('toieba:')) return;
+  const k = e.key.slice(7);
+  if (k === 'bookmarks') { bookmarks = arr('bookmarks').slice(0, 50); renderBookmarks(); updateBookmarkBtn(); }
+  else if (k === 'todos') { todos = arr('todos'); if (!tpanel.hidden) renderTodoList(); }
+  else if (k === 'timers') { timers = arr('timers'); if (!tmpanel.hidden) renderTimerList(); }
+});
 function toggleBookmarks() { cmdDrawer = null; setDrawer('bookmarks', histWrap.hidden); }
 bmOpen.addEventListener('click', toggleBookmarks);
 
@@ -911,6 +928,7 @@ qEl.addEventListener('keydown', e => {
     else onEnter(e.shiftKey || e.ctrlKey);
     return;
   }
+  if (e.key === 'Delete' && e.ctrlKey && ln.sel >= 0 && !launchEl.hidden && hideLaunch(ln.sel)) { e.preventDefault(); return; }
   // 入力中の ↑↓ は、アプリ・ファイルの候補を選ぶ
   if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && qEl.value && histIdx < 0 && !launchEl.hidden && lnItems.length) {
     e.preventDefault();
@@ -954,8 +972,19 @@ document.addEventListener('keydown', e => {
 // 本体の hello に features: ['launch'] があるときだけ動く (古いアプリやブラウザでは何も出ない)。
 const launchEl = $('#launch'), lnHead = $('#lnHead'), lnList = $('#lnList'), lnFoot = $('#lnFoot');
 const ln = { on: false, seq: 0, mode: null, host: [], sel: -1, primary: false, waiting: false };
-let lnItems = [];
-const FILE_PREFIX = /^(?:f|file|files|find|ファイル|ふぁいる)[\s:：]+(\S.*)$/i;
+let lnItems = [], lnSeen = new Set();
+// 「f 請求書」のように合図で始めたらファイルだけ。合図はアプリの設定で足せる (f・ファイル などはいつでも使える)
+const FILE_WORDS = ['f', 'file', 'files', 'find', 'ファイル', 'ふぁいる'];
+let filePrefixRe = null;
+function filePrefix() {
+  const extra = hostInfo.launch && typeof hostInfo.launch.filePrefix === 'string' ? hostInfo.launch.filePrefix.trim() : '';
+  const key = extra || '';
+  if (!filePrefixRe || filePrefixRe.key !== key) {
+    const words = (extra ? [extra] : []).concat(FILE_WORDS).map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    filePrefixRe = { key, re: new RegExp('^(?:' + words.join('|') + ')[\\s:：]+(\\S.*)$', 'i') };
+  }
+  return filePrefixRe.re;
+}
 const TLDS = 'com|net|org|jp|io|dev|app|co|me|info|ai|gg|tv|xyz|edu|gov|uk|us|de|fr|cc|ly|so|sh|to|page|site|moe|tokyo';
 const URL_RE = new RegExp('^(?:[a-z0-9-]+\\.)+(?:' + TLDS + ')(?::\\d+)?(?:[/?#]\\S*)?$', 'i');
 function urlOf(s) {
@@ -967,7 +996,7 @@ function urlOf(s) {
 function launchQuery() {
   const raw = qEl.value.trim();
   if (!ln.on || !raw || raw.includes('\n')) return null;
-  const m = raw.match(FILE_PREFIX);
+  const m = raw.match(filePrefix());
   if (m) return { q: m[1].trim(), files: 2, only: true, fallback: false };
   const r = results[0];
   if (r && (r.action || r.panel || r.regen)) return null;
@@ -1022,10 +1051,14 @@ function drawLaunch(fresh) {
   if (fresh || ln.sel >= items.length) ln.sel = ln.primary && items.length ? 0 : -1;
   const show = !!m && (items.length > 0 || m.only) && !(ln.waiting && !items.length);
   launchEl.hidden = !show;
-  if (!show) { lnList.innerHTML = ''; return; }
+  if (!show) { lnList.innerHTML = ''; lnSeen = new Set(); return; }
+  // 前の描画になかった候補だけ、出てくる動きをつける
+  const seen = new Set(); let fresh_n = 0;
+  const enter = items.map(x => { const k = x.kind + '|' + x.name; seen.add(k); return lnSeen.has(k) ? -1 : fresh_n++; });
+  lnSeen = seen;
   lnHead.textContent = m.only ? t('lnFiles') : ln.primary ? '' : t('lnHead');
   lnList.innerHTML = items.length ? items.map((x, i) => x.answer ? '' :
-    '<li class="ln-item' + (i === ln.sel ? ' sel' : '') + '" role="option" aria-selected="' + (i === ln.sel) + '" data-i="' + i + '">' +
+    '<li class="ln-item' + (i === ln.sel ? ' sel' : '') + (enter[i] >= 0 ? ' in" style="--d:' + Math.min(enter[i], 8) : '') + '" role="option" aria-selected="' + (i === ln.sel) + '" data-i="' + i + '">' +
       '<span class="ln-icon">' + (typeof x.icon === 'string' && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(x.icon) ? '<img alt="" src="' + x.icon + '">' : glyph(x.kind)) + '</span>' +
       '<span class="ln-text"><span class="ln-name">' + mark(x.name, m.q) + '</span>' +
         (x.sub ? '<span class="ln-sub"><bdi>' + esc(x.sub) + '</bdi></span>' : '') + '</span>' +
@@ -1052,7 +1085,7 @@ function drawLaunchKeys() {
   const x = lnItems[ln.sel], keys = [];
   const kb = (k, label) => keys.push('<span><kbd>' + k + '</kbd>' + esc(label) + '</span>');
   if (x && x.answer) { kb('Enter', current && current.fallback ? t('kCopyText') : t('kCopy')); kb('Shift+Enter', t('kNewline')); }
-  else if (x) { kb('Enter', t('kOpen')); if (x.reveal) kb('Ctrl+Enter', t('kReveal')); }
+  else if (x) { kb('Enter', t('kOpen')); if (x.reveal) kb('Ctrl+Enter', t('kReveal')); if (canHide(x)) kb('Ctrl+Del', t('kHide')); }
   if (lnItems.length > 1 || !x) kb('↑ ↓', t('kPick'));
   lnFoot.innerHTML = keys.join('');
 }
@@ -1094,6 +1127,19 @@ function openLaunch(i, reveal) {
   remember(qEl.value);
   if (x.local) { window.open(x.url, '_blank'); hideApp(); return; }   // 本体が普段のブラウザで開く
   post({ type: 'launch', id: x.id, reveal: !!reveal && !!x.reveal });
+}
+// Ctrl+Delete: この候補を次から出さない (アプリの設定画面で戻せる)
+const canHide = x => !!x && !x.local && !x.answer && !!(hostInfo.launch && hostInfo.launch.hide);
+function hideLaunch(i) {
+  const x = lnItems[i]; if (!canHide(x)) return false;
+  post({ type: 'hideFound', id: x.id });
+  ln.host = ln.host.filter(y => y !== x);
+  drawLaunch(false);
+  if (ln.sel >= lnItems.length) ln.sel = lnItems.length - 1;
+  moveLaunch(0);
+  toast(t('lnHidden')(x.name), 2600);
+  postSize();
+  return true;
 }
 lnList.addEventListener('click', e => {
   const li = e.target.closest('.ln-item'); if (!li) return;
@@ -1138,6 +1184,7 @@ if (host) {
       if (current && !current.regen && !current.panel) evaluate();   // 日付や時刻を出し直す
       qEl.focus(); qEl.select();
       lastHeight = -1; postSize();
+      wrap.classList.remove('appear'); void wrap.offsetWidth; wrap.classList.add('appear');
     }
   });
 }

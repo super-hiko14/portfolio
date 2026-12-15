@@ -183,9 +183,20 @@ kbd {
 }
 @media (hover: none) { .res-foot { display: none; } }
 
+/* 動きは控えめに、出てくるときだけ。ずっと動き続けるものは置かない */
 @media (prefers-reduced-motion: no-preference) {
-  .res-inner, .drawer { animation: rise .14s ease-out; }
-  @keyframes rise { from { opacity: 0; transform: translateY(3px); } }
+  .res-inner, .drawer, #launch { animation: rise .2s cubic-bezier(.2, .7, .3, 1); }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+  /* 答えの種類が変わったとき (計算 → 日付 など) */
+  .res-inner.swap { animation: swap .2s ease-out; }
+  @keyframes swap { from { opacity: .3; transform: translateY(3px); } }
+  /* 候補は新しく出てきたものだけ、上から順に少しずつ */
+  .ln-item { transition: background-color .14s ease, border-color .14s ease; }
+  .ln-item.in { animation: lnIn .24s cubic-bezier(.2, .7, .3, 1) both; animation-delay: calc(var(--d, 0) * 30ms); }
+  @keyframes lnIn { from { opacity: 0; transform: translateY(6px); } }
+  /* アプリで呼び出したとき */
+  html.app .wrap.appear { animation: appear .2s cubic-bezier(.2, .7, .3, 1); }
+  @keyframes appear { from { transform: scale(.985) translateY(-3px); } }
 }
 
 /* 解釈が割れたとき (12/5 → 日付 と 割り算) は、カードの中で左右に分けて並べる。
