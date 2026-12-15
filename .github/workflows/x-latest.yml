@@ -4,7 +4,8 @@
 # トップページ(index.html)は、VRChat のモードのときに image_post をキャラの頭の上の吹き出しに出す。
 #
 # 取得には RustScrapling(rscr、ログイン不要の x コマンド)だけを使う:
-#   rustscrapling x profile hiko14_vrc_ --no-replies
+#   rustscrapling x profile hiko14_vrc_
+# 返信も取ってきて、自分あての返信(自分のポストへのつづき)だけは使う。ほかの人への返信は使わない
 # いまは rscr の中の Yahoo!リアルタイム検索の経路でしか取れず、その経路は配布版(v0.2.0)にはまだ入っていないので、
 # main の決まったコミット(RSCR_REV)からビルドする。ビルドは初回だけで、2回目からはキャッシュを使う。
 # rscr を新しくしたいときは、RSCR_REV を新しいコミットに書きかえる。
@@ -63,13 +64,15 @@ jobs:
           RSCR="$GITHUB_WORKSPACE/$RSCR_DIR/bin/rustscrapling"
           "$RSCR" --version || { sudo apt-get install -y libxml2 && "$RSCR" --version; }
           raw="$RUNNER_TEMP/profile.json"
-          if ! "$RSCR" x profile "$X_HANDLE" --count 40 --no-replies --no-local-search \
+          if ! "$RSCR" x profile "$X_HANDLE" --count 40 --no-local-search \
                --no-input --no-wrap-untrusted --timeout 20 > "$raw" 2> "$RUNNER_TEMP/err.json"; then
             echo "::warning::rscr で取れませんでした。前のファイルをそのまま使います。"
             head -c 4000 "$RUNNER_TEMP/err.json"; echo
             exit 0
           fi
-          echo "channel: $(jq -r '.channel // "-"' "$raw"), posts: $(jq -r '.post_count // 0' "$raw")"
+          echo "channel: $(jq -r '.channel // "-"' "$raw"), posts: $(jq -r '.post_count // 0' "$raw"), freshness: $(jq -c '.freshness // "-"' "$raw")"
+          # どの取り方を試して、どうだったか(あとで困ったとき用)
+          jq -r '.attempts[]? | "  " + ([.channel, .outcome, ((.status // "-") | tostring), (.error_kind // "-"), ((.detail // "") | tostring | .[0:100])] | join("  "))' "$raw" || true
           # 並べかえと時刻の読みとりは pick.jq にまとめる
           #   新しい順はポストの番号(大きいほど新しい)で決める。created_at は形がまちまちで、読めないと一番古い扱いになってしまうため
           #   created_at は X の番号から出した時刻(UTC の …Z)にそろえる。番号から出せないときだけ created_at を読む
@@ -100,19 +103,29 @@ jobs:
           def utc: (snowtime // parsetime) as $s | if $s then ($s | todate) else (.created_at // null) end;
           def isrt: (.text // "") | startswith("RT @");
           def isreply: (.in_reply_to_id // null) as $r | $r != null and $r != "" and $r != 0;
+          # 自分あての返信(自分のポストへのつづき)。返信先が自分のポスト・自分のアカウントか、自分以外へのメンションがないもの
+          def selfreply($ids; $me):
+            ($me | ascii_downcase) as $m
+            | isreply and (
+                ((.in_reply_to_id | tostring) as $r | $ids | index([$r]) != null)
+                or (((.in_reply_to_handle // "") | ascii_downcase | ltrimstr("@")) == $m)
+                or ( ([ (.mentions // [])[] | tostring | ascii_downcase | ltrimstr("@") | select(. != $m) ] | length) == 0
+                     and ((.text // "") | ascii_downcase | sub("^@" + $m + "\\s*"; "") | startswith("@") | not) ) );
           def pic: [ (.media_urls // [])[] | select(type == "string" and startswith("https://"))
                      | select(test("\\.(mp4|m3u8)([?#]|$)") | not) ][0];
           def hasmedia: ((.media_urls // []) | length) > 0 or ((.media // []) | length) > 0;
           def newest: [ .posts[]? | select(type == "object" and okid) ] | unique_by(sid) | sort_by(idkey) | reverse;
+          def ownids: [ newest[] | sid ];
           JQ
           # あとで困ったときのために、新しい順の上位5件をログに出す(番号・元の時刻・そろえた時刻・返信・RT・画像など・本文の先頭)
           echo "新しい順の上位5件:"
-          jq -r -L "$RUNNER_TEMP" 'include "pick";
-            newest | .[0:5][]
+          jq -r -L "$RUNNER_TEMP" --arg h "$X_HANDLE" 'include "pick";
+            ownids as $ids | newest | .[0:5][]
             | [ sid, ((.created_at // "-") | tostring), utc,
-                (if isreply then "返信" else "-" end), (if isrt then "RT" else "-" end), (if hasmedia then "画像など" else "-" end),
+                (if isreply then (if selfreply($ids; $h) then "自分への返信" else "返信" end) else "-" end), (if isrt then "RT" else "-" end), (if hasmedia then "画像など" else "-" end),
                 ((.text // "") | gsub("\\s+"; " ") | .[0:30]) ] | join("  ")' "$raw" || true
           # ページで使うぶんだけにする。リポストと返信はのぞいて、新しい順に
+          #   (自分への返信は、自分のポストのつづきとして使う)
           #   文字だけ(画像や動画なし)の最新ポスト と 画像つきの最新ポスト(1枚目の画像。動画のファイルは使わない) を1つずつ
           old="$RUNNER_TEMP/old.json"
           if [ -f data/x-latest.json ]; then cp data/x-latest.json "$old"; else echo '{}' > "$old"; fi
@@ -124,7 +137,8 @@ jobs:
                 created_at: utc
               } + (if img then { image: img } else {} end);
             ($old[0] // {}) as $o
-            | [ newest[] | select(isrt | not) | select(isreply | not) ]
+            | ownids as $ids
+            | [ newest[] | select(isrt | not) | select((isreply | not) or selfreply($ids; $h)) ]
             | ( [ .[] | select(hasmedia | not)
                       | select((.text // "") | gsub("https?://t\\.co/\\S+"; "") | test("\\S")) ][0]
                 | if . then slim(null) else null end ) as $text
