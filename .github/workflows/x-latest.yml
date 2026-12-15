@@ -11,13 +11,15 @@
 #
 # 取れなかったとき(X 側やミラーの都合)は、前のファイルをそのまま残す。今回の中に片方が見つからなかったときも、そのぶんは前のものを残す。
 # ポストが変わったときだけコミットする。
+# 新しい順はポストの番号で決め、ログには新しい順の上位5件を出す。
 # 「Actions」タブの「X latest post」→「Run workflow」で、すぐに1回動かすこともできる。
 
 name: X latest post
 
 on:
   schedule:
-    - cron: "17 * * * *"   # 毎時17分(UTC)
+    # GitHub は混んでいると予定の実行を飛ばすことがあるので、混みやすい毎時0分を避けて、1時間に2回の機会をつくる
+    - cron: "11,41 * * * *"   # 毎時11分と41分(UTC)
   workflow_dispatch:
 
 permissions:
@@ -68,27 +70,61 @@ jobs:
             exit 0
           fi
           echo "channel: $(jq -r '.channel // "-"' "$raw"), posts: $(jq -r '.post_count // 0' "$raw")"
+          # 並べかえと時刻の読みとりは pick.jq にまとめる
+          #   新しい順はポストの番号(大きいほど新しい)で決める。created_at は形がまちまちで、読めないと一番古い扱いになってしまうため
+          #   created_at は X の番号から出した時刻(UTC の …Z)にそろえる。番号から出せないときだけ created_at を読む
+          cat > "$RUNNER_TEMP/pick.jq" <<'JQ'
+          def sid: (.id // "") | tostring;
+          def okid: sid | test("^[0-9]{6,}$");
+          # ポストの番号(大きいほど新しい)。桁数→文字の順で比べると、大きな数でもずれない
+          def idkey: sid | [length, .];
+          # X の番号から投稿時刻(秒)を出す。番号の上の方が、2010-11-04 からのミリ秒になっている
+          def snowtime: sid | if length >= 15 then ((tonumber / 4194304 | floor) + 1288834974657) / 1000 | floor else null end;
+          # created_at を秒にする(読めなければ null)。ISO(Z・小数秒・+09:00)、X の古い形、数字(秒・ミリ秒)に対応
+          def parsetime:
+            (.created_at // null) as $t
+            | if ($t | type) == "number" then (if $t > 100000000000 then $t / 1000 | floor else $t end)
+              elif ($t | type) != "string" or $t == "" then null
+              else first(
+                  ( $t | capture("^(?<d>\\d{4}-\\d\\d-\\d\\d)[T ](?<h>\\d\\d:\\d\\d(:\\d\\d)?)(\\.\\d+)?(?<z>Z|[+-]\\d\\d:?\\d\\d)?$")
+                    | (.h | if length == 5 then . + ":00" else . end) as $hms
+                    | (try ((.d + "T" + $hms + "Z") | fromdateiso8601) catch empty)
+                      - ( (.z // "Z") | if . == "Z" then 0
+                          else gsub(":"; "") | (.[0:1]) as $s | ((.[1:3] | tonumber) * 3600 + (.[3:5] | tonumber) * 60) * (if $s == "-" then -1 else 1 end) end ) ),
+                  ( $t | capture("^\\w{3} (?<mo>\\w{3}) (?<d>\\d{1,2}) (?<hms>\\d\\d:\\d\\d:\\d\\d) (?<s>[+-])(?<oh>\\d\\d)(?<om>\\d\\d) (?<y>\\d{4})$")
+                    | (try ("\(.y) \(.mo) \(.d) \(.hms)" | strptime("%Y %b %d %H:%M:%S") | mktime) catch empty)
+                      - ((.oh | tonumber) * 3600 + (.om | tonumber) * 60) * (if .s == "-" then -1 else 1 end) ),
+                  null )
+              end;
+          # 時刻は X の番号から出したものを優先し、出せないときだけ created_at を読む。いつも UTC の …Z にそろえる
+          def utc: (snowtime // parsetime) as $s | if $s then ($s | todate) else (.created_at // null) end;
+          def isrt: (.text // "") | startswith("RT @");
+          def isreply: (.in_reply_to_id // null) as $r | $r != null and $r != "" and $r != 0;
+          def pic: [ (.media_urls // [])[] | select(type == "string" and startswith("https://"))
+                     | select(test("\\.(mp4|m3u8)([?#]|$)") | not) ][0];
+          def hasmedia: ((.media_urls // []) | length) > 0 or ((.media // []) | length) > 0;
+          def newest: [ .posts[]? | select(type == "object" and okid) ] | unique_by(sid) | sort_by(idkey) | reverse;
+          JQ
+          # あとで困ったときのために、新しい順の上位5件をログに出す(番号・元の時刻・そろえた時刻・返信・RT・画像など・本文の先頭)
+          echo "新しい順の上位5件:"
+          jq -r -L "$RUNNER_TEMP" 'include "pick";
+            newest | .[0:5][]
+            | [ sid, ((.created_at // "-") | tostring), utc,
+                (if isreply then "返信" else "-" end), (if isrt then "RT" else "-" end), (if hasmedia then "画像など" else "-" end),
+                ((.text // "") | gsub("\\s+"; " ") | .[0:30]) ] | join("  ")' "$raw" || true
           # ページで使うぶんだけにする。リポストと返信はのぞいて、新しい順に
           #   文字だけ(画像や動画なし)の最新ポスト と 画像つきの最新ポスト(1枚目の画像。動画のファイルは使わない) を1つずつ
           old="$RUNNER_TEMP/old.json"
           if [ -f data/x-latest.json ]; then cp data/x-latest.json "$old"; else echo '{}' > "$old"; fi
-          jq --arg h "$X_HANDLE" --slurpfile old "$old" '
-            def when: (.created_at // "") as $t
-              | (try ($t | fromdateiso8601) catch (try ($t | strptime("%a %b %d %H:%M:%S %z %Y") | mktime) catch 0));
-            def pic: [ (.media_urls // [])[] | select(type == "string" and startswith("https://"))
-                       | select(test("\\.(mp4|m3u8)([?#]|$)") | not) ][0];
-            def hasmedia: ((.media_urls // []) | length) > 0 or ((.media // []) | length) > 0;
+          jq -L "$RUNNER_TEMP" --arg h "$X_HANDLE" --slurpfile old "$old" 'include "pick";
             def slim(img): {
-                id: (.id | tostring),
-                url: ("https://x.com/" + $h + "/status/" + (.id | tostring)),
+                id: sid,
+                url: ("https://x.com/" + $h + "/status/" + sid),
                 text: (.text // ""),
-                created_at
+                created_at: utc
               } + (if img then { image: img } else {} end);
             ($old[0] // {}) as $o
-            | [ .posts[]?
-                | select(((.text // "") | startswith("RT @")) | not)
-                | select(.in_reply_to_id == null) ]
-            | sort_by(when) | reverse
+            | [ newest[] | select(isrt | not) | select(isreply | not) ]
             | ( [ .[] | select(hasmedia | not)
                       | select((.text // "") | gsub("https?://t\\.co/\\S+"; "") | test("\\S")) ][0]
                 | if . then slim(null) else null end ) as $text
