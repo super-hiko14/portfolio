@@ -1011,7 +1011,7 @@ function drawLaunch(fresh) {
   if (m && !m.only && m.fallback) {
     const u = urlOf(m.q);
     if (u) items.unshift({ id: 'url', kind: 'url', name: u.replace(/^https?:\/\//i, ''), sub: t('lnOpenUrl'), url: u, local: true });
-    if ([...m.q].length >= 2 && !/^(?:[a-z]:|\\\\|%|~)/i.test(m.q)) items.push({ id: 'web', kind: 'web', name: t('lnWeb')(m.q), sub: 'Google', url: 'https://www.google.com/search?q=' + encodeURIComponent(m.q), local: true });
+    if (!(hostInfo.launch && hostInfo.launch.web === false) && [...m.q].length >= 2 && !/^(?:[a-z]:|\\\\|%|~)/i.test(m.q)) items.push({ id: 'web', kind: 'web', name: t('lnWeb')(m.q), sub: 'Google', url: 'https://www.google.com/search?q=' + encodeURIComponent(m.q), local: true });
   }
   // 候補が主役のときも、いつもの答え (文字数など) は候補の下に小さなカードで残す。↓ でそこまで選べる
   const a = results[0];
@@ -1129,7 +1129,7 @@ if (host) {
     if (d.type === 'hello') {
       hostInfo = d;
       const on = Array.isArray(d.features) && d.features.includes('launch');
-      if (on !== ln.on) { ln.on = on; if (qEl.value.trim()) evaluate(); }
+      if (on !== ln.on || ln.on) { ln.on = on; if (qEl.value.trim()) evaluate(); }   // 設定 (候補に出すもの) が変わったときも出し直す
       applyI18n();
     }
     if (d.type === 'found') gotLaunch(d.seq, Array.isArray(d.items) ? d.items : []);

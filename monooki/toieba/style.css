@@ -512,3 +512,6 @@ html.app #launch { margin-top: 0; border-top: 1px solid var(--line); padding: 8p
 #result.compact.pick { background: var(--accent-soft); }
 #result.compact.pick .res-label::after { content: "  ·  Enter"; color: var(--sub); font-weight: 500; letter-spacing: .04em; }
 html:not(.app) #launch + #result.compact { margin-top: 12px; }
+
+/* 文字を選んだときの色は、Windows の青ではなくテーマカラーに合わせる */
+::selection { background: color-mix(in srgb, var(--accent) 38%, transparent); color: inherit; }
