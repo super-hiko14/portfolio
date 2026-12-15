@@ -49,7 +49,7 @@ const STR = {
     setBackup: 'ブックマーク・ToDo・設定', exportBtn: '書き出す', importBtn: '読み込む', importGo: '読み込む',
     importPh: '書き出したデータをここに貼り付け', exported: 'データをコピーしました。メモ帳などに貼って保存できます',
     imported: n => '読み込みました (' + n + ' 件)', importBad: '読み込めませんでした。書き出したデータをそのまま貼ってください',
-    lnHead: 'アプリ・設定・ファイル', lnFiles: 'ファイル', lnKind: { app: 'アプリ', setting: '設定', folder: 'フォルダ', file: 'ファイル', system: '操作', url: 'リンク', web: 'ウェブ', answer: '答え' },
+    lnHead: 'アプリ・設定・ファイル', lnMore: 'ほかに', kNext: 'ほかの候補', lnFiles: 'ファイル', lnKind: { app: 'アプリ', setting: '設定', folder: 'フォルダ', file: 'ファイル', system: '操作', url: 'リンク', web: 'ウェブ', answer: '答え' },
     lnOpenUrl: 'ブラウザで開く', lnWeb: q => '「' + q + '」をウェブで検索', lnFailed: n => n + ' を開けませんでした', lnNone: '見つかりませんでした',
     kOpen: '開く', kReveal: 'フォルダで表示', kPick: '選ぶ', kHide: '出さない', lnHidden: n => n + ' を候補に出さないようにしました (アプリの設定で戻せます)', kCopyText: 'テキストをコピー', kNewline: '改行',
     lnAnswer: f => 'いつもの答え · Enter で' + (f ? 'テキストをコピー' : 'コピー'),
@@ -85,7 +85,7 @@ const STR = {
     setBackup: 'Bookmarks, to-dos, settings', exportBtn: 'Export', importBtn: 'Import', importGo: 'Import',
     importPh: 'Paste exported data here', exported: 'Data copied. Paste it into a text file to keep it',
     imported: n => 'Imported (' + n + ' items)', importBad: 'Could not import. Paste the exported data as is',
-    lnHead: 'APPS, SETTINGS & FILES', lnFiles: 'FILES', lnKind: { app: 'App', setting: 'Setting', folder: 'Folder', file: 'File', system: 'Action', url: 'Link', web: 'Web', answer: 'Answer' },
+    lnHead: 'APPS, SETTINGS & FILES', lnMore: 'Also', kNext: 'next', lnFiles: 'FILES', lnKind: { app: 'App', setting: 'Setting', folder: 'Folder', file: 'File', system: 'Action', url: 'Link', web: 'Web', answer: 'Answer' },
     lnOpenUrl: 'Open in browser', lnWeb: q => 'Search the web for "' + q + '"', lnFailed: n => 'Could not open ' + n, lnNone: 'Nothing found',
     kOpen: 'open', kReveal: 'show in folder', kPick: 'choose', kHide: 'hide', lnHidden: n => n + ' won\'t be shown again (undo in the app settings)', kCopyText: 'copy as plain text', kNewline: 'new line',
     lnAnswer: f => 'Usual answer · Enter to copy' + (f ? ' the plain text' : ''),
@@ -944,6 +944,14 @@ qEl.addEventListener('keydown', e => {
     } else if (isApp) hideApp();
     return;
   }
+  // 候補が主役のときの Tab は、カードからほかの候補へ順に移る
+  if (e.key === 'Tab' && !launchEl.hidden && ln.primary && lnItems.length > 1) {
+    e.preventDefault();
+    const n = lnItems.length;
+    ln.sel = ((ln.sel < 0 ? 0 : ln.sel) + (e.shiftKey ? n - 1 : 1)) % n;
+    moveLaunch(0);
+    return;
+  }
   if (e.key === 'Tab' && !e.shiftKey) {
     if (results.length > 1) { e.preventDefault(); promote((sel + 1) % results.length); }
     return;
@@ -1056,19 +1064,42 @@ function drawLaunch(fresh) {
   const seen = new Set(); let fresh_n = 0;
   const enter = items.map(x => { const k = x.kind + '|' + x.name; seen.add(k); return lnSeen.has(k) ? -1 : fresh_n++; });
   lnSeen = seen;
-  lnHead.textContent = m.only ? t('lnFiles') : ln.primary ? '' : t('lnHead');
-  lnList.innerHTML = items.length ? items.map((x, i) => x.answer ? '' :
-    '<li class="ln-item' + (i === ln.sel ? ' sel' : '') + (enter[i] >= 0 ? ' in" style="--d:' + Math.min(enter[i], 8) : '') + '" role="option" aria-selected="' + (i === ln.sel) + '" data-i="' + i + '">' +
-      '<span class="ln-icon">' + (typeof x.icon === 'string' && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(x.icon) ? '<img alt="" src="' + x.icon + '">' : glyph(x.kind)) + '</span>' +
-      '<span class="ln-text"><span class="ln-name">' + mark(x.name, m.q) + '</span>' +
-        (x.sub ? '<span class="ln-sub"><bdi>' + esc(x.sub) + '</bdi></span>' : '') + '</span>' +
-      '<span class="ln-kind">' + esc(t('lnKind')[x.kind] || '') + '</span>' +
-    '</li>').join('')
-    : '<li class="hist-empty">' + esc(ln.waiting ? '…' : t('lnNone')) + '</li>';
+  // いちばん合う候補は答えと同じ大きなカードで、ほかは下に小さな丸いボタンで並べる。
+  // 答えが主役のとき (候補がおまけのとき) は、丸いボタンだけ
+  const cardOn = ln.primary || m.only;
+  lnHead.textContent = cardOn ? '' : t('lnHead');
+  const vis = items.map((x, i) => ({ x, i })).filter(o => !o.x.answer);
+  const top = cardOn ? vis[0] : null, rest = cardOn ? vis.slice(1) : vis;
+  const icon = x => '<span class="ln-icon">' + (typeof x.icon === 'string' && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(x.icon) ? '<img alt="" src="' + x.icon + '">' : glyph(x.kind)) + '</span>';
+  const attrs = (o, c) => ' class="ln-item ' + c + (o.i === ln.sel ? ' sel' : '') + (enter[o.i] >= 0 ? ' in" style="--d:' + Math.min(enter[o.i], 8) : '') +
+    '" role="option" aria-selected="' + (o.i === ln.sel) + '" data-i="' + o.i + '"';
+  let h = '';
+  if (top) {
+    const x = top.x, kind = t('lnKind')[x.kind] || '';
+    h += '<li' + attrs(top, 'ln-card') + '>' + icon(x) +
+      '<span class="ln-text"><span class="ln-label">' + esc(kind) + '</span><span class="ln-name">' + mark(x.name, m.q) + '</span>' +
+      (x.sub && x.kind !== 'app' && x.sub !== kind ? '<span class="ln-sub"><bdi>' + esc(x.sub) + '</bdi></span>' : '') + '</span>' +
+      '<kbd class="ln-go">Enter</kbd></li>';
+  }
+  if (rest.length) {
+    h += '<li class="ln-more">' + (top ? '<span class="ln-hd">' + esc(t('lnMore')) + '</span>' : '') +
+      rest.map(o => '<span' + attrs(o, 'ln-chip') + ' title="' + esc(o.x.sub || '') + '">' + icon(o.x) + '<span class="ln-name">' + mark(o.x.name, m.q) + '</span></span>').join('') +
+      '</li><li class="ln-path"></li>';
+  }
+  lnList.innerHTML = h || '<li class="hist-empty">' + esc(ln.waiting ? '…' : t('lnNone')) + '</li>';
+  showPath();
   markAnswer();
   drawLaunchKeys();
 }
 // 答えのカードを、候補が主役のときは候補の下へ、ふだんは上へ置く。小さくするかもここで
+// 小さなボタンを選んでいるときは、その場所 (ファイルのパスなど) をボタンの下に出す
+function showPath() {
+  const el = lnList.querySelector('.ln-path'); if (!el) return;
+  const x = lnItems[ln.sel];
+  const on = !!(x && !x.answer && x.sub && lnList.querySelector('.ln-chip[data-i="' + ln.sel + '"]'));
+  el.hidden = !on;
+  el.innerHTML = on ? '<bdi>' + esc(x.sub) + '</bdi>' : '';
+}
 function placeLaunch() {
   const compact = ln.primary && !!ln.mode && !ln.mode.only;
   resEl.classList.toggle('compact', compact);
@@ -1086,7 +1117,8 @@ function drawLaunchKeys() {
   const kb = (k, label) => keys.push('<span><kbd>' + k + '</kbd>' + esc(label) + '</span>');
   if (x && x.answer) { kb('Enter', current && current.fallback ? t('kCopyText') : t('kCopy')); kb('Shift+Enter', t('kNewline')); }
   else if (x) { kb('Enter', t('kOpen')); if (x.reveal) kb('Ctrl+Enter', t('kReveal')); if (canHide(x)) kb('Ctrl+Del', t('kHide')); }
-  if (lnItems.length > 1 || !x) kb('↑ ↓', t('kPick'));
+  if (lnItems.length > 1 && ln.primary) kb('Tab', t('kNext'));
+  else if (lnItems.length > 1 || !x) kb('↑ ↓', t('kPick'));
   lnFoot.innerHTML = keys.join('');
 }
 // 打った文字と一致したところを強調する
@@ -1118,8 +1150,10 @@ function moveLaunch(d) {
     li.classList.toggle('sel', on); li.setAttribute('aria-selected', String(on));
     if (on) li.scrollIntoView({ block: 'nearest' });
   }
+  showPath();
   markAnswer();
   drawLaunchKeys();
+  postSize();
 }
 function openLaunch(i, reveal) {
   const x = lnItems[i]; if (!x) return;
