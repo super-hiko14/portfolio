@@ -3,7 +3,10 @@
 #   image_post … 画像つきの最新ポスト(image は1枚目の画像の URL)
 # トップページ(index.html)は、VRChat のモードのときに image_post をキャラの頭の上の吹き出しに出す。
 #
-# 取得には RustScrapling(rscr、ログイン不要の x コマンド)だけを使う:
+# 取得は2つの道を合わせて使う(どちらか片方が取れれば動く):
+#   1. Yahoo!リアルタイム検索で「id:アカウント」を検索したページを直接取ってきて、ページの中のポストを全部ひろう
+#      (タイムラインの欄だけでなく、ベストポストの欄にある新しいポストも拾える)
+#   2. RustScrapling(rscr、ログイン不要の x コマンド):
 #   rustscrapling x profile hiko14_vrc_
 # 返信も取ってきて、自分あての返信(自分のポストへのつづき)だけは使う。ほかの人への返信は使わない
 # いまは rscr の中の Yahoo!リアルタイム検索の経路でしか取れず、その経路は配布版(v0.2.0)にはまだ入っていないので、
@@ -64,15 +67,123 @@ jobs:
           RSCR="$GITHUB_WORKSPACE/$RSCR_DIR/bin/rustscrapling"
           "$RSCR" --version || { sudo apt-get install -y libxml2 && "$RSCR" --version; }
           raw="$RUNNER_TEMP/profile.json"
-          if ! "$RSCR" x profile "$X_HANDLE" --count 40 --no-local-search \
-               --no-input --no-wrap-untrusted --timeout 20 > "$raw" 2> "$RUNNER_TEMP/err.json"; then
-            echo "::warning::rscr で取れませんでした。前のファイルをそのまま使います。"
-            head -c 4000 "$RUNNER_TEMP/err.json"; echo
+          rscr_json="$RUNNER_TEMP/rscr.json"
+          if "$RSCR" x profile "$X_HANDLE" --count 40 --no-local-search \
+               --no-input --no-wrap-untrusted --timeout 20 > "$rscr_json" 2> "$RUNNER_TEMP/err.json" \
+             && jq -e '.posts | type == "array"' "$rscr_json" > /dev/null 2>&1; then
+            echo "rscr: channel: $(jq -r '.channel // "-"' "$rscr_json"), posts: $(jq -r '.post_count // 0' "$rscr_json"), freshness: $(jq -c '.freshness // "-"' "$rscr_json")"
+            # どの取り方を試して、どうだったか(あとで困ったとき用)
+            jq -r '.attempts[]? | "  " + ([.channel, .outcome, ((.status // "-") | tostring), (.error_kind // "-"), ((.detail // "") | tostring | .[0:100])] | join("  "))' "$rscr_json" || true
+          else
+            echo "::warning::rscr で取れませんでした。"
+            head -c 2000 "$RUNNER_TEMP/err.json"; echo
+            echo '{"posts":[]}' > "$rscr_json"
+          fi
+
+          # Yahoo!リアルタイム検索のページを直接取ってきて、ページの中のポストを全部ひろう
+          cat > "$RUNNER_TEMP/yahoo_posts.py" <<'PY'
+          # Yahoo!リアルタイム検索のページ(HTML)から、指定したアカウントのポストを全部ぬき出す。
+          #   ページの中の __NEXT_DATA__(JSON)を全部たどるので、タイムラインだけでなくベストポストなどの欄にあるものも拾う。
+          #   出力は rscr と同じ形({"posts":[...]})。どの欄から何件拾ったかは標準エラーに出す(ログ用)。
+          import json, re, sys, datetime
+
+          html_path, handle = sys.argv[1], sys.argv[2].lower().lstrip("@")
+          html = open(html_path, encoding="utf-8", errors="replace").read()
+          m = re.search(r'<script[^>]*id=["\']?__NEXT_DATA__["\']?[^>]*>(.*?)</script>', html, re.S)
+          if not m:
+              print("  Yahoo: __NEXT_DATA__ が見つかりません(%d 文字)" % len(html), file=sys.stderr)
+              print(json.dumps({"posts": []})); sys.exit(0)
+          root = json.loads(m.group(1))
+          page = (((root.get("props") or {}).get("pageProps") or {}).get("pageData")) or {}
+          print("  Yahoo: pageData の欄: " + ", ".join(sorted(page.keys())), file=sys.stderr)
+
+          def s(v):
+              return v if isinstance(v, str) else (str(v) if isinstance(v, int) and not isinstance(v, bool) else None)
+
+          def text_of(e):
+              t = e.get("displayText", e.get("display_text", e.get("text")))
+              if isinstance(t, list):
+                  t = "".join(x if isinstance(x, str) else str((x or {}).get("text") or (x or {}).get("body") or "") for x in t)
+              t = t if isinstance(t, str) else ""
+              return re.sub(r"\t?(START|END)\t", "", t).strip()   # 検索語の目印を消す
+
+          def media_of(e):
+              out = []
+              for it in e.get("media") or []:
+                  if isinstance(it, str):
+                      out.append(it); continue
+                  if not isinstance(it, dict):
+                      continue
+                  for src in (it, it.get("item") or {}):
+                      if isinstance(src, dict):
+                          for k in ("mediaUrl", "url", "imageUrl", "mediaUrlHttps", "thumbnailUrl", "src"):
+                              if isinstance(src.get(k), str) and src[k].startswith("http"):
+                                  out.append(src[k]); break
+              seen = set()
+              return [u for u in out if not (u in seen or seen.add(u))]
+
+          def when(e):
+              v = e.get("createdAt", e.get("created_at"))
+              try:
+                  n = int(v)
+                  if n > 100000000000: n //= 1000
+                  return datetime.datetime.fromtimestamp(n, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+              except (TypeError, ValueError):
+                  return v if isinstance(v, str) else None
+
+          posts, counts = {}, {}
+          def walk(v, path):
+              if isinstance(v, dict):
+                  pid = s(v.get("id")) or s(v.get("tweetId")) or s(v.get("id_str"))
+                  u = v.get("user") if isinstance(v.get("user"), dict) else (v.get("author") if isinstance(v.get("author"), dict) else {})
+                  name = (s(v.get("screenName")) or s(v.get("screen_name")) or s(u.get("screenName")) or s(u.get("screen_name")) or "").lower().lstrip("@")
+                  if not name and re.search(r"/" + re.escape(handle) + r"/status/" + re.escape(pid or "x") + r"\b", str(v.get("url") or ""), re.I):
+                      name = handle
+                  if pid and pid.isdigit() and name == handle and ("displayText" in v or "text" in v):
+                      reply = v.get("inReplyTo")
+                      if isinstance(reply, dict):
+                          reply = reply.get("id") or reply.get("tweetId") or reply.get("statusId")
+                      p = {"id": pid, "text": text_of(v), "created_at": when(v),
+                           "in_reply_to_id": s(reply) or None,
+                           "mentions": [x if isinstance(x, str) else str((x or {}).get("screenName") or (x or {}).get("name") or "") for x in (v.get("mentions") or [])],
+                           "media_urls": media_of(v), "source_channel": "yahoo_direct:" + path}
+                      if not p["in_reply_to_id"]:
+                          p["in_reply_to_id"] = None
+                      if pid not in posts:
+                          posts[pid] = p
+                          counts[path] = counts.get(path, 0) + 1
+                  for k, x in v.items():
+                      walk(x, path if path else k)
+              elif isinstance(v, list):
+                  for x in v:
+                      walk(x, path)
+
+          walk(page, "")
+          print("  Yahoo: 拾ったポスト: " + (", ".join("%s %d件" % kv for kv in sorted(counts.items())) or "なし"), file=sys.stderr)
+          print(json.dumps({"posts": list(posts.values())}, ensure_ascii=False))
+          PY
+          yahoo_json="$RUNNER_TEMP/yahoo.json"
+          echo '{"posts":[]}' > "$yahoo_json"
+          yahoo_url="https://search.yahoo.co.jp/realtime/search?p=id%3A${X_HANDLE}&ei=UTF-8"
+          if code=$(curl -sS -L --compressed --max-time 25 -o "$RUNNER_TEMP/yahoo.html" -w '%{http_code} %{size_download}' \
+                -A 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36' \
+                -H 'Accept: text/html,application/xhtml+xml,*/*;q=0.8' -H 'Accept-Language: ja,en-US;q=0.9,en;q=0.8' \
+                "$yahoo_url"); then
+            echo "Yahoo を直接: HTTP $code"
+            python3 -I "$RUNNER_TEMP/yahoo_posts.py" "$RUNNER_TEMP/yahoo.html" "$X_HANDLE" > "$RUNNER_TEMP/yahoo.tmp" \
+              && jq -e '.posts | type == "array"' "$RUNNER_TEMP/yahoo.tmp" > /dev/null 2>&1 \
+              && mv "$RUNNER_TEMP/yahoo.tmp" "$yahoo_json" \
+              || echo "::warning::Yahoo のページを読めませんでした。"
+          else
+            echo "::warning::Yahoo のページを取れませんでした。"
+          fi
+
+          # 2つを合わせる(同じポストは1つにまとめる)
+          jq -s '{posts: ((.[0].posts // []) + (.[1].posts // []))}' "$yahoo_json" "$rscr_json" > "$raw"
+          if ! jq -e '.posts | length > 0' "$raw" > /dev/null; then
+            echo "::warning::どちらの道でもポストが取れませんでした。前のファイルをそのまま使います。"
             exit 0
           fi
-          echo "channel: $(jq -r '.channel // "-"' "$raw"), posts: $(jq -r '.post_count // 0' "$raw"), freshness: $(jq -c '.freshness // "-"' "$raw")"
-          # どの取り方を試して、どうだったか(あとで困ったとき用)
-          jq -r '.attempts[]? | "  " + ([.channel, .outcome, ((.status // "-") | tostring), (.error_kind // "-"), ((.detail // "") | tostring | .[0:100])] | join("  "))' "$raw" || true
           # 並べかえと時刻の読みとりは pick.jq にまとめる
           #   新しい順はポストの番号(大きいほど新しい)で決める。created_at は形がまちまちで、読めないと一番古い扱いになってしまうため
           #   created_at は X の番号から出した時刻(UTC の …Z)にそろえる。番号から出せないときだけ created_at を読む
@@ -114,15 +225,18 @@ jobs:
           def pic: [ (.media_urls // [])[] | select(type == "string" and startswith("https://"))
                      | select(test("\\.(mp4|m3u8)([?#]|$)") | not) ][0];
           def hasmedia: ((.media_urls // []) | length) > 0 or ((.media // []) | length) > 0;
-          def newest: [ .posts[]? | select(type == "object" and okid) ] | unique_by(sid) | sort_by(idkey) | reverse;
+          # 同じ番号のポストは、先に来たもの(Yahoo を直接読んだほう)を残す
+          def newest: [ .posts[]? | select(type == "object" and okid) ] | reduce .[] as $p ({}; if has($p | sid) then . else .[$p | sid] = $p end)
+                      | [ .[] ] | sort_by(idkey) | reverse;
           def ownids: [ newest[] | sid ];
           JQ
-          # あとで困ったときのために、新しい順の上位5件をログに出す(番号・元の時刻・そろえた時刻・返信・RT・画像など・本文の先頭)
+          # あとで困ったときのために、新しい順の上位5件をログに出す(番号・元の時刻・そろえた時刻・返信・RT・画像など・どこから取ったか・本文の先頭)
           echo "新しい順の上位5件:"
           jq -r -L "$RUNNER_TEMP" --arg h "$X_HANDLE" 'include "pick";
             ownids as $ids | newest | .[0:5][]
             | [ sid, ((.created_at // "-") | tostring), utc,
                 (if isreply then (if selfreply($ids; $h) then "自分への返信" else "返信" end) else "-" end), (if isrt then "RT" else "-" end), (if hasmedia then "画像など" else "-" end),
+                ((.source_channel // "rscr") | tostring | sub("^yahoo_direct:"; "yahoo:")),
                 ((.text // "") | gsub("\\s+"; " ") | .[0:30]) ] | join("  ")' "$raw" || true
           # ページで使うぶんだけにする。リポストと返信はのぞいて、新しい順に
           #   (自分への返信は、自分のポストのつづきとして使う)
