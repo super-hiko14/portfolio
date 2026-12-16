@@ -10,3 +10,4 @@ apps/toieba-win/obj/
 apps/toieba-win/dist/
 apps/
 .claude/launch.json
+index_old.html
