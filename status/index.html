@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>サーバー制作の進捗</title>
+<meta name="claude:search" content="制作中のサーバーの作業項目を、完成と未完成だけで一覧できる公開用の進捗ページ。白地に淡い灰色の輪郭の角丸カードが並び、項目にカーソルを合わせると灰色のハイライトが滑らかに移動する。完成した項目には淡い緑の小さなバッジが付く、ツールバーのように静かで柔らかい見た目。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1a1a1a;--icon:#555;--sub:#999;--edge:#e8e8e8;--fill:#f5f5f5;--ok-bg:#e8f2ec;--ok:#2f7a55;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;overflow-x:clip}
+body{margin:0;background:#fff;color:var(--ink);font:400 15px/1.7 "Google Sans","Noto Sans JP",system-ui,sans-serif;letter-spacing:.01em;-webkit-font-smoothing:antialiased}
+main{max-width:560px;margin:0 auto;padding:max(64px,env(safe-area-inset-top)) 20px max(96px,env(safe-area-inset-bottom))}
+.num{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+header{padding:0 4px}
+h1{margin:0;font-size:17px;font-weight:700;line-height:1.5}
+.pct{margin:36px 0 0;font-size:clamp(56px,17vw,72px);font-weight:500;line-height:1;letter-spacing:-.03em}
+.pct small{font-size:22px;color:var(--sub);font-weight:400;margin-left:4px;letter-spacing:0}
+.frac{margin:16px 0 0;font-size:14px;color:var(--sub)}
+</style>
+<header>
+  <h1 id="name">Minecraft サーバー</h1>
+  <p class="pct num"><span id="pct">0</span><small>%</small></p>
+  <p class="frac num" id="frac"></p>
+</header>
+
+<style>
+.g{margin-top:48px}
+.g h2{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 0 10px;padding:0 4px;font-size:13px;font-weight:500;color:var(--sub)}
+.card{position:relative;border:1.5px solid var(--edge);border-radius:26px;padding:6px}
+.hl{position:absolute;left:6px;right:6px;top:0;height:0;border-radius:20px;background:var(--fill);opacity:0;pointer-events:none;transition:transform .32s cubic-bezier(.3,.8,.2,1),height .32s cubic-bezier(.3,.8,.2,1),opacity .2s}
+ul{position:relative;list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;gap:12px;min-height:52px;padding:12px 14px;border-radius:20px}
+.ic{flex:none;width:20px;height:20px;display:block}
+.tx{flex:1;font-size:16px;line-height:1.55;overflow-wrap:anywhere}
+li.todo .tx{color:var(--sub)}
+.tag{display:inline-flex;align-items:center;height:22px;margin-left:8px;padding:0 9px;border:1px solid var(--edge);border-radius:999px;font-size:12px;font-weight:500;line-height:1;color:var(--sub);vertical-align:2px;white-space:nowrap}
+.tx small{display:block;margin-top:2px;font-size:13px;line-height:1.55;color:var(--sub)}
+.st{flex:none;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:500;color:var(--sub)}
+.done .st{background:var(--ok-bg);color:var(--ink)}
+.almost .st{background:var(--fill);color:var(--ink)}
+.st svg{width:14px;height:14px;display:block}
+</style>
+<style>
+.sw{position:relative;display:grid;grid-template-columns:1fr 1fr;margin-top:40px;padding:4px;border-radius:999px;background:var(--fill)}
+.sw i{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;background:#333;transition:transform .3s cubic-bezier(.3,.8,.2,1)}
+.sw[data-v=full] i{transform:translateX(100%)}
+.sw button{position:relative;height:44px;border:0;background:none;border-radius:999px;font:500 14px/1 inherit;font-family:inherit;letter-spacing:.08em;color:var(--sub);cursor:pointer;transition:color .3s}
+.sw button[aria-pressed=true]{color:#fff}
+.sw button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+</style>
+<div class="sw" id="sw" data-v="release" role="group" aria-label="表示の切り替え">
+  <i aria-hidden="true"></i>
+  <button type="button" data-v="release" aria-pressed="true">リリース時</button>
+  <button type="button" data-v="full" aria-pressed="false">完成予定図</button>
+</div>
+<div id="list"></div>
+
+<style>
+.memo{margin-top:48px}
+.memo h2{margin:0 0 10px;padding:0 4px;font-size:13px;font-weight:500;color:var(--sub)}
+.memo p{margin:0;padding:16px 20px;border:1.5px solid var(--edge);border-radius:26px;font-size:15px;line-height:1.8;white-space:pre-line;overflow-wrap:anywhere}
+</style>
+<section class="memo" id="memo" hidden><h2>備考</h2><p id="memoText"></p></section>
+
+</main>
+
+<script>
+/* ================================================================
+   ここを書き換えて管理します
+   done: true = 完成 / "ほぼ" = ほぼ完成 / false = 未完成
+   note: 項目ごとの備考(省略可)  例: { text: "PvP", done: "ほぼ", note: "マップ制作中" }
+   later: true を付けた項目は「リリース後」扱い。「リリース時」では隠れ、「完成予定図」にだけ出る
+          例: { text: "PvP", done: false, later: true }
+   PROJECT.note: ページ下部の備考欄(空にすると非表示)
+   ================================================================ */
+const PROJECT = {
+  name: "Re: 高級ジェネ",
+  note: "",
+  groups: [
+    { title: "PLACE", items: [
+      { text: "ロビー", done: "ほぼ", note: "制作中の場所のゲートや設置すべき看板が未完成です。" },
+      { text: "ジェネレーター", done: "ほぼ", note: "追加するべき要素が一部未完成です。" },
+      { text: "個人建築場", done: false, note: "改修予定なので時間かかりそうです。" },
+      { text: "PvP", done: false, note: "バランス調整や建築に時間がかかりそうです。" },
+    ]},
+    { title: "TITLE", items: [
+      { text: "VIP", done: true },
+      { text: "MVP", done: true },
+      { text: "PREMIUM", done: false },
+      { text: "PLATIUM", done: false, later: true },
+      { text: "MASTER", done: false, later: true },
+    ]},
+    { title: "ADDON", items: [
+      { text: "ビヘイビアパック", done: true, note: "次々追加していく形で、現時点では完成しているので完成と表記します。" },
+      { text: "リソースパック", done: true, note: "次々追加していく形で、現時点では完成しているので完成と表記します。"  },
+      { text: "Discord連携", done: true },
+    ]},
+    { title: "SYSTEM", items: [
+      { text: "換金システム", done: true },
+      { text: "グループシステム", done: true },
+      { text: "プレステージ", done: false, later: true },
+      { text: "未公開要素", done: false, later: true },
+    ]},
+    { title: "OTHER2", items: [
+      { text: "個人作業部屋", done: false },
+      { text: "グループの利用規約改修", done: false },
+      { text: "ギャンブル", done: false, later: true  },
+    ]},
+    { title: "OTHER", items: [
+      { text: "テストプレイ", done: false, note: "一応一部分の完成につき、私がテストプレイしています。" },
+      { text: "告知動画", done: false },
+    ]},
+  ],
+};
+/* ================================================================ */
+
+{
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+
+  // アイコン(SVG・線 1.75)
+  const IC_DONE = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.2 12.3l2.6 2.6 5-5.4"/></svg>';
+  const IC_TODO = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#c8c8c8" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg>';
+  const IC_ALMOST = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="#c8c8c8"/><path d="M12 3a9 9 0 1 1-9 9" stroke="#1a1a1a"/></svg>';
+  const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="#2f7a55" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
+
+  // 状態の判定
+  const st = i => {
+    const v = i.done;
+    if (v === true) return "done";
+    if (v === "ほぼ" || v === "ほぼ完成" || v === "almost") return "almost";
+    return "todo";
+  };
+  const ICON = { done: IC_DONE, almost: IC_ALMOST, todo: IC_TODO };
+  const BADGE = { done: CHECK + "完成", almost: "ほぼ完成", todo: "未完成" };
+  const LABEL = { done: "完成", almost: "ほぼ完成", todo: "未完成" };
+
+  $("name").textContent = PROJECT.name;
+  document.title = PROJECT.name + " の進捗";
+  const hover = matchMedia("(hover: hover) and (pointer: fine)").matches;
+  let view = "release", shownPct = 0, anim = 0;
+
+  const groupsFor = v => PROJECT.groups
+    .map(g => ({ title: g.title, items: g.items.filter(i => v === "full" || !i.later) }))
+    .filter(g => g.items.length);
+
+  function render() {
+    const groups = groupsFor(view);
+    const all = groups.flatMap(g => g.items);
+    const n = all.length;
+    const d = all.filter(i => st(i) === "done").length;
+    const a = all.filter(i => st(i) === "almost").length;
+    const pct = n ? Math.round(d / n * 100) : 0;
+    $("frac").textContent = `${n} 項目中 ${d} 項目が完成` + (a ? `、${a} 項目がほぼ完成` : "");
+
+    cancelAnimationFrame(anim);
+    const from = shownPct, t0 = performance.now();
+    const tick = t => { const p = Math.min(1, (t - t0) / 400); shownPct = Math.round(from + (pct - from) * (1 - (1 - p) ** 3)); $("pct").textContent = shownPct; if (p < 1) anim = requestAnimationFrame(tick); };
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { shownPct = pct; $("pct").textContent = pct; } else anim = requestAnimationFrame(tick);
+
+    $("list").innerHTML = groups.map(g => {
+      const gd = g.items.filter(i => st(i) === "done").length;
+      return `<section class="g"><h2>${esc(g.title)}<span class="num">${gd} / ${g.items.length}</span></h2><div class="card"><div class="hl"></div><ul>${
+        g.items.map(i => { const k = st(i); return `<li class="${k}">${ICON[k]}<span class="tx">${esc(i.text)}${view === "full" && i.later ? '<span class="tag">リリース後</span>' : ""}${i.note ? `<small>${esc(i.note)}</small>` : ""}</span><span class="st">${BADGE[k]}</span></li>`; }).join("")
+      }</ul></div></section>`;
+    }).join("");
+    if (hover) bindHover();
+  }
+
+  $("sw").addEventListener("click", e => {
+    const b = e.target.closest("button[data-v]");
+    if (!b || b.dataset.v === view) return;
+    view = b.dataset.v;
+    $("sw").dataset.v = view;
+    $("sw").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x.dataset.v === view));
+    render();
+  });
+
+  if (PROJECT.note && String(PROJECT.note).trim()) {
+    $("memoText").textContent = PROJECT.note;
+    $("memo").hidden = false;
+  }
+
+  // ホバーで灰色のハイライトが項目間を滑る(マウス操作のみ)
+  function bindHover() {
+    for (const card of document.querySelectorAll(".card")) {
+      const hl = card.querySelector(".hl");
+      let shown = false;
+      card.querySelectorAll("li").forEach(li => li.addEventListener("pointerenter", () => {
+        if (!shown) { hl.style.transition = "none"; }
+        hl.style.transform = `translateY(${li.offsetTop + 6}px)`;
+        hl.style.height = li.offsetHeight + "px";
+        if (!shown) { hl.offsetHeight; hl.style.transition = ""; shown = true; }
+        hl.style.opacity = 1;
+      }));
+      card.addEventListener("pointerleave", () => { hl.style.opacity = 0; shown = false; });
+    }
+  }
+
+  render();
+
+  addEventListener("claude:export", e => e.detail.setRows("#list", groupsFor(view).flatMap(g => g.items.map(i => ({ "カテゴリ": g.title, "項目": i.text, "状態": LABEL[st(i)], "備考": i.note || "" })))));
+}
+</script>
+</body>
+</html>
