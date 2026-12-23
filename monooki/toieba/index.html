@@ -5,6 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>トイエバ — 打てば返る万能ボックス</title>
 <meta name="description" content="計算・単位変換・日付・色・パスワード生成・ToDo・タイマーを、ひとつの入力欄で。打てば返る万能ボックス。">
+<link rel="canonical" href="https://super-hiko14.com/monooki/toieba/">
+<meta name="theme-color" content="#F1EFEA">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Super Hiko14">
+<meta property="og:title" content="トイエバ — 打てば返る万能ボックス">
+<meta property="og:description" content="計算・単位変換・日付・色・パスワード生成・ToDo・タイマーを、ひとつの入力欄で。">
+<meta property="og:url" content="https://super-hiko14.com/monooki/toieba/">
+<meta property="og:image" content="https://super-hiko14.com/monooki/toieba/icon-512.png">
+<meta name="twitter:card" content="summary">
 <script>
 // 描画前にテーマを決める (白い画面が一瞬出るのを防ぐ)。詳しい適用は app.js
 (function () {
@@ -46,7 +58,7 @@
   <div class="box inputbox" id="inputbox">
     <!-- ふだんは 1 行。文章を数えるときは Shift+Enter で改行できる (高さは中身に合わせて伸びる) -->
     <textarea id="q" rows="1" autocomplete="off" autocapitalize="off" spellcheck="false" autofocus
-      data-i18n-ph="placeholder" placeholder="例: 3980 + 10%"></textarea>
+      data-i18n-ph="placeholder" data-i18n-label="qLabel" enterkeyhint="done" placeholder="例: 3980 + 10%"></textarea>
   </div>
 
   <!-- 入力欄が空のときに出す「試してみる」 -->
@@ -120,7 +132,7 @@
           <input id="tpInput" class="field" type="text" data-i18n-ph="todoPh" autocomplete="off" spellcheck="false">
         </div>
         <div class="tp-list" id="tpList"></div>
-        <div class="tp-empty" id="tpEmpty" data-i18n="todoEmpty">まだ何もありません</div>
+        <button type="button" class="tp-clear" id="tpClear" hidden></button>
       </div>
 
       <div class="panel" id="tmpanel" hidden>

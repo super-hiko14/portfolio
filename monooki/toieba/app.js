@@ -21,15 +21,15 @@ const arr = (k) => { const v = store.get(k, []); return Array.isArray(v) ? v : [
 // ===================== 文言 =====================
 const STR = {
   ja: {
-    title: 'トイエバ — 打てば返る万能ボックス', mark: 'トイエバ', placeholder: '例: 3980 + 10%',
+    title: 'トイエバ — 打てば返る万能ボックス', mark: 'トイエバ', placeholder: '例: 3980 + 10%', qLabel: '計算・変換・メモなどを入力',
     tBookmark: 'この結果をブックマーク', tHelp: '使い方の例を見る', tSettings: '設定', tShowBookmarks: 'ブックマークを見る',
     tRegen: 'もう一度生成', tCopy: 'クリックでコピー', tHue: '色相', tAlpha: '不透明度', tHex: 'HEXコード', tPicker: 'クリックでカラーピッカーを開く',
     done: '決定', passLen: '長さ', passAmbig: '紛らわしい文字も使う',
-    todoPh: '新しいToDoを入力してEnter', todoEmpty: 'まだ何もありません', timerPh: '例: 5m 集中タイム (Enterで追加)', timerEmpty: 'タイマーがありません',
+    todoPh: '新しいToDoを入力してEnter', todoClear: n => '完了した ' + n + ' 件を消す', undo: '元に戻す', timerPh: '例: 5m 集中タイム (Enterで追加)', timerEmpty: 'タイマーがありません',
     setTheme: 'テーマ', setLang: '言語', setAccent: 'テーマカラー', auto: '自動', light: 'ライト', dark: 'ダーク', customColor: '好きな色を選ぶ',
     bookmarks: 'ブックマーク', clearAll: '全部消去', bmEmpty: 'まだありません。結果の「保存」(Ctrl+S) を押すとここに残せます',
-    copied: 'コピーしました ✓', splitHead: '解釈が分かれました — クリックか Tab で選ぶ',
-    kCopy: 'コピー', kRegen: '再生成', kAgain: 'もう一度', kConfirm: '確定', kAlt: '別の解釈に切り替え', kClose: '閉じる',
+    copied: 'コピーしました ✓', splitHead: '解釈が分かれました — クリックか Tab で選ぶ', splitHeadTouch: '解釈が分かれました — タップで選ぶ', copyFailed: 'コピーできませんでした。もう一度試してください', allCleared: 'ブックマークを全部消しました',
+    kCopy: 'コピー', kRegen: '再生成', kAgain: 'もう一度', kConfirm: '確定', kAlt: '別の解釈に切り替え', kClear: '消す', kAdd: '項目を追加',
     todoAdded: 'ToDo追加 ✓', todoDone: 'ToDo完了 ✓', todoRemoved: 'ToDo削除 ✓', todoStart: 'まずは1件追加しよう', todoProgress: (d, n) => d + ' / ' + n + ' 完了',
     timerAdded: 'タイマー開始 ✓', timerRemoved: 'タイマー削除 ✓', timerRestarted: 'タイマーリスタート ✓', timerDone: '終了', timerUp: '時間です',
     notFound: s => '「' + s + '」は見つかりませんでした', applied: '切り替えました ✓', accentSet: 'テーマカラーを変更 ✓',
@@ -57,15 +57,15 @@ const STR = {
     keysHead: 'キー操作', keys: [['Enter', 'コピー / 確定'], ['Shift+Enter', '作り直す / 改行 (文字数のとき)'], ['Tab', '別の解釈'], ['↑ ↓', '入力履歴'], ['Ctrl+S', 'ブックマークに保存'], ['Ctrl+B', 'ブックマーク一覧'], ['Esc', '消す / 閉じる']],
   },
   en: {
-    title: 'Toieba — type it, get it', mark: 'TOIEBA', placeholder: 'e.g. 3980 + 10%',
+    title: 'Toieba — type it, get it', mark: 'TOIEBA', placeholder: 'e.g. 3980 + 10%', qLabel: 'Type a calculation, conversion, note…',
     tBookmark: 'Bookmark this result', tHelp: 'Show examples', tSettings: 'Settings', tShowBookmarks: 'Show bookmarks',
     tRegen: 'Generate again', tCopy: 'Click to copy', tHue: 'Hue', tAlpha: 'Opacity', tHex: 'HEX code', tPicker: 'Click to open the color picker',
     done: 'Done', passLen: 'Length', passAmbig: 'Include look-alikes',
-    todoPh: 'Type a to-do and press Enter', todoEmpty: 'Nothing here yet', timerPh: 'e.g. 5m focus (Enter to add)', timerEmpty: 'No timers',
+    todoPh: 'Type a to-do and press Enter', todoClear: n => 'Remove ' + n + ' done', undo: 'Undo', timerPh: 'e.g. 5m focus (Enter to add)', timerEmpty: 'No timers',
     setTheme: 'Theme', setLang: 'Language', setAccent: 'Accent color', auto: 'Auto', light: 'Light', dark: 'Dark', customColor: 'Pick any color',
     bookmarks: 'BOOKMARKS', clearAll: 'Clear all', bmEmpty: 'Nothing yet. Press "Save" (Ctrl+S) on a result to keep it here',
-    copied: 'Copied ✓', splitHead: 'SEVERAL READINGS — CLICK OR TAB TO CHOOSE',
-    kCopy: 'copy', kRegen: 'regenerate', kAgain: 'again', kConfirm: 'confirm', kAlt: 'switch reading', kClose: 'close',
+    copied: 'Copied ✓', splitHead: 'SEVERAL READINGS — CLICK OR TAB TO CHOOSE', splitHeadTouch: 'SEVERAL READINGS — TAP TO CHOOSE', copyFailed: 'Could not copy. Please try again', allCleared: 'All bookmarks removed',
+    kCopy: 'copy', kRegen: 'regenerate', kAgain: 'again', kConfirm: 'confirm', kAlt: 'switch reading', kClear: 'clear', kAdd: 'add an item',
     todoAdded: 'To-do added ✓', todoDone: 'To-do done ✓', todoRemoved: 'To-do removed ✓', todoStart: 'Add your first one', todoProgress: (d, n) => d + ' / ' + n + ' done',
     timerAdded: 'Timer started ✓', timerRemoved: 'Timer removed ✓', timerRestarted: 'Timer restarted ✓', timerDone: 'Done', timerUp: "Time's up",
     notFound: s => 'Could not find "' + s + '"', applied: 'Switched ✓', accentSet: 'Accent color changed ✓',
@@ -96,18 +96,18 @@ const STR = {
 // 使い方の例
 const HINTS = {
   ja: [
-    ['計算', ['(120+80)*1.1', '3万5千 × 12', '3980の10%引き', '税込 2980', '1500は6000の何%']],
+    ['計算', ['(120+80)*1.1', '3万5千 × 12', '3980の10%引き', '税込 2980', '税込 8% 1000', '1500は6000の何%', '合計 100 200 300', 'sin 30']],
     ['単位', ['5kmは何マイル', '30℃', '20坪', '大さじ2', '500MBをGBに']],
-    ['日付・時間', ['12/25まで', '90日後', '7/5 〜 12/25', '来週の金曜', '令和8年', '9:00から17:30', '45分後', 'ニューヨークの時間']],
+    ['日付・時間', ['12/25まで', '90日後', '7/5 〜 12/25', '来週の金曜', '令和8年', '9:00から17:30', '17:30まで', '8時間 + 45分', '45分後', 'ニューヨークの時間']],
     ['色', ['#1e90ff', 'rgba(30,144,255,0.5)', '#1e90ff 50%', 'カラーピッカー']],
     ['生成', ['pass 20', 'パスワード 16文字 記号なし', 'pin 6', 'uuid', '2d6', 'コイン', 'どれ ラーメン カレー 寿司']],
     ['メモ・タイマー', ['todo 牛乳を買う', 'todo', '5分タイマー', 'タイマー']],
     ['設定', ['ダークモード', 'english', 'テーマ #d97757', '設定']],
   ],
   en: [
-    ['Math', ['(120+80)*1.1', '3980 - 10%', '15% of 240', '50 is what % of 200', '5 squared']],
+    ['Math', ['(120+80)*1.1', '3980 - 10%', '15% of 240', '50 is what % of 200', '5 squared', 'sum 100 200 300', 'sin 30']],
     ['Units', ['5 km to miles', '86 f', '10 pounds to kg', '500 MB to GB', '90 min']],
-    ['Dates & time', ['days until dec 25', 'in 90 days', 'from 7/5 to 12/25', 'next friday', '9am to 5:30pm', 'in 45 minutes', 'time in tokyo']],
+    ['Dates & time', ['days until dec 25', 'in 90 days', 'from 7/5 to 12/25', 'next friday', '9am to 5:30pm', 'until 5:30pm', '8h + 45m', 'in 45 minutes', 'time in tokyo']],
     ['Color', ['#1e90ff', 'rgba(30,144,255,0.5)', '#1e90ff 50%', 'color picker']],
     ['Generate', ['pass 20', 'pass 16 no symbols', 'pin 6', 'uuid', '2d6', 'coin', 'pick pizza sushi ramen']],
     ['Notes & timers', ['todo buy milk', 'todo', '5 min timer', 'timer']],
@@ -165,7 +165,9 @@ function luminance(hex) {
 function applySettings() {
   root.dataset.theme = settings.theme === 'dark' || (settings.theme !== 'light' && darkMq.matches) ? 'dark' : 'light';
   root.style.setProperty('--accent', settings.accent);
-  root.style.setProperty('--on-accent', luminance(settings.accent) > 0.5 ? '#2E2C28' : '#fff');
+  root.style.setProperty('--on-accent', luminance(settings.accent) > 0.3 ? '#2E2C28' : '#fff');   // 白文字だと 3:1 を切る明るさなら濃い文字
+  const tc = document.querySelector('meta[name="theme-color"]');
+  if (tc) tc.content = getComputedStyle(root).getPropertyValue('--bg').trim();
   root.dataset.size = settings.size;
   root.dataset.round = settings.round;
   root.dataset.font = settings.font;
@@ -183,6 +185,7 @@ function applyI18n() {
   for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = t(el.dataset.i18n);
   for (const el of document.querySelectorAll('[data-i18n-ph]')) el.placeholder = t(el.dataset.i18nPh);
   for (const el of document.querySelectorAll('[data-i18n-title]')) { el.title = t(el.dataset.i18nTitle); el.setAttribute('aria-label', el.title); }
+  for (const el of document.querySelectorAll('[data-i18n-label]')) el.setAttribute('aria-label', t(el.dataset.i18nLabel));
   renderSetNote();
   buildHints();
   buildQuick();
@@ -216,12 +219,13 @@ const wrap = $('#wrap'), qEl = $('#q'), resEl = $('#result'), labelEl = $('#rlab
       bmOpen = $('#bmOpen'), bmCount = $('#bmCount'), bookmarkBtn = $('#bookmark'), bmLabel = $('#bmLabel'),
       copyBtn = $('#copyBtn'), copyLabel = $('#copyLabel'), infoBtn = $('#info'), gearBtn = $('#gear'),
       cpanel = $('#cpanel'), ppanel = $('#ppanel'), tpanel = $('#tpanel'), tmpanel = $('#tmpanel'),
-      tpInput = $('#tpInput'), tpList = $('#tpList'), tpEmpty = $('#tpEmpty'),
+      tpInput = $('#tpInput'), tpList = $('#tpList'), tpClear = $('#tpClear'),
       tmInput = $('#tmInput'), tmList = $('#tmList'), tmEmpty = $('#tmEmpty'), toastEl = $('#toast');
 if (isApp) $('#inputbox').appendChild($('#tools'));   // アプリではボタンを入力欄の右に入れる
 
 let results = [], sel = 0, current = null;
-let bookmarks = arr('bookmarks').slice(0, 50), todos = arr('todos'), timers = arr('timers'), history = arr('history');
+const BM_MAX = 200;   // 超えると古いものから消える
+let bookmarks = arr('bookmarks').slice(0, BM_MAX), todos = arr('todos'), timers = arr('timers'), history = arr('history');
 const prefs = store.get('prefs', {});   // 解釈が割れたとき、前に選んだほうを覚えておく
 let histIdx = -1;
 
@@ -276,6 +280,7 @@ function updateQuick() {
   quickEl.hidden = !(settings.quick && !qEl.value.trim() && resEl.hidden && !anyDrawerOpen());
 }
 
+const touchOnly = matchMedia('(hover: none)');
 let lastKind = '';
 function render() {
   clearTimeout(flashTimer);
@@ -300,7 +305,7 @@ function render() {
   resEl.hidden = false;
   const split = results.length > 1 && settings.alts;
   resEl.classList.toggle('split', split);
-  labelEl.textContent = split ? t('splitHead') : r.label;
+  labelEl.textContent = split ? t(touchOnly.matches ? 'splitHeadTouch' : 'splitHead') : r.label;
   regenBtn.hidden = !r.regen;
   copyBtn.hidden = !!(r.panel || r.action) || r.big === '' || r.big == null;
   resetCopyBtn();
@@ -350,6 +355,7 @@ function render() {
   // キー操作のヒント
   const keys = [];
   const kb = (k, label) => keys.push('<span><kbd>' + k + '</kbd>' + esc(label) + '</span>');
+  if (r.panel === 'todo' || r.panel === 'timer') kb('Enter', t('kAdd'));
   if (r.action) kb('Enter', t('kConfirm'));
   else if (r.fallback) { kb('Enter', t('kCopyText')); kb('Shift+Enter', t('kNewline')); }
   else if (!r.panel) {
@@ -358,7 +364,7 @@ function render() {
   }
   if (results.length > 1) kb('Tab', t('kAlt'));
   if (bookmarkable(r)) kb('Ctrl+S', t('save'));
-  if (isApp) kb('Esc', t('kClose'));
+  if (isApp) kb('Esc', t('kClear'));
   footEl.innerHTML = keys.join('');
   placeLaunch();
 
@@ -375,7 +381,7 @@ function colHtml(a, i) {
   const big = a.big == null ? '' : String(a.big);
   return '<div class="res-col' + (i === sel ? ' sel' : '') + '" data-i="' + i + '" role="group" aria-current="' + (i === sel) + '">' +
     '<div class="col-label">' + esc(a.label) + '</div>' +
-    '<div class="col-big' + (big.length > 14 ? ' long' : '') + '" title="' + esc(t('tCopy')) + '">' + (a.swatch ? swatchHtml(a.swatch) : '') +
+    '<div class="col-big' + (big.length > 11 ? ' long' : '') + '" title="' + esc(t('tCopy')) + '">' + (a.swatch ? swatchHtml(a.swatch) : '') +
       '<span class="bigtext">' + esc(big) + '</span>' + (i === sel ? '<span class="copied">' + esc(t('copied')) + '</span>' : '') + '</div>' +
     ((a.rows || []).length ? '<div class="res-rows">' + rowsHtml(a.rows) + '</div>' : '') +
   '</div>';
@@ -423,15 +429,30 @@ function flash(label, big, swatch) {
   flashTimer = setTimeout(() => { if (!qEl.value.trim()) render(); }, 1100);
 }
 let toastTimer = null;
-function toast(msg, ms) {
+// undo を渡すと「元に戻す」ボタンを付ける (消す操作は確認を出さず、あとから戻せるようにする)
+function toast(msg, ms, undo) {
   toastEl.textContent = msg; toastEl.classList.add('on');
+  toastEl.classList.toggle('act', !!undo);
+  if (undo) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = t('undo');
+    b.addEventListener('click', () => { hideToast(); undo(); qEl.focus(); });
+    toastEl.append(b);
+  }
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toastEl.classList.remove('on'), ms || 6000);
+  toastTimer = setTimeout(hideToast, ms || 6000);
 }
+function hideToast() {
+  clearTimeout(toastTimer); toastEl.classList.remove('on', 'act');
+  const b = toastEl.querySelector('button'); if (b) b.remove();
+}
+// 消したものを元の位置に戻す (そのあいだに変わった一覧にも効くように、今の一覧へ差し込む)
+function putBack(list, item, i) { if (!list.includes(item)) list.splice(Math.min(i, list.length), 0, item); }
 
 // ===================== コピー =====================
-async function copyText(text) {
-  if (host) { post({ type: 'copy', text }); return; }
+// secret: パスワードなど。アプリ版では Windows のクリップボード履歴 (Win+V) に残さないように本体へ伝える
+async function copyText(text, secret) {
+  if (host) { post({ type: 'copy', text, secret: !!secret }); return; }
   try { await navigator.clipboard.writeText(text); }
   catch (e) {
     const ta = document.createElement('textarea');
@@ -443,7 +464,7 @@ async function copyText(text) {
 }
 async function copyPrimary() {
   if (!current || current.panel || current.action) return;
-  await copyText(String(current.copy !== undefined ? current.copy : current.big));
+  await copyText(String(current.copy !== undefined ? current.copy : current.big), current.kind === 'pass');
   const c = resEl.querySelector(resEl.classList.contains('split') ? '.res-col.sel .copied' : '#copied');
   if (c) { c.classList.add('on'); setTimeout(() => c.classList.remove('on'), 1200); }
   copyBtn.classList.add('done'); copyLabel.textContent = t('copiedShort');
@@ -465,7 +486,7 @@ bigEl.addEventListener('keydown', e => {
 });
 rowsEl.addEventListener('click', async e => {
   const row = e.target.closest('.res-row'); if (!row) return;
-  await copyText(row.dataset.v);
+  await copyText(row.dataset.v, !!current && current.kind === 'pass');
   row.classList.add('done');
   setTimeout(() => row.classList.remove('done'), 1000);
 });
@@ -571,7 +592,6 @@ function findTodo(name, openFirst) {
   return (openFirst && todos.find(x => !x.done && x.text.toLowerCase().includes(nl))) || todos.find(x => x.text.toLowerCase().includes(nl)) || null;
 }
 function renderTodoList() {
-  tpEmpty.hidden = todos.length > 0;
   const sorted = [...todos].sort((a, b) => (a.done === b.done ? 0 : a.done ? 1 : -1));
   tpList.innerHTML = sorted.map(x =>
     '<div class="tp-item ' + (x.done ? 'done' : '') + '" data-id="' + esc(x.id) + '">' +
@@ -580,16 +600,32 @@ function renderTodoList() {
       '<button type="button" class="mini-btn del" aria-label="' + esc(t('aDelete')) + '">×</button>' +
     '</div>').join('');
   const done = todos.filter(x => x.done).length;
-  bigEl.hidden = false; bigEl.classList.remove('long');
+  tpClear.hidden = !done; tpClear.textContent = t('todoClear')(done);
+  bigEl.hidden = false; bigEl.classList.toggle('long', !todos.length);
   bigEl.innerHTML = '<span class="bigtext">' + esc(todos.length ? t('todoProgress')(done, todos.length) : t('todoStart')) + '</span>';
   tpanel.classList.remove('first');
   postSize();
 }
 tpList.addEventListener('click', e => {
   const item = e.target.closest('.tp-item'); if (!item) return;
-  if (e.target.closest('.del')) todos = todos.filter(x => x.id !== item.dataset.id);
-  else { const x = todos.find(y => y.id === item.dataset.id); if (x) x.done = !x.done; }
-  saveTodos(); renderTodoList();
+  const x = todos.find(y => y.id === item.dataset.id); if (!x) return;
+  if (e.target.closest('.del')) removeTodo(x);
+  else {
+    x.done = !x.done; saveTodos(); renderTodoList();
+    const again = [...tpList.children].find(el => el.dataset.id === x.id);   // 描き直しても、押していたところにいる
+    if (again) again.querySelector('.tp-check').focus({ preventScroll: true });
+  }
+});
+function removeTodo(x) {
+  const i = todos.indexOf(x);
+  todos = todos.filter(y => y !== x); saveTodos(); renderTodoIfOpen();
+  toast(t('todoRemoved') + '  ' + x.text, 6000, () => { putBack(todos, x, i); saveTodos(); renderTodoIfOpen(); });
+}
+function renderTodoIfOpen() { if (!tpanel.hidden) renderTodoList(); }
+tpClear.addEventListener('click', () => {
+  const before = todos, gone = todos.filter(x => x.done);
+  todos = todos.filter(x => !x.done); saveTodos(); renderTodoList(); tpInput.focus();
+  toast(t('todoRemoved') + '  ' + gone.length, 6000, () => { gone.forEach(x => putBack(todos, x, before.indexOf(x))); saveTodos(); renderTodoIfOpen(); });
 });
 tpInput.addEventListener('keydown', e => {
   if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
@@ -624,7 +660,15 @@ function fmtCountdown(ms) {
 }
 function renderTimerList() {
   tmEmpty.hidden = timers.length > 0;
-  tmList.innerHTML = [...timers].sort((a, b) => a.endAt - b.endAt).map(x => {
+  const sorted = [...timers].sort((a, b) => a.endAt - b.endAt);
+  // 並びが同じなら残り時間だけ書き換える (毎秒作り直すと、ボタンのフォーカスや押しかけのクリックが消える)
+  const key = sorted.map(x => x.id + (x.endAt <= Date.now() ? '!' : '')).join('|') + '|' + lang;
+  if (tmList.dataset.key === key) {
+    sorted.forEach((x, i) => { if (x.endAt > Date.now()) tmList.children[i].querySelector('.tm-time').textContent = fmtCountdown(x.endAt - Date.now()); });
+    return;
+  }
+  tmList.dataset.key = key;
+  tmList.innerHTML = sorted.map(x => {
     const remain = x.endAt - Date.now(), done = remain <= 0;
     return '<div class="tm-item ' + (done ? 'done' : '') + '" data-id="' + esc(x.id) + '">' +
       '<span class="tm-time">' + (done ? esc(t('timerDone')) : fmtCountdown(remain)) + '</span>' +
@@ -637,11 +681,16 @@ function renderTimerList() {
 tmList.addEventListener('click', e => {
   const item = e.target.closest('.tm-item'); if (!item) return;
   const x = timers.find(y => y.id === item.dataset.id); if (!x) return;
-  if (e.target.closest('.del')) { timers = timers.filter(y => y !== x); saveTimers(); }
+  if (e.target.closest('.del')) removeTimer(x);
   else if (e.target.closest('.restart')) restartTimer(x);
   else return;
   renderTimerList(); postSize();
 });
+function removeTimer(x) {
+  const i = timers.indexOf(x);
+  timers = timers.filter(y => y !== x); saveTimers();
+  toast(t('timerRemoved') + '  ' + x.label, 6000, () => { putBack(timers, x, i); saveTimers(); if (!tmpanel.hidden) { renderTimerList(); postSize(); } });
+}
 tmInput.addEventListener('keydown', e => {
   if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
   const p = T.parseDuration(tmInput.value); if (!p) return;
@@ -685,10 +734,10 @@ function runAction(a) {
     case 'todoCheck':
       if ((x = findTodo(a.text, true))) { x.done = true; saveTodos(); flash(t('todoDone'), x.text); } else flash('ToDo', t('notFound')(a.text)); break;
     case 'todoRemove':
-      if ((x = findTodo(a.text))) { todos = todos.filter(y => y !== x); saveTodos(); flash(t('todoRemoved'), x.text); } else flash('ToDo', t('notFound')(a.text)); break;
+      if ((x = findTodo(a.text))) { flash(t('todoRemoved'), x.text); removeTodo(x); } else flash('ToDo', t('notFound')(a.text)); break;
     case 'timerAdd': addTimer(a.ms, a.label); flash(t('timerAdded'), a.label); break;
     case 'timerRemove':
-      if ((x = findTimer(a.text))) { timers = timers.filter(y => y !== x); saveTimers(); flash(t('timerRemoved'), x.label); } else flash(lang === 'en' ? 'Timers' : 'タイマー', t('notFound')(a.text)); break;
+      if ((x = findTimer(a.text))) { flash(t('timerRemoved'), x.label); removeTimer(x); } else flash(lang === 'en' ? 'Timers' : 'タイマー', t('notFound')(a.text)); break;
     case 'timerRestart':
       if ((x = findTimer(a.text))) { restartTimer(x); flash(t('timerRestarted'), x.label); } else flash(lang === 'en' ? 'Timers' : 'タイマー', t('notFound')(a.text)); break;
     case 'theme': { settings.theme = a.value; saveSettings(); flash(t('applied'), a.value === 'auto' ? t('auto') : t(a.value)); break; }
@@ -700,7 +749,7 @@ function runAction(a) {
 function onEnter(alt) {
   const r = current; if (!r) return;
   if (r.action) { remember(qEl.value); runAction(r.action); return; }
-  if (r.panel) return;
+  if (r.panel) { const f = r.panel === 'todo' ? tpInput : r.panel === 'timer' ? tmInput : null; if (f) f.focus(); return; }   // そのまま続けて追加できるように
   if (r.regen && (r.enter === 'regen') !== alt) { evaluate(); return; }   // 振り直し
   copyPrimary().then(() => { if (isApp && settings.closeOnCopy) setTimeout(hideApp, 160); });
 }
@@ -743,10 +792,10 @@ function toggleBookmark() {
   if (!bookmarkable(current)) return;
   const q = qEl.value.trim(); if (!q) return;
   const idx = bookmarks.findIndex(b => b.q === q);
-  if (idx >= 0) { bookmarks.splice(idx, 1); toast(t('bmRemoved'), 2000); }
+  if (idx >= 0) removeBookmark(idx);
   else {
     bookmarks.unshift({ q, a: String(current.big), label: current.label, id: current.id });
-    bookmarks.length = Math.min(bookmarks.length, 50);
+    bookmarks.length = Math.min(bookmarks.length, BM_MAX);
     toast(t('bmSaved'), 2000);
   }
   store.set('bookmarks', bookmarks);
@@ -754,6 +803,12 @@ function toggleBookmark() {
   bookmarkBtn.classList.add('pulse'); bmOpen.classList.add('pulse');
   setTimeout(() => { bookmarkBtn.classList.remove('pulse'); bmOpen.classList.remove('pulse'); }, 320);
 }
+function removeBookmark(i) {
+  const b = bookmarks[i];
+  bookmarks.splice(i, 1);
+  toast(t('bmRemoved'), 6000, () => { putBack(bookmarks, b, i); bookmarksChanged(); });
+}
+function bookmarksChanged() { store.set('bookmarks', bookmarks); renderBookmarks(); updateBookmarkBtn(); }
 bookmarkBtn.addEventListener('click', () => { toggleBookmark(); qEl.focus(); });
 function openBookmark(i) {
   if (!bookmarks[i]) return;
@@ -765,28 +820,29 @@ histEl.addEventListener('click', e => {
   const li = e.target.closest('li[data-i]'); if (!li) return;
   const i = +li.dataset.i;
   if (e.target.closest('.del')) {
-    bookmarks.splice(i, 1); store.set('bookmarks', bookmarks);
-    renderBookmarks(); updateBookmarkBtn();
+    removeBookmark(i); bookmarksChanged();
     const next = histEl.querySelector('li[data-i="' + Math.min(i, bookmarks.length - 1) + '"] .bm-open');
     (next || qEl).focus();
     return;
   }
   openBookmark(i);
 });
-// 「全部消去」は押し間違えると戻せないので、2回押して消す
+// 「全部消去」は 2 回押して消す。消したあとも少しのあいだは戻せる
 let clearArmed = null;
 function disarmClear() { clearTimeout(clearArmed); clearArmed = null; const c = $('#clear'); c.classList.remove('armed'); c.textContent = t('clearAll'); }
 $('#clear').addEventListener('click', () => {
   const c = $('#clear');
   if (!clearArmed) { c.classList.add('armed'); c.textContent = t('clearConfirm'); clearArmed = setTimeout(disarmClear, 3000); return; }
-  bookmarks = []; store.set('bookmarks', bookmarks); renderBookmarks(); updateBookmarkBtn(); qEl.focus();
+  const gone = bookmarks;
+  bookmarks = []; bookmarksChanged(); qEl.focus();
+  toast(t('allCleared'), 8000, () => { gone.forEach((b, i) => { if (!bookmarks.some(x => x.q === b.q)) putBack(bookmarks, b, i); }); bookmarksChanged(); });
 });
 // 別のタブや窓で変えたら、こちらも読み直す。
 // (古い一覧のまま次の保存をすると、別のタブで消したブックマークや ToDo が戻ってきてしまう)
 addEventListener('storage', e => {
   if (e.storageArea !== localStorage || !e.key || !e.key.startsWith('toieba:')) return;
   const k = e.key.slice(7);
-  if (k === 'bookmarks') { bookmarks = arr('bookmarks').slice(0, 50); renderBookmarks(); updateBookmarkBtn(); }
+  if (k === 'bookmarks') { bookmarks = arr('bookmarks').slice(0, BM_MAX); renderBookmarks(); updateBookmarkBtn(); }
   else if (k === 'todos') { todos = arr('todos'); if (!tpanel.hidden) renderTodoList(); }
   else if (k === 'timers') { timers = arr('timers'); if (!tmpanel.hidden) renderTimerList(); }
 });
@@ -892,7 +948,7 @@ $('#importGo').addEventListener('click', () => {
       bookmarks.unshift({ q: b.q, a: String(b.a == null ? '' : b.a), label: String(b.label || ''), id: typeof b.id === 'string' ? b.id : undefined });
       n++;
     }
-    bookmarks.length = Math.min(bookmarks.length, 50);
+    bookmarks.length = Math.min(bookmarks.length, BM_MAX);
     store.set('bookmarks', bookmarks);
   }
   if (Array.isArray(d.todos)) {
@@ -935,15 +991,6 @@ qEl.addEventListener('keydown', e => {
     moveLaunch(e.key === 'ArrowDown' ? 1 : -1);
     return;
   }
-  if (e.key === 'Escape') {
-    if (qEl.value || !resEl.hidden || anyDrawerOpen()) {
-      qEl.value = ''; histIdx = -1;
-      for (const k of Object.keys(drawers)) setDrawer(k, false);
-      cmdDrawer = null;
-      evaluate();
-    } else if (isApp) hideApp();
-    return;
-  }
   // 候補が主役のときの Tab は、カードからほかの候補へ順に移る
   if (e.key === 'Tab' && !launchEl.hidden && ln.primary && lnItems.length > 1) {
     e.preventDefault();
@@ -966,8 +1013,20 @@ qEl.addEventListener('keydown', e => {
     histIdx = keep;
   }
 });
+// Esc は手前のものから順にひとつずつ片づける: 小さな入力欄の文字 → 引き出し → 入力 → (アプリなら) 窓
+function onEsc() {
+  const f = document.activeElement;
+  if ((f === tpInput || f === tmInput) && f.value) { f.value = ''; return; }
+  if (anyDrawerOpen() && !cmdDrawer) { for (const k of Object.keys(drawers)) setDrawer(k, false); qEl.focus(); return; }
+  if (qEl.value || !resEl.hidden || cmdDrawer) {
+    qEl.value = ''; histIdx = -1;
+    if (cmdDrawer) { setDrawer(cmdDrawer, false); cmdDrawer = null; }
+    evaluate(); qEl.focus();
+  } else if (isApp) hideApp();
+}
 // どこにフォーカスがあっても効くショートカット
 document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); onEsc(); return; }
   if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.isComposing) return;
   const k = e.key.toLowerCase();
   if (k === 's') { e.preventDefault(); if (bookmarkable(current) && !ln.primary) toggleBookmark(); }
@@ -1213,6 +1272,7 @@ if (host) {
       applyI18n();
     }
     if (d.type === 'found') gotLaunch(d.seq, Array.isArray(d.items) ? d.items : []);
+    if (d.type === 'copyFailed') toast(t('copyFailed'), 4000);
     if (d.type === 'launchFailed') toast(t('lnFailed')(String(d.name || '')), 4000);
     if (d.type === 'shown') {
       if (current && !current.regen && !current.panel) evaluate();   // 日付や時刻を出し直す

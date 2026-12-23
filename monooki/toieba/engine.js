@@ -37,9 +37,12 @@ function num(s) {
 function fmt(n, sig) {
   if (typeof n !== 'number' || !isFinite(n)) return '—';
   const a = Math.abs(n);
-  if (a !== 0 && (a >= 1e15 || a < 1e-9)) return n.toExponential(6);
-  return Number(n.toPrecision(sig || 12)).toLocaleString('en-US', { maximumFractionDigits: 10 });
+  if (!sig && Number.isSafeInteger(n)) return n.toLocaleString('en-US');   // 正確に表せる整数は 1 の位まで出す (丸めると答えが変わる)
+  if (a !== 0 && (a >= 1e15 || a < 1e-9)) return Number(n.toPrecision(sig || 10)).toExponential();
+  return Number(n.toPrecision(sig || digitsFor(a))).toLocaleString('en-US', { maximumFractionDigits: 10 });
 }
+// 0.1+0.2 のような誤差を消すための桁数。大きい数は桁を残さないと整数部まで丸まる
+function digitsFor(a) { return a >= 1e6 ? 15 : 12; }
 const fu = n => fmt(n, 7);   // 単位変換用 (有効7桁)
 function jpNum(n) {
   if (!Number.isInteger(n) || Math.abs(n) < 1e4 || Math.abs(n) >= 1e16) return null;
@@ -60,7 +63,7 @@ function normalize(s) {
 }
 // 正規化で文字数が変わっていなければ、利用者が打ったままの文字を取り出す
 function rawTail(q, q0, pos) { return (q.length === q0.length ? q0 : q).slice(pos).trim(); }
-function stripMoney(s) { return s.replace(/[¥$]\s*(?=\d)/g, '').replace(/(\d)\s*円/g, '$1'); }
+function stripMoney(s) { return s.replace(/[¥$]\s*(?=\d)/g, '').replace(/([\d兆億万千])\s*円/g, '$1'); }
 
 // ===================== 計算 =====================
 const FN = {
@@ -71,9 +74,12 @@ const FN = {
 };
 const CONST = { pi: Math.PI, e: Math.E, tau: Math.PI * 2 };
 
+const TRIG = /(?:^|[^a-z])(?:sin|cos|tan)(?![a-z])/i;
+
 // 「120足す80」「3の2乗」「ルート16」「3万5千×12」などを式に直す
 function mathPrep(src) {
   src = stripMoney(src);
+  if (TRIG.test(src)) src = src.replace(/(\d+(?:\.\d+)?)\s*(?:°|度)/g, '($1*pi/180)');
   src = src.replace(new RegExp('\\d[\\d,]*(?:\\.\\d+)?(?:[兆億万千](?:\\d[\\d,]*(?:\\.\\d+)?)?)+', 'g'), m => String(num(m)));
   return src
     .replace(/足す|たす|プラス|\bplus\b/gi, '+').replace(/引く|ひく|マイナス|\bminus\b/gi, '-')
@@ -189,24 +195,47 @@ function evalMath(input) {
     }
     while (ops.length) {
       const top = ops.pop();
-      if (top.t === '(') return null;
+      if (top.t === '(') continue;   // 閉じ忘れたかっこは、最後で閉じたことにする ( (1+2 → 3 )
       apply(top);
     }
   } catch (e) { return null; }
-  if (out.length !== 1 || typeof out[0].v !== 'number' || isNaN(out[0].v)) return null;
+  if (out.length !== 1 || typeof out[0].v !== 'number') return null;   // 0/0 や √-1 は NaN のまま返す
   return out[0].v;
 }
 
 function tryMath(q) {
   // 桁区切りのカンマは 3 桁ごとだけ (255,128,0 を 2551280 と読まない)
   if (/\d,(?!\d{3}(?!\d))/.test(q)) return null;
-  const v = evalMath(q);
-  if (v === null) return null;
+  if (/^\+?0?\d{1,4}-\d{1,4}-\d{3,4}$/.test(q) && /^[+0]/.test(q)) return null;   // 090-1234-5678 は電話番号。引き算にしない
+  let v = evalMath(q);
+  if (v === null) {
+    // 「3980 +」のように打っている途中なら、そこまでの答えを出しておく (文字数カウントに切り替わってちらつかないように)
+    const head = q.replace(/(?:\s*(?:[-+*/^×÷(]|x))+\s*$/i, '');
+    if (head === q || !/\d/.test(head) || (v = evalMath(head)) === null || !isFinite(v)) return null;
+    return { kind: 'math', label: L('計算 (入力の途中)', 'Calculation (so far)'), big: fmt(v), rows: [] };
+  }
+  const trig = TRIG.test(q);
+  if (trig && Math.abs(v) < 1e-14) v = 0;                       // sin(180°) の誤差
+  if (isNaN(v) || (trig && Math.abs(v) > 1e15)) return { kind: 'math', label: L('計算', 'Calculation'), big: L('答えがありません', 'Undefined'),
+    rows: [[L('メモ', 'Note'), /\/\s*0/.test(q) ? L('0 を 0 で割っています', 'Zero divided by zero') : L('この式の値は決められません', 'This expression has no defined value')]] };
   if (!isFinite(v)) return { kind: 'math', label: L('計算', 'Calculation'), big: v > 0 ? '∞' : '−∞',
-    rows: [[L('メモ', 'Note'), L('0 で割っています', 'Division by zero')]] };
+    rows: [[L('メモ', 'Note'), /[/÷]|割|わる|divided/i.test(q) ? L('0 で割っています', 'Division by zero') : L('大きすぎて表せません', 'Too large to show')]] };
+  // 「sin 30」は、度とラジアンの両方を出す
+  if (trig && !/°|度|pi|π|tau|rad/i.test(q)) {
+    const dq = q.replace(/(^|[^a-z])(sin|cos|tan)\s*(?:\(\s*(-?\d+(?:\.\d+)?)\s*\)?|(\d+(?:\.\d+)?))/gi, (m, p, f, a, b) => p + f + '((' + (a || b) + ')*pi/180)');
+    let d = dq === q ? null : evalMath(dq);
+    if (d !== null && !isNaN(d)) {
+      if (Math.abs(d) < 1e-14) d = 0;
+      return [{ kind: 'math', id: 'math:deg', label: L('計算 (度)', 'Calculation (degrees)'), big: Math.abs(d) > 1e15 ? L('答えがありません', 'Undefined') : fmt(d), rows: [] },
+              { kind: 'math', id: 'math:rad', label: L('計算 (ラジアン)', 'Calculation (radians)'), big: fmt(v), rows: [] }];
+    }
+  }
   const pure = /^-?[\d,.]+$/.test(q.replace(/\s/g, ''));
   const rows = [];
-  const plain = String(Number(v.toPrecision(12)));
+  const digits = q.replace(/[\s,]/g, '');
+  if (pure && /^-?\d{16,}$/.test(digits))      // カード番号のような長い数字は、丸めずにそのまま
+    return { kind: 'math', label: L('数値', 'Number'), big: BigInt(digits).toLocaleString('en-US'), rows: [[L('桁数', 'Digits'), String(digits.replace('-', '').length)], [L('区切りなし', 'No separators'), digits]] };
+  const plain = String(Number.isSafeInteger(v) ? v : Number(v.toPrecision(digitsFor(Math.abs(v)))));
   if (Math.abs(v) >= 1000 && !/e/.test(plain)) rows.push([L('区切りなし', 'No separators'), plain]);
   const jp = lang === 'ja' ? jpNum(v) : null;
   if (jp) rows.push(['日本語表記', jp]);
@@ -320,6 +349,12 @@ function parseTarget(r) {
 }
 
 function tryUnits(q) {
+  const fi = q.match(/^(\d+)\s*(?:ft|feet|foot|フィート|フット|['’′])\s*(\d+(?:\.\d+)?)\s*(?:in|inch|inches|インチ|["”″]|'{2}|′{2})?$/i);
+  if (fi) {
+    const m = +fi[1] * U.ft.f + +fi[2] * U.in.f;
+    return { kind: 'unit', id: 'unit:len', label: L('長さ', 'Length') + ' · ' + fi[1] + ' ft ' + fi[2] + ' in', big: uval(m * 100, 'cm'),
+      rows: [[uname('m'), uval(m, 'm')], [uname('in'), uval(m / U.in.f, 'in')], [uname('ft'), uval(m / U.ft.f, 'ft')]] };
+  }
   // 摂氏30度 / 時速60キロ のような前置きの書き方
   const s = q
     .replace(/^(摂氏|華氏)\s*(-?[\d.,]+)\s*度?/, (m, k, n) => n + (k === '摂氏' ? '°c' : '°f'))
@@ -370,6 +405,8 @@ function tryPercent(q0) {
   let m;
   if ((m = q.match(rx('^' + N + '\\s*(?:の|から|を)?\\s*' + P + '\\s*(?:引き?|びき|オフ|off|割引|値引き?|減|ダウン|down|discount)$'))))
     return pctChange(num(m[1]), -(+m[2]));
+  if ((m = q.match(rx('^' + P + '\\s*(?:引き?|びき|オフ|off|割引|値引き?)\\s*(?:で|の|of)?\\s*' + N + '$'))))
+    return pctChange(num(m[2]), -(+m[1]));
   if ((m = q.match(rx('^' + N + '\\s*(?:の|に|を)?\\s*' + P + '\\s*(?:増し?|まし|アップ|up|増|上乗せ|プラス|markup)$'))))
     return pctChange(num(m[1]), +m[2]);
   if ((m = q.match(rx('^' + N + '\\s*([+\\-])\\s*' + P + '$'))))
@@ -392,18 +429,25 @@ function tryPercent(q0) {
       rows: [[L('差分', 'Difference'), (b - a > 0 ? '+' : '') + fmt(b - a)], [L('倍率', 'Ratio'), fmt(b / a) + L(' 倍', '×')]] };
   }
   // 税込・税抜 (日本の消費税)
-  if ((m = q.match(rx('^(?:税込み?|with tax|incl\\.? tax|tax)\\s*' + N + '$'))) ||
-      (m = q.match(rx('^' + N + '\\s*(?:の)?\\s*(?:税込み?|\\+\\s*tax|with tax|plus tax)$')))) {
-    const base = num(m[1]), inc = Math.round(base * 1.1);
-    return { kind: 'percent', label: L('税込価格 (10%)', 'Price incl. tax (JP 10%)'), big: fmt(inc),
-      rows: [[L('消費税', 'Tax'), fmt(inc - base)], [L('軽減税率 8% なら', 'At reduced 8%'), fmt(Math.round(base * 1.08))],
+  // 「税込 8% 1000」のように税率も書ける
+  let rate = 10;
+  const tq = q.replace(/(税込み?|税抜き?)\s*(8|10)\s*%|(8|10)\s*%\s*(税込み?|税抜き?)/, (s, a, r1, r2, b) => { rate = +(r1 || r2); return a || b; });
+  const other = rate === 10 ? 8 : 10;
+  const otherName = rate === 10 ? L('軽減税率 8% なら', 'At reduced 8%') : L('標準税率 10% なら', 'At standard 10%');
+  // 端数は四捨五入。切り捨てるお店も多いので、違うときは両方見せる
+  const cut = (exact, shown) => { const f = Math.floor(+exact.toFixed(6)); return f === shown ? [] : [[L('端数を切り捨てなら', 'If rounded down'), fmt(f)]]; };
+  if ((m = tq.match(rx('^(?:税込み?|with tax|incl\\.? tax|tax)\\s*' + N + '$'))) ||
+      (m = tq.match(rx('^' + N + '\\s*(?:の)?\\s*(?:税込み?|\\+\\s*tax|with tax|plus tax)$')))) {
+    const base = num(m[1]), exact = base * (100 + rate) / 100, inc = Math.round(exact);
+    return { kind: 'percent', label: L('税込価格 (' + rate + '%)', 'Price incl. tax (JP ' + rate + '%)'), big: fmt(inc),
+      rows: [[L('消費税', 'Tax'), fmt(inc - base)], ...cut(exact, inc), [otherName, fmt(Math.round(base * (100 + other) / 100))],
              [L('税抜', 'Before tax'), fmt(base)]] };
   }
-  if ((m = q.match(rx('^(?:税抜き?|without tax|excl\\.? tax|ex\\.? tax|before tax)\\s*' + N + '$'))) ||
-      (m = q.match(rx('^' + N + '\\s*(?:の)?\\s*(?:税抜き?|before tax|ex\\.? tax)$')))) {
-    const inc = num(m[1]), base = Math.round(inc / 1.1);
-    return { kind: 'percent', label: L('税抜価格 (10%)', 'Price before tax (JP 10%)'), big: fmt(base),
-      rows: [[L('消費税', 'Tax'), fmt(inc - base)], [L('軽減税率 8% なら', 'At reduced 8%'), fmt(Math.round(inc / 1.08))],
+  if ((m = tq.match(rx('^(?:税抜き?|without tax|excl\\.? tax|ex\\.? tax|before tax)\\s*' + N + '$'))) ||
+      (m = tq.match(rx('^' + N + '\\s*(?:の)?\\s*(?:税抜き?|before tax|ex\\.? tax)$')))) {
+    const inc = num(m[1]), base = Math.round(inc * 100 / (100 + rate));
+    return { kind: 'percent', label: L('税抜価格 (' + rate + '%)', 'Price before tax (JP ' + rate + '%)'), big: fmt(base),
+      rows: [[L('消費税', 'Tax'), fmt(inc - base)], [otherName, fmt(Math.round(inc * 100 / (100 + other)))],
              [L('税込', 'Incl. tax'), fmt(inc)]] };
   }
   return null;
@@ -704,9 +748,9 @@ function tuMs(n, u) {
   return n * 1000;
 }
 function chainMs(s) {
-  let mm, total = 0;
+  let mm, total = 0, sign = 1;   // 「- 1時間30分」の 30分 も引く (符号は次の符号が出てくるまで続く)
   const re = new RegExp('([+\\-])?\\s*(\\d+(?:\\.\\d+)?)\\s*(' + TU + ')', 'gi');
-  while ((mm = re.exec(s))) total += tuMs(+mm[2] * (mm[1] === '-' ? -1 : 1), mm[3]);
+  while ((mm = re.exec(s))) { if (mm[1]) sign = mm[1] === '-' ? -1 : 1; total += tuMs(+mm[2] * sign, mm[3]); }
   return Math.round(total);
 }
 // 5000 → "5秒", 3661000 → "1時間1分1秒"
@@ -749,7 +793,7 @@ function clockResult(offsetMs, zone) {
 function tryClock(q) {
   const s = q.replace(/(\d+)\s*時間半/g, '$1時間30分');
   let m;
-  if ((m = s.match(new RegExp('^(?:now|clock|time|current time|what time is it|時刻|現在時刻|いま何時|今何時|何時|なんじ|いま|今)\\s*[?]?((?:\\s*[+\\-]\\s*\\d+(?:\\.\\d+)?\\s*' + TU + ')*)$', 'i'))))
+  if ((m = s.match(new RegExp('^(?:now|clock|time|current time|what time is it|時刻|現在時刻|いま何時|今何時|何時|なんじ|いま|今)\\s*[?]?((?:\\s*[+\\-]\\s*(?:\\d+(?:\\.\\d+)?\\s*' + TU + '\\s*)+)*)$', 'i'))))
     return clockResult(m[1] ? chainMs(m[1]) : 0);
   if ((m = s.match(new RegExp('^((?:\\d+(?:\\.\\d+)?\\s*' + TU + '\\s*と?\\s*)+)(後|ご|前|まえ)\\s*(?:は|って)?\\s*(?:何時|なんじ)?\\s*[?]?$', 'i'))))
     return clockResult(chainMs(m[1]) * (/前|まえ/.test(m[2]) ? -1 : 1));
@@ -818,6 +862,31 @@ function parseHM(str) {
   else return null;
   return h <= 24 && mi < 60 ? h * 60 + mi : null;
 }
+// 1時間30分 / 1h30m / 8時間 + 45分 / 1時間30分 × 3
+function tryDuration(q) {
+  const s = q.replace(/(\d+)\s*時間半/g, '$1時間30分'), one = '(?:\\d+(?:\\.\\d+)?\\s*' + TU + '\\s*)';
+  const m = s.match(new RegExp('^(' + one + '+(?:[+\\-]\\s*' + one + '+)*)(?:\\s*([*×x/÷])\\s*(\\d+(?:\\.\\d+)?))?$', 'i'));
+  if (!m) return null;
+  if (!m[2] && (m[1].match(new RegExp('\\d+(?:\\.\\d+)?\\s*' + TU, 'gi')) || []).length < 2) return null;   // 「5分」だけなら単位変換にまかせる
+  if (/[/÷]/.test(m[2] || '') && !+m[3]) return null;
+  const ms = chainMs(m[1]) * (m[2] ? (/[/÷]/.test(m[2]) ? 1 / +m[3] : +m[3]) : 1);
+  const rows = [[L('時間に直すと', 'In hours'), fmt(ms / 3600000, 6) + L(' 時間', ' h')], [L('分に直すと', 'In minutes'), fmt(ms / 60000, 8) + L(' 分', ' min')], [L('秒に直すと', 'In seconds'), fmt(Math.round(ms / 1000)) + L(' 秒', ' s')]];
+  return { kind: 'time', id: 'time:sum', label: L('時間の計算', 'Duration'), big: (ms < 0 ? '−' : '') + fmtDuration(ms), rows };
+}
+// 17:30 / 17時まで → あと何時間
+function tryClockTime(q) {
+  const s = q.replace(/^(?:until|till)\s+/i, '').replace(/\s*まで(?:\s*(?:あと)?\s*(?:何時間|何分|どれくらい|どのくらい)?)?\s*[?]?$/, '');
+  const at = parseHM(s);
+  if (at === null) return null;
+  const hm = pad2(Math.floor(at / 60) % 24) + ':' + pad2(at % 60);
+  const make = () => {
+    const now = new Date(), d = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, at);
+    const next = d <= now;
+    if (next) d.setDate(d.getDate() + 1);
+    return { big: L('あと ', '') + fmtDuration(Math.ceil((d - now) / 60000) * 60000) + L('', ' left'), rows: [[L('時刻', 'Time'), (next ? L('明日 ', 'Tomorrow ') : L('今日 ', 'Today ')) + hm]] };
+  };
+  return Object.assign({ kind: 'time', id: 'time:until', label: L(hm + ' まで', 'Until ' + hm), refresh: make }, make());
+}
 function tryTimeRange(q) {
   let m;
   if ((m = q.match(/^(.+?)\s*(?:~|から|→|->|-|\s+to\s+)\s*(.+?)(?:まで)?\s*(?:は|って)?\s*(?:何時間|何分)?\s*[?]?$/i))) {
@@ -829,7 +898,7 @@ function tryTimeRange(q) {
       return { kind: 'time', label: L('時間の長さ', 'Duration'), big: fmtDuration(min * 60000), rows };
     }
   }
-  if ((m = q.replace(/(\d+)\s*時間半/g, '$1時間30分').match(new RegExp('^(.+?)((?:\\s*[+\\-]\\s*\\d+(?:\\.\\d+)?\\s*' + TU + ')+)$', 'i')))) {
+  if ((m = q.replace(/(\d+)\s*時間半/g, '$1時間30分').match(new RegExp('^(.+?)((?:\\s*[+\\-]\\s*(?:\\d+(?:\\.\\d+)?\\s*' + TU + '\\s*)+)+)$', 'i')))) {
     const a = parseHM(m[1]);
     if (a !== null) {
       const total = a + Math.round(chainMs(m[2]) / 60000), day = Math.floor(total / 1440), r = ((total % 1440) + 1440) % 1440;
@@ -987,7 +1056,7 @@ const PW_EXPAND = { letters: ['upper', 'lower'], alnum: ['upper', 'lower', 'digi
 
 // "20 記号なし x3" / "16文字 数字のみ" / "A-Z a-z 0-9" を生成条件にする
 function parsePassArgs(str) {
-  const o = { len: 0, count: 1, upper: true, lower: true, digit: true, sym: true, ambig: false, hex: false, unknown: 0 };
+  const o = { len: 0, count: 1, upper: true, lower: true, digit: true, sym: true, ambig: false, hex: false, unknown: 0, known: 0 };
   const pos = new Set(), neg = new Set();
   str = (str || '')
     .replace(/\b(?:no|without|non)[\s-]+/gi, 'no-')
@@ -996,7 +1065,7 @@ function parsePassArgs(str) {
     .replace(/(文字|桁)(?=\S)/g, '$1 ').replace(/([^\s\dx×*-])(\d+(?:文字|桁|字))/g, '$1 $2');
   for (const t of str.split(/\s+/).filter(Boolean)) {
     let m, w = t, negate = false;
-    if ((m = t.match(/^(\d+)(?:文字|桁|字|chars?|characters?)?$/i))) { o.len = +m[1]; continue; }
+    if ((m = t.match(/^(\d+)(?:文字|桁|字|chars?|characters?)?$/i))) { o.len = +m[1]; o.known++; continue; }
     if ((m = t.match(/^[x×*](\d+)$/i)) || (m = t.match(/^(\d+)(?:個|つ|本|件|こ)$/))) { o.count = +m[1]; continue; }
     if (t === 'A-Z') { pos.add('upper'); continue; }
     if (t === 'a-z') { pos.add('lower'); continue; }
@@ -1006,6 +1075,7 @@ function parsePassArgs(str) {
     w = w.replace(/(?:のみ|だけ|only|あり|入り|を含む|含む)$/, '');
     const cls = PASS_WORDS[w];
     if (!cls) { o.unknown++; continue; }
+    o.known++;
     if (cls === 'ambig') o.ambig = !negate;
     else if (cls === 'hex') o.hex = !negate;
     else if (cls === 'strong') o.len = o.len || 24;
@@ -1059,7 +1129,10 @@ function tryGen(q) {
   if ((m = pq.match(/^(?:pin|暗証番号)\s*(\d+)?\s*桁?(?:\s*[x×*]\s*(\d+))?$/i)))
     return passResult(Object.assign(parsePassArgs('数字 all'), { len: +(m[1] || 0), count: +(m[2] || 1) }), true);
   if ((m = pq.match(/^(?:password|passwd|pass|pwd|pw|パスワード|ぱすわーど|パス)(?:(?=[\s\d])(.*)|$)/i)))
-    return passResult(parsePassArgs(m[1]));
+  {
+    const o = parsePassArgs(m[1]);
+    return o.unknown && !o.known ? null : passResult(o);   // 「password manager」はパスワード作りではない
+  }
   // "パスワード16文字記号なし" "20文字のパスワード" "strong password"。条件として読めない語があれば生成しない
   if ((m = pq.match(/^パスワード(.+)$/)) || (m = pq.match(/^(.+?)\s*(?:パスワード|password)$/i))) {
     const o = parsePassArgs(m[1]);
@@ -1132,6 +1205,23 @@ const TEXT_TOOLS = [
   [/^(?:url\s*decode|urldecode|url\s*デコード)(?=\s)/i, t => ({ label: L('URL デコード', 'URL decode'), big: decodeURIComponent(t) })],
   [/^(?:url\s*encode|urlencode|url\s*エンコード)(?=\s)/i, t => ({ label: L('URL エンコード', 'URL encode'), big: encodeURIComponent(t) })],
 ];
+// ---------- 数字の並び: 合計 / 平均 / 最大 / 最小
+function numList(s) {
+  const parts = s.trim().split(/[\s、]+|,\s+/).filter(Boolean);
+  const list = (parts.length > 1 ? parts : s.split(',')).map(x => stripMoney(x.normalize('NFKC')).replace(/,$/, '').trim());
+  return list.length > 1 && list.every(x => new RegExp('^[+\\-]?' + JN + '$').test(x)) ? list.map(num) : null;
+}
+function listResult(list, what) {
+  const sum = Number(list.reduce((a, b) => a + b, 0).toPrecision(15)), max = Math.max(...list), min = Math.min(...list);
+  const all = [['sum', L('合計', 'Sum'), sum], ['avg', L('平均', 'Average'), sum / list.length], ['max', L('最大', 'Max'), max], ['min', L('最小', 'Min'), min]];
+  const main = all.find(x => x[0] === what);
+  return { kind: 'list', id: 'list:' + what, label: main[1] + L(' (' + list.length + '個)', ' (' + list.length + ' numbers)'), big: fmt(main[2]), rows: all.filter(x => x !== main).map(x => [x[1], fmt(x[2])]) };
+}
+function tryList(q) {
+  const m = q.match(/^(?:(合計|sum|total)|(平均|average|avg|mean)|(最大値?|max)|(最小値?|min))\s*[::]?\s+(.+)$/i);
+  const list = m && numList(m[5]);
+  return list ? listResult(list, m[1] ? 'sum' : m[2] ? 'avg' : m[3] ? 'max' : 'min') : null;
+}
 function tryTextTool(q, q0) {
   for (const [re, fn] of TEXT_TOOLS) {
     const m = q.match(re);
@@ -1169,6 +1259,9 @@ const TODO_SUBS = [
   ['view', /^(?:(?:view|list|show)(?=[\s::]|$)|一覧|リスト)/i],
 ];
 function tryTodo(q, q0) {
+  // 「タスクマネージャー」「task scheduler」は ToDo の追加ではなく、アプリを探している
+  // (打っている途中の「タスクマ」「task man」でも ToDo に化けないようにする)
+  if (/^タスク\s*(?:マ$|マネ|ス$|スケ|バー|キル|ビュー)/.test(q) || /^task\s*(?:m|ma|man|mana[a-z]*|mgr|s|sc|sch[a-z]*|bar|kill|view)$/i.test(q)) return null;
   const c = splitCmd(q, q0, /^(?:to-?do|やること|タスク|tasks?)/i, TODO_SUBS);
   if (!c) return null;
   const E = L(' (Enterで確定)', ' (press Enter)');
@@ -1272,9 +1365,9 @@ function tryNumberAlt(q) {
 
 // ===================== メイン =====================
 // 1つに決まるもの (コマンド類)
-const EXCLUSIVE = [tryMeta, tryTodo, tryTimer, tryGen, tryTextTool, tryPicker];
+const EXCLUSIVE = [tryMeta, tryTodo, tryTimer, tryGen, tryList, tryTextTool, tryPicker];
 // 解釈が割れうるもの。当てはまったものを全部ならべる
-const OPEN = [tryColor, tryBase, tryEraAge, tryPercent, tryClock, tryWorldClock, tryTimeRange, tryDate, tryUnits, tryMath, tryNumberAlt];
+const OPEN = [tryColor, tryBase, tryEraAge, tryPercent, tryClock, tryWorldClock, tryTimeRange, tryDuration, tryClockTime, tryDate, tryUnits, tryMath, tryNumberAlt];
 
 function interpret(raw, opts) {
   opts = opts || {};
@@ -1291,7 +1384,8 @@ function interpret(raw, opts) {
       if (!text.trim()) break;
       try { return done([Object.assign({ kind: 'text', rows: [] }, fn(text))]); } catch (e) { break; }
     }
-    return done([textStats(q0)]);
+    const list = numList(q0);   // 表計算などから貼った数字の列は、合計も出す
+    return done(list ? [listResult(list, 'sum'), textStats(q0)] : [textStats(q0)]);
   }
   const q = normalize(q0);
   for (const f of EXCLUSIVE) {

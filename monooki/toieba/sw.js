@@ -1,7 +1,9 @@
 // トイエバ: オフラインでも開けるようにするだけの Service Worker。
 // いつもネットワークを先に見にいき (= 更新はすぐ反映)、つながらないときだけ保存してある版を返す。
-const CACHE = 'toieba-v1';
-const FILES = ['./', 'style.css', 'engine.js', 'app.js'];
+const CACHE = 'toieba-v2';
+const FILES = ['./', 'style.css', 'engine.js', 'app.js', 'manifest.webmanifest', 'icon-192.png'];
+// ?q=… や ?app=1 が付いていても同じページなので、ひとつにまとめて保存する (入力した内容をキャッシュに残さない)
+const keyOf = req => { const u = new URL(req.url); u.search = ''; return u.href; };
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
@@ -14,8 +16,8 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   e.respondWith(
     fetch(req).then(res => {
-      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
+      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(keyOf(req), copy)); }
       return res;
-    }).catch(() => caches.match(req, { ignoreSearch: true }).then(hit => hit || Response.error()))
+    }).catch(() => caches.match(keyOf(req)).then(hit => hit || Response.error()))
   );
 });
