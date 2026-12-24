@@ -1,7 +1,7 @@
 // トイエバ: オフラインでも開けるようにするだけの Service Worker。
 // いつもネットワークを先に見にいき (= 更新はすぐ反映)、つながらないときだけ保存してある版を返す。
-const CACHE = 'toieba-v2';
-const FILES = ['./', 'style.css', 'engine.js', 'app.js', 'manifest.webmanifest', 'icon-192.png'];
+const CACHE = 'toieba-v3';
+const FILES = ['./', 'style.css', 'engine.js', 'art.js', 'app.js', 'manifest.webmanifest', 'icon-192.png'];
 // ?q=… や ?app=1 が付いていても同じページなので、ひとつにまとめて保存する (入力した内容をキャッシュに残さない)
 const keyOf = req => { const u = new URL(req.url); u.search = ''; return u.href; };
 

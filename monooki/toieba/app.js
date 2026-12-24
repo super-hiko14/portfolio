@@ -28,7 +28,8 @@ const STR = {
     todoPh: '新しいToDoを入力してEnter', todoClear: n => '完了した ' + n + ' 件を消す', undo: '元に戻す', timerPh: '例: 5m 集中タイム (Enterで追加)', timerEmpty: 'タイマーがありません',
     setTheme: 'テーマ', setLang: '言語', setAccent: 'テーマカラー', auto: '自動', light: 'ライト', dark: 'ダーク', customColor: '好きな色を選ぶ',
     bookmarks: 'ブックマーク', clearAll: '全部消去', bmEmpty: 'まだありません。結果の「保存」(Ctrl+S) を押すとここに残せます',
-    copied: 'コピーしました ✓', splitHead: '解釈が分かれました — クリックか Tab で選ぶ', splitHeadTouch: '解釈が分かれました — タップで選ぶ', copyFailed: 'コピーできませんでした。もう一度試してください', allCleared: 'ブックマークを全部消しました',
+    copied: 'コピーしました ✓', splitHead: n => n + ' 通りに読めました。Tab で選んで Enter でコピー', splitHeadTouch: n => n + ' 通りに読めました。タップでコピー', copyFailed: 'コピーできませんでした。もう一度試してください', allCleared: 'ブックマークを全部消しました',
+    hint: s => 'Enter で' + s, secSettings: '設定', secHelp: '使い方',
     kCopy: 'コピー', kRegen: '再生成', kAgain: 'もう一度', kConfirm: '確定', kAlt: '別の解釈に切り替え', kClear: '消す', kAdd: '項目を追加',
     todoAdded: 'ToDo追加 ✓', todoDone: 'ToDo完了 ✓', todoRemoved: 'ToDo削除 ✓', todoStart: 'まずは1件追加しよう', todoProgress: (d, n) => d + ' / ' + n + ' 完了',
     timerAdded: 'タイマー開始 ✓', timerRemoved: 'タイマー削除 ✓', timerRestarted: 'タイマーリスタート ✓', timerDone: '終了', timerUp: '時間です',
@@ -54,7 +55,7 @@ const STR = {
     kOpen: '開く', kReveal: 'フォルダで表示', kPick: '選ぶ', kHide: '出さない', lnHidden: n => n + ' を候補に出さないようにしました (アプリの設定で戻せます)', kCopyText: 'テキストをコピー', kNewline: '改行',
     lnAnswer: f => 'いつもの答え · Enter で' + (f ? 'テキストをコピー' : 'コピー'),
     lnKeys: [['↑ ↓', '候補を選ぶ (入力中)'], ['Ctrl+Enter', '候補のフォルダを開く'], ['f + 空白', 'ファイルだけ探す']],
-    keysHead: 'キー操作', keys: [['Enter', 'コピー / 確定'], ['Shift+Enter', '作り直す / 改行 (文字数のとき)'], ['Tab', '別の解釈'], ['↑ ↓', '入力履歴'], ['Ctrl+S', 'ブックマークに保存'], ['Ctrl+B', 'ブックマーク一覧'], ['Esc', '消す / 閉じる']],
+    keysHead: 'キー操作', keys: [['Enter', 'コピー / 確定'], ['Shift+Enter', '作り直す / 改行 (文字数のとき)'], ['Tab', '別の解釈'], ['↑ ↓', '内訳を選ぶ / 入力履歴 (空欄のとき)'], ['Ctrl+S', 'ブックマークに保存'], ['Ctrl+B', 'ブックマーク一覧'], ['Esc', '消す / 閉じる']],
   },
   en: {
     title: 'Toieba — type it, get it', mark: 'TOIEBA', placeholder: 'e.g. 3980 + 10%', qLabel: 'Type a calculation, conversion, note…',
@@ -64,8 +65,9 @@ const STR = {
     todoPh: 'Type a to-do and press Enter', todoClear: n => 'Remove ' + n + ' done', undo: 'Undo', timerPh: 'e.g. 5m focus (Enter to add)', timerEmpty: 'No timers',
     setTheme: 'Theme', setLang: 'Language', setAccent: 'Accent color', auto: 'Auto', light: 'Light', dark: 'Dark', customColor: 'Pick any color',
     bookmarks: 'BOOKMARKS', clearAll: 'Clear all', bmEmpty: 'Nothing yet. Press "Save" (Ctrl+S) on a result to keep it here',
-    copied: 'Copied ✓', splitHead: 'SEVERAL READINGS — CLICK OR TAB TO CHOOSE', splitHeadTouch: 'SEVERAL READINGS — TAP TO CHOOSE', copyFailed: 'Could not copy. Please try again', allCleared: 'All bookmarks removed',
-    kCopy: 'copy', kRegen: 'regenerate', kAgain: 'again', kConfirm: 'confirm', kAlt: 'switch reading', kClear: 'clear', kAdd: 'add an item',
+    copied: 'Copied ✓', splitHead: n => n + ' ways to read this. Tab to choose, Enter to copy', splitHeadTouch: n => n + ' ways to read this. Tap to copy', copyFailed: 'Could not copy. Please try again', allCleared: 'All bookmarks removed',
+    hint: s => 'Enter to ' + s, secSettings: 'Settings', secHelp: 'Examples',
+    kCopy: 'copy', kRegen: 'regenerate', kAgain: 'go again', kConfirm: 'confirm', kAlt: 'switch reading', kClear: 'clear', kAdd: 'add an item',
     todoAdded: 'To-do added ✓', todoDone: 'To-do done ✓', todoRemoved: 'To-do removed ✓', todoStart: 'Add your first one', todoProgress: (d, n) => d + ' / ' + n + ' done',
     timerAdded: 'Timer started ✓', timerRemoved: 'Timer removed ✓', timerRestarted: 'Timer restarted ✓', timerDone: 'Done', timerUp: "Time's up",
     notFound: s => 'Could not find "' + s + '"', applied: 'Switched ✓', accentSet: 'Accent color changed ✓',
@@ -90,7 +92,7 @@ const STR = {
     kOpen: 'open', kReveal: 'show in folder', kPick: 'choose', kHide: 'hide', lnHidden: n => n + ' won\'t be shown again (undo in the app settings)', kCopyText: 'copy as plain text', kNewline: 'new line',
     lnAnswer: f => 'Usual answer · Enter to copy' + (f ? ' the plain text' : ''),
     lnKeys: [['↑ ↓', 'choose a match (while typing)'], ['Ctrl+Enter', 'show it in its folder'], ['f + space', 'search files only']],
-    keysHead: 'KEYS', keys: [['Enter', 'copy / confirm'], ['Shift+Enter', 'regenerate / new line (text)'], ['Tab', 'other reading'], ['↑ ↓', 'history'], ['Ctrl+S', 'bookmark'], ['Ctrl+B', 'bookmarks'], ['Esc', 'clear / close']],
+    keysHead: 'KEYS', keys: [['Enter', 'copy / confirm'], ['Shift+Enter', 'regenerate / new line (text)'], ['Tab', 'other reading'], ['↑ ↓', 'choose a detail / history (when empty)'], ['Ctrl+S', 'bookmark'], ['Ctrl+B', 'bookmarks'], ['Esc', 'clear / close']],
   },
 };
 // 使い方の例
@@ -191,7 +193,6 @@ function applyI18n() {
   buildQuick();
   renderBookmarks();
   updateBookmarkBtn();
-  if (!copyBtn.classList.contains('done')) copyLabel.textContent = t('copy');
 }
 // 設定のいちばん下のひとこと。アプリの中ならアプリの設定へ、ブラウザなら Windows 版へ案内する
 function renderSetNote() {
@@ -214,16 +215,17 @@ darkMq.addEventListener('change', () => { if (settings.theme === 'auto') applySe
 
 // ===================== 要素 =====================
 const wrap = $('#wrap'), qEl = $('#q'), resEl = $('#result'), labelEl = $('#rlabel'), bigEl = $('#rbig'), rowsEl = $('#rrows'),
-      footEl = $('#rfoot'), colsEl = $('#rcols'), regenBtn = $('#regen'),
+      topEl = $('#rtop'), artEl = $('#rart'), colsEl = $('#rcols'), regenBtn = $('#regen'),
       settingsEl = $('#settings'), hintsEl = $('#hints'), histWrap = $('#histwrap'), histEl = $('#hist'), quickEl = $('#quick'),
-      bmOpen = $('#bmOpen'), bmCount = $('#bmCount'), bookmarkBtn = $('#bookmark'), bmLabel = $('#bmLabel'),
-      copyBtn = $('#copyBtn'), copyLabel = $('#copyLabel'), infoBtn = $('#info'), gearBtn = $('#gear'),
+      bmOpen = $('#bmOpen'), bmCount = $('#bmCount'), bookmarkBtn = $('#bookmark'),
+      infoBtn = $('#info'), gearBtn = $('#gear'),
       cpanel = $('#cpanel'), ppanel = $('#ppanel'), tpanel = $('#tpanel'), tmpanel = $('#tmpanel'),
       tpInput = $('#tpInput'), tpList = $('#tpList'), tpClear = $('#tpClear'),
       tmInput = $('#tmInput'), tmList = $('#tmList'), tmEmpty = $('#tmEmpty'), toastEl = $('#toast');
 if (isApp) $('#inputbox').appendChild($('#tools'));   // アプリではボタンを入力欄の右に入れる
 
 let results = [], sel = 0, current = null;
+let rowSel = -1;   // ↑↓ で選んでいる内訳の行 (-1 は答えそのもの)
 const BM_MAX = 200;   // 超えると古いものから消える
 let bookmarks = arr('bookmarks').slice(0, BM_MAX), todos = arr('todos'), timers = arr('timers'), history = arr('history');
 const prefs = store.get('prefs', {});   // 解釈が割れたとき、前に選んだほうを覚えておく
@@ -235,6 +237,20 @@ function esc(s) { return String(s).replace(/[&<>"']/g, c => ESC[c]); }
 function swatchHtml(css) {
   return '<span class="swatch" title="' + esc(t('tPicker')) + '"><i style="background:' + esc(css) + '"></i></span>';
 }
+
+// ===================== 答えの左の絵 (art.js) =====================
+// 古いキャッシュなどで art.js が読めなくても、絵が出ないだけで答えは出る
+const artOn = !!(window.sprite && window.tool);
+const artHtml = (r, size) => { if (!artOn) return ''; const a = window.tool(r, qEl.value, { todos, timers }); return window.sprite(a[0], a[1], size); };
+function drawArt(r) { artEl.innerHTML = r ? artHtml(r, 128) : ''; }
+for (const el of document.querySelectorAll('[data-art]')) if (artOn) el.innerHTML = window.sprite(el.dataset.art, {}, 64);
+// 答えの長さに合わせて字を小さくする (全角は 2 と数える)
+function sizeBig(s) {
+  const w = [...s].reduce((n, c) => n + (c > '\u0fff' ? 2 : 1), 0);
+  bigEl.classList.toggle('mid', w > 17 && w <= 34);
+  bigEl.classList.toggle('long', w > 34);
+}
+const enterHint = s => '<span class="hint">' + esc(t('hint')(s)) + '</span>';
 
 // ===================== 描画 =====================
 let liveTimer = null, flashTimer = null;
@@ -254,6 +270,7 @@ function evaluate() {
   // 前に選んだ解釈を最初から選んでおく (並び順は変えない。分割表示で左右が入れ替わらないように)
   const i = results.length > 1 ? results.findIndex(r => r.id === prefs[prefKey()]) : -1;
   sel = i > 0 ? i : 0;
+  rowSel = -1;
   prepLaunch();
   render();
   sendLaunch();
@@ -305,15 +322,16 @@ function render() {
   resEl.hidden = false;
   const split = results.length > 1 && settings.alts;
   resEl.classList.toggle('split', split);
-  labelEl.textContent = split ? t(touchOnly.matches ? 'splitHeadTouch' : 'splitHead') : r.label;
+  resEl.classList.toggle('solo', !split && (r.big === '' || r.big == null));   // 答えの字がないもの (タイマー一覧など) は見出しを大きく
+  labelEl.textContent = split ? t(touchOnly.matches ? 'splitHeadTouch' : 'splitHead')(results.length) : plainLabel(r);
+  artEl.hidden = split || !artOn;
+  if (!split) drawArt(r);
   regenBtn.hidden = !r.regen;
-  copyBtn.hidden = !!(r.panel || r.action) || r.big === '' || r.big == null;
-  resetCopyBtn();
 
   const hasBig = r.big !== '' && r.big != null;
   bigEl.hidden = split || !hasBig;
-  bigEl.classList.toggle('long', hasBig && String(r.big).length > 22);
-  bigEl.innerHTML = (r.swatch ? swatchHtml(r.swatch) : '') + '<span class="bigtext">' + esc(r.big) + '</span><span class="copied" id="copied">' + esc(t('copied')) + '</span>';
+  sizeBig(hasBig ? String(r.big) : '');
+  bigEl.innerHTML = (r.swatch ? swatchHtml(r.swatch) : '') + '<span class="bigtext">' + esc(r.big) + '</span>' + enterHint(enterVerb(r)) + '<span class="copied" id="copied">' + esc(t('copied')) + '</span>';
   const rows = r.rows || [];
   rowsEl.hidden = split || !rows.length;
   rowsEl.innerHTML = rowsHtml(rows);
@@ -336,6 +354,7 @@ function render() {
 
   // 毎秒かわる結果 (時計など)。分割表示ではどの列も動かす
   const live = (split ? results : [r]).filter(x => x.refresh);
+  markRow();
   if (live.length) liveTimer = setInterval(() => {
     for (const x of live) {
       if (!results.includes(x)) continue;
@@ -345,6 +364,8 @@ function render() {
       if (!box) continue;
       const bt = box.querySelector(split ? '.col-big .bigtext' : '#rbig .bigtext');
       if (bt) bt.textContent = n.big;
+      const ab = split ? box.querySelector('.art') : artEl;
+      if (ab && artOn) ab.innerHTML = artHtml(x, split ? 64 : 128);
       box.querySelectorAll(split ? '.res-rows .res-row' : '#rrows .res-row').forEach((el, i) => {
         if (!n.rows[i]) return;
         el.dataset.v = n.rows[i][1]; el.querySelector('.v').textContent = n.rows[i][1];
@@ -352,44 +373,67 @@ function render() {
     }
   }, 1000);
 
-  // キー操作のヒント
-  const keys = [];
-  const kb = (k, label) => keys.push('<span><kbd>' + k + '</kbd>' + esc(label) + '</span>');
-  if (r.panel === 'todo' || r.panel === 'timer') kb('Enter', t('kAdd'));
-  if (r.action) kb('Enter', t('kConfirm'));
-  else if (r.fallback) { kb('Enter', t('kCopyText')); kb('Shift+Enter', t('kNewline')); }
-  else if (!r.panel) {
-    if (r.regen && r.enter === 'regen') { kb('Enter', t('kAgain')); kb('Shift+Enter', t('kCopy')); }
-    else { kb('Enter', t('kCopy')); if (r.regen) kb('Shift+Enter', t('kRegen')); }
-  }
-  if (results.length > 1) kb('Tab', t('kAlt'));
-  if (bookmarkable(r)) kb('Ctrl+S', t('save'));
-  if (isApp) kb('Esc', t('kClear'));
-  footEl.innerHTML = keys.join('');
   placeLaunch();
 
   updateBookmarkBtn();
   updateQuick();
   postSize();
 }
+// 見出しから「(Enterで確定)」を外す (Enter の案内は答えの横に出す)
+const plainLabel = r => String(r.label || '').replace(/\s*[(（](?:Enter ?で確定|press Enter)[)）]\s*$/i, '');
+// Enter を押すと何が起きるか
+const enterVerb = r => r.action ? t('kConfirm') : r.regen && r.enter === 'regen' ? t('kAgain') : r.fallback ? t('kCopyText') : t('kCopy');
 function rowsHtml(rows) {
   return rows.map(([k, v]) =>
     '<button type="button" class="res-row" data-v="' + esc(v) + '"><span class="k">' + esc(k) + '</span><span class="v">' + esc(v) + '</span></button>').join('');
 }
-// 分割表示の1列 (見出し・答え・内訳)
+// 解釈が割れたときの1つぶん。どれも同じ大きさで出し、Enter でコピーされるものに色をつける
 function colHtml(a, i) {
-  const big = a.big == null ? '' : String(a.big);
+  const big = a.big == null ? '' : String(a.big), w = [...big].reduce((n, c) => n + (c > '\u0fff' ? 2 : 1), 0);
   return '<div class="res-col' + (i === sel ? ' sel' : '') + '" data-i="' + i + '" role="group" aria-current="' + (i === sel) + '">' +
+    '<div class="col-top"><span class="art s" aria-hidden="true">' + artHtml(a, 64) + '</span><div class="col-main">' +
     '<div class="col-label">' + esc(a.label) + '</div>' +
-    '<div class="col-big' + (big.length > 11 ? ' long' : '') + '" title="' + esc(t('tCopy')) + '">' + (a.swatch ? swatchHtml(a.swatch) : '') +
-      '<span class="bigtext">' + esc(big) + '</span>' + (i === sel ? '<span class="copied">' + esc(t('copied')) + '</span>' : '') + '</div>' +
+    '<div class="col-big' + (w > 18 ? ' xlong' : w > 11 ? ' long' : '') + '" title="' + esc(t('tCopy')) + '">' + (a.swatch ? swatchHtml(a.swatch) : '') +
+      '<span class="bigtext">' + esc(big) + '</span>' + (i === sel ? '<span class="copied">' + esc(t('copied')) + '</span>' : '') + '</div></div></div>' +
     ((a.rows || []).length ? '<div class="res-rows">' + rowsHtml(a.rows) + '</div>' : '') +
   '</div>';
+}
+// ↑↓ で選ぶ内訳の行 (解釈が割れているときは、選んでいるほうの内訳)
+const rowEls = () => resEl.hidden || resEl.classList.contains('compact') || !settings.rows ? []
+  : [...(resEl.classList.contains('split') ? colsEl.querySelectorAll('.res-col.sel .res-row') : rowsEl.hidden ? [] : rowsEl.querySelectorAll('.res-row'))];
+function markRow() {
+  const els = rowEls();
+  if (rowSel >= els.length) rowSel = -1;
+  for (const x of resEl.querySelectorAll('.res-row.cur')) x.classList.remove('cur');
+  if (els[rowSel]) els[rowSel].classList.add('cur');
+  resEl.classList.toggle('row-on', rowSel >= 0 || (ln.sel >= 0 && !ln.primary));
+}
+// 動かせたら true。下の端まで来たら false を返し、続きの候補 (アプリ・ファイル) へ渡す
+function moveRow(d) {
+  const below = !launchEl.hidden && lnItems.length > 0;
+  if (below && (ln.primary || ln.sel > 0 || (ln.sel === 0 && d > 0))) return false;
+  const n = rowEls().length;
+  if (below && ln.sel === 0) { moveLaunch(-1); rowSel = n - 1; }
+  else if (d > 0 && rowSel >= n - 1 && below) return false;
+  else if (!n) return false;
+  else rowSel = Math.max(-1, Math.min(n - 1, rowSel + d));
+  markRow();
+  const el = rowEls()[rowSel];
+  if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
+  return true;
+}
+async function copyRow() {
+  const el = rowEls()[rowSel]; if (!el) return;
+  await copyText(el.dataset.v, !!current && current.kind === 'pass');
+  el.classList.add('done');
+  setTimeout(() => el.classList.remove('done'), 1000);
+  remember(qEl.value);
+  if (isApp && settings.closeOnCopy) setTimeout(hideApp, 160);
 }
 // 別の解釈を主役にする。次から同じ形の入力ではこちらを先に選ぶ
 function promote(i) {
   if (!results[i]) return;
-  sel = i;
+  sel = i; rowSel = -1;
   prefs[prefKey()] = results[i].id;
   store.set('prefs', prefs);
   render();
@@ -418,10 +462,10 @@ function flash(label, big, swatch) {
   if (cmdDrawer) { setDrawer(cmdDrawer, false); cmdDrawer = null; }
   resEl.hidden = false;
   labelEl.textContent = label;
-  bigEl.hidden = false; bigEl.classList.toggle('long', big.length > 22);
+  bigEl.hidden = false; sizeBig(big);
   bigEl.innerHTML = (swatch ? swatchHtml(swatch) : '') + '<span class="bigtext">' + esc(big) + '</span>';
-  resEl.classList.remove('split'); colsEl.hidden = true; colsEl.innerHTML = '';
-  rowsEl.hidden = true; regenBtn.hidden = true; copyBtn.hidden = true; footEl.innerHTML = '';
+  resEl.classList.remove('split', 'solo'); colsEl.hidden = true; colsEl.innerHTML = '';
+  rowsEl.hidden = true; regenBtn.hidden = true;
   for (const p of [cpanel, ppanel, tpanel, tmpanel]) p.hidden = true;
   pickerOpen = false;
   updateBookmarkBtn(); updateQuick(); postSize();
@@ -467,13 +511,8 @@ async function copyPrimary() {
   await copyText(String(current.copy !== undefined ? current.copy : current.big), current.kind === 'pass');
   const c = resEl.querySelector(resEl.classList.contains('split') ? '.res-col.sel .copied' : '#copied');
   if (c) { c.classList.add('on'); setTimeout(() => c.classList.remove('on'), 1200); }
-  copyBtn.classList.add('done'); copyLabel.textContent = t('copiedShort');
-  clearTimeout(copyBtnTimer); copyBtnTimer = setTimeout(resetCopyBtn, 1400);
   remember(qEl.value);
 }
-let copyBtnTimer = null;
-function resetCopyBtn() { clearTimeout(copyBtnTimer); copyBtn.classList.remove('done'); copyLabel.textContent = t('copy'); }
-copyBtn.addEventListener('click', () => { copyPrimary(); qEl.focus(); });
 bigEl.addEventListener('click', e => {
   if (!current) return;
   if (current.kind === 'color' && e.target.closest('.swatch')) { togglePicker(); return; }
@@ -601,9 +640,10 @@ function renderTodoList() {
     '</div>').join('');
   const done = todos.filter(x => x.done).length;
   tpClear.hidden = !done; tpClear.textContent = t('todoClear')(done);
-  bigEl.hidden = false; bigEl.classList.toggle('long', !todos.length);
+  bigEl.hidden = false; sizeBig(todos.length ? '' : t('todoStart'));
   bigEl.innerHTML = '<span class="bigtext">' + esc(todos.length ? t('todoProgress')(done, todos.length) : t('todoStart')) + '</span>';
-  tpanel.classList.remove('first');
+  tpanel.classList.remove('first'); resEl.classList.remove('solo');
+  if (current && current.panel === 'todo') drawArt(current);
   postSize();
 }
 tpList.addEventListener('click', e => {
@@ -659,6 +699,7 @@ function fmtCountdown(ms) {
   return (h > 0 ? h + ':' : '') + p(mi) + ':' + p(s % 60);
 }
 function renderTimerList() {
+  if (current && current.panel === 'timer') drawArt(current);   // 砂の量を残り時間に合わせる
   tmEmpty.hidden = timers.length > 0;
   const sorted = [...timers].sort((a, b) => a.endAt - b.endAt);
   // 並びが同じなら残り時間だけ書き換える (毎秒作り直すと、ボタンのフォーカスや押しかけのクリックが消える)
@@ -761,8 +802,7 @@ function updateBookmarkBtn() {
   const ok = bookmarkable(current), saved = ok && isSaved();
   bookmarkBtn.hidden = !ok;
   bookmarkBtn.classList.toggle('saved', saved);
-  bmLabel.textContent = saved ? t('saved') : t('save');
-  bookmarkBtn.title = saved ? t('tUnsave') : t('tBookmark');
+  bookmarkBtn.title = (saved ? t('tUnsave') : t('tBookmark')) + ' (Ctrl+S)';
   bookmarkBtn.setAttribute('aria-label', bookmarkBtn.title);
   bookmarkBtn.setAttribute('aria-pressed', String(saved));
 }
@@ -898,7 +938,7 @@ function syncSettingsUI() {
 }
 function buildHints() {
   const keys = (hostInfo.hotkey && isApp ? [[hostInfo.hotkey, lang === 'en' ? 'show / hide' : '出す / しまう']] : []).concat(t('keys'), ln.on ? t('lnKeys') : []);
-  hintsEl.innerHTML = '<div class="hint-note">' + esc(t('hintNote')) + '</div>' + hintGroups().map(([cat, list]) =>
+  hintsEl.innerHTML = '<div class="dr-head"><span class="art s" aria-hidden="true">' + (artOn ? window.sprite('help', {}, 64) : '') + '</span><b>' + esc(t('secHelp')) + '</b></div><div class="hint-note">' + esc(t('hintNote')) + '</div>' + hintGroups().map(([cat, list]) =>
     '<div class="hint-group"><div class="hint-cat">' + esc(cat) + '</div>' +
     list.map(h => '<button type="button" class="chip">' + esc(h) + '</button>').join('') + '</div>').join('') +
     '<div class="hint-group hint-keys"><div class="hint-cat">' + esc(t('keysHead')) + '</div>' +
@@ -981,11 +1021,16 @@ qEl.addEventListener('keydown', e => {
     if (e.shiftKey && !e.ctrlKey && (!current || current.fallback || qEl.value.includes('\n'))) return;
     e.preventDefault();
     if (ln.sel >= 0 && !launchEl.hidden) openLaunch(ln.sel, e.ctrlKey);
+    else if (rowSel >= 0 && !e.shiftKey && !e.ctrlKey) copyRow();
     else onEnter(e.shiftKey || e.ctrlKey);
     return;
   }
   if (e.key === 'Delete' && e.ctrlKey && ln.sel >= 0 && !launchEl.hidden && hideLaunch(ln.sel)) { e.preventDefault(); return; }
-  // 入力中の ↑↓ は、アプリ・ファイルの候補を選ぶ
+  // 入力中の ↑↓ は、まず答えの内訳、その下にアプリ・ファイルの候補があれば続けてそちらを選ぶ
+  if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && qEl.value && histIdx < 0 && !qEl.value.includes('\n') && moveRow(e.key === 'ArrowDown' ? 1 : -1)) {
+    e.preventDefault();
+    return;
+  }
   if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && qEl.value && histIdx < 0 && !launchEl.hidden && lnItems.length) {
     e.preventDefault();
     moveLaunch(e.key === 'ArrowDown' ? 1 : -1);
@@ -1129,16 +1174,16 @@ function drawLaunch(fresh) {
   lnHead.textContent = cardOn ? '' : t('lnHead');
   const vis = items.map((x, i) => ({ x, i })).filter(o => !o.x.answer);
   const top = cardOn ? vis[0] : null, rest = cardOn ? vis.slice(1) : vis;
-  const icon = x => '<span class="ln-icon">' + (typeof x.icon === 'string' && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(x.icon) ? '<img alt="" src="' + x.icon + '">' : glyph(x.kind)) + '</span>';
+  const icon = x => '<span class="ln-icon' + (!isPng(x.icon) && artOn ? ' px' : '') + '">' + (isPng(x.icon) ? '<img alt="" src="' + x.icon + '">' : artOn ? artHtml({ kind: x.kind }, 32) : glyph(x.kind)) + '</span>';
   const attrs = (o, c) => ' class="ln-item ' + c + (o.i === ln.sel ? ' sel' : '') + (enter[o.i] >= 0 ? ' in" style="--d:' + Math.min(enter[o.i], 8) : '') +
     '" role="option" aria-selected="' + (o.i === ln.sel) + '" data-i="' + o.i + '"';
   let h = '';
   if (top) {
     const x = top.x, kind = t('lnKind')[x.kind] || '';
-    h += '<li' + attrs(top, 'ln-card') + '>' + icon(x) +
+    h += '<li' + attrs(top, 'ln-card') + '>' + cardArt(x) +
       '<span class="ln-text"><span class="ln-label">' + esc(kind) + '</span><span class="ln-name">' + mark(x.name, m.q) + '</span>' +
-      (x.sub && x.kind !== 'app' && x.sub !== kind ? '<span class="ln-sub"><bdi>' + esc(x.sub) + '</bdi></span>' : '') + '</span>' +
-      '<kbd class="ln-go">Enter</kbd></li>';
+      (x.kind === 'file' && isPng(x.icon) ? '<img class="ln-type" alt="" src="' + x.icon + '">' : '') + (x.sub && x.kind !== 'app' && x.sub !== kind ? '<span class="ln-sub"><bdi>' + esc(x.sub) + '</bdi></span>' : '') + '</span>' +
+      '<span class="hint">' + esc(t('hint')(t('kOpen'))) + '</span></li>';
   }
   if (rest.length) {
     h += '<li class="ln-more">' + (top ? '<span class="ln-hd">' + esc(t('lnMore')) + '</span>' : '') +
@@ -1175,10 +1220,17 @@ function drawLaunchKeys() {
   const x = lnItems[ln.sel], keys = [];
   const kb = (k, label) => keys.push('<span><kbd>' + k + '</kbd>' + esc(label) + '</span>');
   if (x && x.answer) { kb('Enter', current && current.fallback ? t('kCopyText') : t('kCopy')); kb('Shift+Enter', t('kNewline')); }
-  else if (x) { kb('Enter', t('kOpen')); if (x.reveal) kb('Ctrl+Enter', t('kReveal')); if (canHide(x)) kb('Ctrl+Del', t('kHide')); }
+  else if (x) { if (!ln.primary || ln.sel > 0) kb('Enter', t('kOpen')); if (x.reveal) kb('Ctrl+Enter', t('kReveal')); if (canHide(x)) kb('Ctrl+Del', t('kHide')); }
   if (lnItems.length > 1 && ln.primary) kb('Tab', t('kNext'));
   else if (lnItems.length > 1 || !x) kb('↑ ↓', t('kPick'));
   lnFoot.innerHTML = keys.join('');
+}
+const isPng = s => typeof s === 'string' && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(s);
+// いちばん合う候補の絵。アプリは本物のアイコンを皿にのせ、ほかは種類の絵
+function cardArt(x) {
+  if (!artOn) return '<span class="ln-icon">' + glyph(x.kind) + '</span>';
+  const real = x.kind === 'app' && isPng(x.icon);
+  return '<span class="art" aria-hidden="true">' + (real ? window.sprite('plate', {}, 128) + '<img alt="" src="' + x.icon + '">' : artHtml({ kind: x.kind }, 128)) + '</span>';
 }
 // 打った文字と一致したところを強調する
 function mark(name, q) {
@@ -1212,6 +1264,8 @@ function moveLaunch(d) {
   showPath();
   markAnswer();
   drawLaunchKeys();
+  if (ln.sel >= 0) rowSel = -1;
+  markRow();
   postSize();
 }
 function openLaunch(i, reveal) {

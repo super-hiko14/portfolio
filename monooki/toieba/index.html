@@ -66,27 +66,22 @@
 
   <div id="result" class="box" hidden>
     <div class="res-inner">
-      <div class="res-head">
-        <div class="res-label" id="rlabel"></div>
-        <div class="res-acts">
-          <button id="regen" class="act-btn" type="button" data-i18n-title="tRegen" hidden>
-            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
-            <span data-i18n="regenShort">作り直す</span>
-          </button>
-          <button id="copyBtn" class="act-btn" type="button" data-i18n-title="tCopy" hidden>
-            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>
-            <span id="copyLabel">コピー</span>
-          </button>
-          <button id="bookmark" class="act-btn" type="button" data-i18n-title="tBookmark" hidden>
-            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
-            <span id="bmLabel">保存</span>
-          </button>
+      <!-- 答えの左に、種類を表すドット絵 (art.js) -->
+      <div class="res-top" id="rtop">
+        <div class="art" id="rart" aria-hidden="true"></div>
+        <div class="res-main">
+          <div class="res-label" id="rlabel"></div>
+          <div class="res-big" id="rbig" tabindex="0" role="button" data-i18n-title="tCopy"></div>
         </div>
       </div>
-      <div class="res-big" id="rbig" tabindex="0" role="button" data-i18n-title="tCopy"></div>
-      <div class="res-rows" id="rrows"></div>
-      <!-- 解釈が割れたときは、ここに左右 (2つ以上なら格子) に並べる -->
+      <div class="res-acts">
+        <button id="regen" class="act-btn" type="button" data-i18n-title="tRegen" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg></button>
+        <button id="bookmark" class="act-btn" type="button" data-i18n-title="tBookmark" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></button>
+      </div>
+      <!-- 解釈が割れたときは、ここにすべての答えを同じ大きさで並べる -->
       <div class="res-cols" id="rcols" hidden></div>
+      <div class="res-sub" id="rsub">
+      <div class="res-rows" id="rrows"></div>
 
       <div class="panel" id="cpanel" hidden>
         <div class="cp-row">
@@ -143,7 +138,7 @@
         <div class="tp-empty" id="tmEmpty" data-i18n="timerEmpty">タイマーがありません</div>
       </div>
 
-      <div class="res-foot" id="rfoot"></div>
+      </div>
     </div>
   </div>
 
@@ -155,6 +150,7 @@
   </div>
 
   <div id="settings" class="box drawer" hidden>
+    <div class="dr-head"><span class="art s" data-art="gear" aria-hidden="true"></span><b data-i18n="secSettings">設定</b></div>
     <div class="set-sec" data-i18n="secLook">見た目</div>
     <div class="set-row">
       <span class="set-k" data-i18n="setTheme">テーマ</span>
@@ -226,7 +222,8 @@
   <div id="hints" class="drawer" hidden></div>
 
   <div id="histwrap" class="drawer" hidden>
-    <div class="hist-head">
+    <div class="hist-head dr-head">
+      <span class="art s" data-art="books" aria-hidden="true"></span>
       <div class="hist-title" data-i18n="bookmarks">ブックマーク</div>
       <button id="clear" type="button" data-i18n="clearAll">全部消去</button>
     </div>
@@ -237,6 +234,7 @@
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="engine.js"></script>
+<script src="art.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
