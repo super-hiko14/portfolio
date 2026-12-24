@@ -197,7 +197,7 @@ header {
 
 /* 引き出しの見出し */
 .dr-head { display: flex; align-items: center; gap: 14px; }
-.dr-head > b, .dr-head .hist-title { font-size: 18px; font-weight: 600; letter-spacing: 0; color: var(--ink); flex: 1; }
+.dr-head b { font-size: 18px; font-weight: 600; letter-spacing: 0; color: var(--ink); flex: 1; }
 
 /* キー操作のヒント */
 .res-foot { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 14px; font-size: 12px; color: var(--sub); }
@@ -253,7 +253,7 @@ kbd {
 #result.split .res-sub { margin-left: 0; }
 @media (max-width: 480px) {
   .res-cols { grid-template-columns: minmax(0, 1fr); }
-  .res-inner { padding: 14px; }
+  .res-inner, #histwrap { padding: 14px; }
   .res-top { gap: 12px; }
   #rart { padding: 8px 4px; }
   #rart svg { width: 96px; height: 84px; }
@@ -364,36 +364,98 @@ kbd {
 .tgl:hover { border-color: var(--accent); }
 .tgl[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
 
-/* ToDo・タイマーパネル */
-.tp-add input { width: 100%; padding: 10px 16px; font-size: 14px; }
-.tp-list { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
-.tp-list:empty { display: none; }
-.tp-item, .tm-item {
-  display: flex; align-items: center; gap: 10px;
-  padding: 10px 12px; border-radius: calc(16px * var(--rad)); background: var(--bg);
+/* ===== 一覧 (ToDo・タイマー・ブックマーク) =====
+   どれも「見出し + 1件1行」。枠や塗りで囲まず、細い線だけで分けて中身を目立たせる */
+#histwrap { padding: 18px 20px; }
+#result.ls .res-top { display: none; }
+#result.ls .res-sub { margin-left: 0; }
+#result.ls .panel { margin-top: 0; }
+.ls-head { margin-bottom: 10px; }
+.ls-ttl { flex: 1 0 auto; display: flex; flex-direction: column; gap: 1px; }
+.dr-head .ls-ttl b { flex: none; }
+.ls-sum { font-size: calc(13.5px * var(--fs)); color: var(--sub); }
+.ls-act {
+  flex: 0 1 auto; padding: 6px 10px; margin-right: -4px; border: 0; background: none; color: var(--sub); cursor: pointer; text-align: right;
+  font-size: calc(12.5px * var(--fs)); border-radius: calc(10px * var(--rad));
 }
+.ls-act:hover { background: var(--accent-soft); color: var(--ink); }
+.ls-act.armed { color: var(--danger); font-weight: 600; }
+.ls-list { list-style: none; }
+.it {
+  position: relative; display: flex; align-items: center; gap: 12px; width: 100%;
+  min-height: calc(46px * var(--fs)); padding: 6px 4px 6px 10px; border-top: 1px solid var(--line);
+}
+.it-text { flex: 1; min-width: 0; font-size: calc(15px * var(--fs)); overflow-wrap: anywhere; }
+.it:hover, .it:focus-within { background: color-mix(in srgb, var(--accent-soft) 60%, var(--card)); }
+.it.new { background: var(--accent-soft); }
+.ls-empty { padding: 14px 10px 6px; border-top: 1px solid var(--line); font-size: calc(13.5px * var(--fs)); color: var(--sub); }
+
+/* 追加の行。打っている間は、これから足される中身がここに出る */
+.it-add { border-width: 1px 0 0; border-radius: 0; background: none; color: var(--sub); text-align: left; cursor: pointer; }
+.it-plus { flex: none; width: 20px; height: 20px; display: flex; color: var(--accent-ink); }
+.it-plus svg { width: 20px; height: 20px; }
+.it-add:hover { color: var(--ink); }
+.it-add.on, .it-add.ready { background: var(--accent-soft); }
+.it-add.ready { color: var(--ink); }
+.it-note, .it-key { flex: none; font-size: calc(13px * var(--fs)); color: var(--sub); }
+.it-key { padding-right: 8px; }
+.k-tap { display: none; }
+@media (hover: none) { .k-enter { display: none; } .k-tap { display: inline; font-weight: 700; color: var(--accent-ink); } }
+
+@media (max-width: 480px) {   /* 狭いときは、例や終了時刻を下の段へ */
+  .it-add { flex-wrap: wrap; gap: 0 12px; }
+  .it-add .it-text { flex: 1 1 50%; }
+  .it-add .it-note { margin-left: 32px; }
+  .it-add .it-key { margin-left: auto; }
+}
+
 .tp-check {
-  width: 20px; height: 20px; border-radius: 50%; flex: none;
+  width: 20px; height: 20px; border-radius: 50%; flex: none; padding: 0;
   border: 2px solid var(--sub); cursor: pointer; background: transparent;
-  display: flex; align-items: center; justify-content: center; color: transparent; font-size: 11px;
+  display: flex; align-items: center; justify-content: center; color: transparent;
 }
-.tp-item.done .tp-check { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.tp-text { flex: 1; font-size: calc(14px * var(--fs)); word-break: break-all; cursor: pointer; }
-.tp-item.done .tp-text { color: var(--sub); text-decoration: line-through; }
+.tp-check svg { width: 12px; height: 12px; }
+#tpList .it { cursor: pointer; }
+#tpList .it:hover .tp-check { border-color: var(--accent-ink); }
+.it.done .tp-check { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+#tpList .it.done .it-text { color: var(--sub); text-decoration: line-through; }
+
 .mini-btn {
-  flex: none; width: 28px; height: 28px; border-radius: 50%; border: none;
-  background: transparent; color: var(--sub); cursor: pointer; font: 18px/1 system-ui, sans-serif;
+  flex: none; width: 32px; height: 32px; border-radius: calc(10px * var(--rad)); border: none; padding: 0;
+  background: transparent; color: var(--sub); cursor: pointer;
   display: flex; align-items: center; justify-content: center;
 }
-.mini-btn:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--accent-ink); }
+.mini-btn svg { width: 16px; height: 16px; }
+.mini-btn + .mini-btn { margin-left: -8px; }
+.mini-btn:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--accent-ink); }
 .mini-btn.del:hover { color: var(--danger); }
-.tp-clear { display: block; margin: 10px 0 0 auto; padding: 4px 6px; border: 0; background: none; color: var(--sub); font-size: 12px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
-.tp-clear:hover { color: var(--danger); }
-.tp-empty { text-align: center; font-size: 12.5px; color: var(--sub); padding: 14px 0 4px; }
-.tm-item.done { background: var(--accent-soft); }
-.tm-time { font-family: var(--mono); font-size: 15px; font-variant-numeric: tabular-nums; flex: none; min-width: 58px; }
-.tm-item.done .tm-time { color: var(--accent-ink); font-family: var(--sans); font-weight: 600; }
-.tm-label { flex: 1; font-size: calc(14px * var(--fs)); word-break: break-all; color: var(--sub); }
+/* 消す・やり直すボタンは、マウスを乗せた行とキーボードで選んだ行だけに出す。指で押す画面ではいつも出す */
+@media (hover: hover) and (not (any-pointer: coarse)) {
+  .it .mini-btn { opacity: 0; }
+  .it:hover .mini-btn, .it:focus-within .mini-btn, .it.done .restart { opacity: 1; }
+}
+
+/* タイマー: 残り時間がいちばん大きい。行の下の線は残りの割合で、次の行との区切りも兼ねる */
+.it.tm { padding-top: 8px; padding-bottom: 11px; }
+.it.tm + .it.tm { border-top: 0; }
+.it.tm::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px;
+  background: linear-gradient(var(--accent) 0 0) 0 0 / calc(var(--left) * 100%) 100% no-repeat var(--line);
+}
+.tm-time {
+  flex: none; min-width: 5.4ch; font-family: var(--mono); font-variant-numeric: tabular-nums; font-weight: 500;
+  font-size: calc(28px * var(--fs)); line-height: 1.2;
+}
+.tm-end { font-size: calc(20px * var(--fs)); font-weight: 600; color: var(--accent-ink); }
+
+@media (max-width: 480px) {   /* 狭いときは、ブックマークと同じく名前の下に大きく出す */
+  .it.tm { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 0 12px; }
+  .it.tm .it-text { grid-area: 1 / 1; font-size: calc(13.5px * var(--fs)); color: var(--sub); }
+  .it.tm .tm-time { grid-area: 2 / 1; }
+  .it.tm .restart { grid-area: 1 / 2 / 3; }
+  .it.tm .del { grid-area: 1 / 3 / 3; }
+}
+@media (max-width: 360px) { .it.tm .tm-time { font-size: calc(25px * var(--fs)); } }
 
 /* 設定・使い方 (折りたたみ) */
 .drawer { margin-top: 14px; }
@@ -460,29 +522,19 @@ kbd {
 }
 .chip:hover { border-color: var(--accent); color: var(--accent-ink); }
 
-/* ブックマーク */
-#histwrap { margin-top: 20px; }
-.hist-head { padding: 0; margin-bottom: 10px; }
-#clear { font-size: 12px; padding: 4px 6px; color: var(--sub); background: none; border: none; cursor: pointer; }
-#clear:hover { color: var(--accent-ink); }
-#hist { list-style: none; display: flex; flex-direction: column; gap: 6px; }
-#hist li {
-  display: flex; align-items: center; gap: 4px; padding-right: 8px;
-  background: var(--card); border: 1px solid var(--line);
-  border-radius: calc(20px * var(--rad));
-}
-#hist li:hover, #hist li:focus-within { background: var(--accent-soft); border-color: var(--accent); }
+/* ブックマーク: 左に入力、右に答え。答えのほうを大きく、左をそろえて縦に読めるように */
+#hist .it { padding: 0 4px 0 0; }
 .bm-open {
-  flex: 1; min-width: 0; display: flex; justify-content: space-between; gap: 12px;
-  padding: 11px 6px 11px 18px; border: 0; background: transparent; cursor: pointer; text-align: left;
-  font-size: calc(13px * var(--fs)); border-radius: inherit;
+  flex: 1; min-width: 0; align-self: stretch; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: baseline; align-content: center; gap: 0 16px;
+  padding: 6px 0 6px 10px; border: 0; background: transparent; cursor: pointer; text-align: left; line-height: 1.4;
 }
-#hist .hq { font-family: var(--mono); color: var(--sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#hist .ha { font-family: var(--mono); flex: none; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#hist li .del { opacity: .75; }
-#hist li:hover .del, #hist li:focus-within .del { opacity: 1; }
-#hist li.hist-empty { display: block; background: transparent; border: 0; padding: 10px; }
-#clear.armed { color: var(--danger); font-weight: 600; }
+.bm-open span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hq { font-size: calc(14px * var(--fs)); color: var(--sub); }
+.ha { font-family: var(--mono); font-size: calc(17px * var(--fs)); font-weight: 500; font-variant-numeric: tabular-nums; }
+@media (max-width: 480px) {
+  .bm-open { grid-template-columns: minmax(0, 1fr); padding-top: 8px; padding-bottom: 8px; }
+  .hq { font-size: calc(13px * var(--fs)); }
+}
 .hist-empty { font-size: 12.5px; color: var(--sub); text-align: center; padding: 10px; }
 
 /* タイマー終了などのお知らせ */
@@ -525,7 +577,7 @@ html.app #result, html.app .drawer, html.app #histwrap { margin-top: 0; border-t
 html.app .res-inner { padding: 16px 18px 18px 16px; }
 html.app #settings { padding: 16px 24px; }
 html.app #hints { padding: 16px 22px; }
-html.app #histwrap { padding: 14px 16px; }
+html.app #histwrap { padding: 16px 18px 18px 16px; }
 html.app #toast { bottom: 12px; }
 html.app #quick { margin-top: 0; padding: 2px 22px 14px; }
 html.app ::-webkit-scrollbar { width: 8px; }
@@ -596,12 +648,15 @@ html:not(.app) #launch + #result.compact { margin-top: 12px; }
 @media (pointer: coarse) {
   html:not(.app) .icon-btn { width: 40px; height: 40px; }
   html:not(.app) .act-btn { width: 40px; height: 40px; }
-  .mini-btn { width: 36px; height: 36px; }
+  .mini-btn { width: 40px; height: 40px; }
+  .mini-btn svg { width: 18px; height: 18px; }
+  .it { min-height: calc(52px * var(--fs)); }
   .tp-check { width: 26px; height: 26px; }
+  .ls-act { padding-top: 11px; padding-bottom: 11px; }
   .res-row { padding-top: 9px; padding-bottom: 9px; }
   .seg button, .tgl, .ghost-btn, #quick .chip, .chip { padding-top: 9px; padding-bottom: 9px; }
   .acc { width: 32px; height: 32px; }
-  .field, .tp-add input, .field.area { font-size: 16px; }
+  .field, .field.area { font-size: 16px; }
 }
 
 /* 文字を選んだときの色は、Windows の青ではなくテーマカラーに合わせる */

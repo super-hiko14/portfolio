@@ -25,13 +25,14 @@ const STR = {
     tBookmark: 'この結果をブックマーク', tHelp: '使い方の例を見る', tSettings: '設定', tShowBookmarks: 'ブックマークを見る',
     tRegen: 'もう一度生成', tCopy: 'クリックでコピー', tHue: '色相', tAlpha: '不透明度', tHex: 'HEXコード', tPicker: 'クリックでカラーピッカーを開く',
     done: '決定', passLen: '長さ', passAmbig: '紛らわしい文字も使う',
-    todoPh: '新しいToDoを入力してEnter', todoClear: n => '完了した ' + n + ' 件を消す', undo: '元に戻す', timerPh: '例: 5m 集中タイム (Enterで追加)', timerEmpty: 'タイマーがありません',
+    todoClear: n => '完了した ' + n + ' 件を消す', undo: '元に戻す', timers: 'タイマー', lsNone: 'まだありません', lsCount: n => n + ' 件', todoLeft: n => 'あと ' + n + ' 件', todoAll: '全部終わりました',
+    todoNew: 'ToDoを追加', timerNew: 'タイマーを追加', timerEx: '例: 5m 集中タイム', addHere: '上の入力欄に続けて入力', timerHow: '「5m 集中タイム」のように、長さから入力', kAddIt: '追加', kStart: '開始', endsAt: s => s + ' に終了',
     setTheme: 'テーマ', setLang: '言語', setAccent: 'テーマカラー', auto: '自動', light: 'ライト', dark: 'ダーク', customColor: '好きな色を選ぶ',
-    bookmarks: 'ブックマーク', clearAll: '全部消去', bmEmpty: 'まだありません。結果の「保存」(Ctrl+S) を押すとここに残せます',
+    bookmarks: 'ブックマーク', clearAll: '全部消去', bmEmpty: '答えの右上のしおり (Ctrl+S) を押すと、ここに残せます',
     copied: 'コピーしました ✓', splitHead: n => n + ' 通りに読めました。Tab で選んで Enter でコピー', splitHeadTouch: n => n + ' 通りに読めました。タップでコピー', copyFailed: 'コピーできませんでした。もう一度試してください', allCleared: 'ブックマークを全部消しました',
     hint: s => 'Enter で' + s, secSettings: '設定', secHelp: '使い方',
     kCopy: 'コピー', kRegen: '再生成', kAgain: 'もう一度', kConfirm: '確定', kAlt: '別の解釈に切り替え', kClear: '消す', kAdd: '項目を追加',
-    todoAdded: 'ToDo追加 ✓', todoDone: 'ToDo完了 ✓', todoRemoved: 'ToDo削除 ✓', todoStart: 'まずは1件追加しよう', todoProgress: (d, n) => d + ' / ' + n + ' 完了',
+    todoAdded: 'ToDo追加 ✓', todoDone: 'ToDo完了 ✓', todoRemoved: 'ToDo削除 ✓', 
     timerAdded: 'タイマー開始 ✓', timerRemoved: 'タイマー削除 ✓', timerRestarted: 'タイマーリスタート ✓', timerDone: '終了', timerUp: '時間です',
     notFound: s => '「' + s + '」は見つかりませんでした', applied: '切り替えました ✓', accentSet: 'テーマカラーを変更 ✓',
     aCheck: '完了切り替え', aDelete: '削除', aRestart: 'リスタート',
@@ -63,13 +64,14 @@ const STR = {
     tBookmark: 'Bookmark this result', tHelp: 'Show examples', tSettings: 'Settings', tShowBookmarks: 'Show bookmarks',
     tRegen: 'Generate again', tCopy: 'Click to copy', tHue: 'Hue', tAlpha: 'Opacity', tHex: 'HEX code', tPicker: 'Click to open the color picker',
     done: 'Done', passLen: 'Length', passAmbig: 'Include look-alikes',
-    todoPh: 'Type a to-do and press Enter', todoClear: n => 'Remove ' + n + ' done', undo: 'Undo', timerPh: 'e.g. 5m focus (Enter to add)', timerEmpty: 'No timers',
+    todoClear: n => 'Remove ' + n + ' done', undo: 'Undo', timers: 'Timers', lsNone: 'Nothing yet', lsCount: n => n + (n === 1 ? ' item' : ' items'), todoLeft: n => n + ' left', todoAll: 'All done',
+    todoNew: 'Add a to-do', timerNew: 'Add a timer', timerEx: 'e.g. 5m focus', addHere: 'Keep typing in the box above', timerHow: 'Start with a length, like "5m focus"', kAddIt: 'add', kStart: 'start', endsAt: s => 'ends at ' + s,
     setTheme: 'Theme', setLang: 'Language', setAccent: 'Accent color', auto: 'Auto', light: 'Light', dark: 'Dark', customColor: 'Pick any color',
-    bookmarks: 'BOOKMARKS', clearAll: 'Clear all', bmEmpty: 'Nothing yet. Press "Save" (Ctrl+S) on a result to keep it here',
+    bookmarks: 'Bookmarks', clearAll: 'Clear all', bmEmpty: 'Press the ribbon next to an answer (Ctrl+S) to keep it here',
     copied: 'Copied ✓', splitHead: n => n + ' ways to read this. Tab to choose, Enter to copy', splitHeadTouch: n => n + ' ways to read this. Tap to copy', copyFailed: 'Could not copy. Please try again', allCleared: 'All bookmarks removed',
     hint: s => 'Enter to ' + s, secSettings: 'Settings', secHelp: 'Examples',
     kCopy: 'copy', kRegen: 'regenerate', kAgain: 'go again', kConfirm: 'confirm', kAlt: 'switch reading', kClear: 'clear', kAdd: 'add an item',
-    todoAdded: 'To-do added ✓', todoDone: 'To-do done ✓', todoRemoved: 'To-do removed ✓', todoStart: 'Add your first one', todoProgress: (d, n) => d + ' / ' + n + ' done',
+    todoAdded: 'To-do added ✓', todoDone: 'To-do done ✓', todoRemoved: 'To-do removed ✓', 
     timerAdded: 'Timer started ✓', timerRemoved: 'Timer removed ✓', timerRestarted: 'Timer restarted ✓', timerDone: 'Done', timerUp: "Time's up",
     notFound: s => 'Could not find "' + s + '"', applied: 'Switched ✓', accentSet: 'Accent color changed ✓',
     aCheck: 'Toggle done', aDelete: 'Delete', aRestart: 'Restart',
@@ -235,8 +237,8 @@ const wrap = $('#wrap'), qEl = $('#q'), resEl = $('#result'), labelEl = $('#rlab
       bmOpen = $('#bmOpen'), bmCount = $('#bmCount'), bookmarkBtn = $('#bookmark'),
       infoBtn = $('#info'), gearBtn = $('#gear'),
       cpanel = $('#cpanel'), ppanel = $('#ppanel'), tpanel = $('#tpanel'), tmpanel = $('#tmpanel'),
-      tpInput = $('#tpInput'), tpList = $('#tpList'), tpClear = $('#tpClear'),
-      tmInput = $('#tmInput'), tmList = $('#tmList'), tmEmpty = $('#tmEmpty'), toastEl = $('#toast');
+      tpAdd = $('#tpAdd'), tpList = $('#tpList'), tpClear = $('#tpClear'),
+      tmAdd = $('#tmAdd'), tmList = $('#tmList'), toastEl = $('#toast');
 if (isApp) $('#inputbox').appendChild($('#tools'));   // アプリではボタンを入力欄の右に入れる
 
 let results = [], sel = 0, current = null;
@@ -283,6 +285,7 @@ function evaluate() {
   fitQ();
   results = qEl.value.trim() ? T.interpret(qEl.value, { lang, app: isApp }) : [];
   // 前に選んだ解釈を最初から選んでおく (並び順は変えない。分割表示で左右が入れ替わらないように)
+  keepList();
   const i = results.length > 1 ? results.findIndex(r => r.id === prefs[prefKey()]) : -1;
   sel = i > 0 ? i : 0;
   rowSel = -1;
@@ -322,6 +325,7 @@ function render() {
   const want = r && r.kind === 'panel' ? r.panel : null;
   if (cmdDrawer && cmdDrawer !== want) { setDrawer(cmdDrawer, false); cmdDrawer = null; }
   if (want && drawers[want].hidden) { setDrawer(want, true); cmdDrawer = want; }
+  listOpen = r && LISTS[r.panel] ? r.panel : null;
   if (!r || want) {
     resEl.hidden = true; colsEl.innerHTML = '';
     pickerOpen = false;
@@ -329,7 +333,7 @@ function render() {
     return;
   }
   // 答えの種類が変わったら、カードを軽く出し直す (同じ種類で数字が変わるだけのときは動かさない)
-  const kindKey = r.id + '|' + r.label;
+  const kindKey = listOpen || r.id + '|' + r.label;
   if (!resEl.hidden && lastKind && kindKey !== lastKind) {
     const inner = resEl.querySelector('.res-inner');
     inner.classList.remove('swap'); void inner.offsetWidth; inner.classList.add('swap');
@@ -338,7 +342,8 @@ function render() {
   resEl.hidden = false;
   const split = results.length > 1 && settings.alts;
   resEl.classList.toggle('split', split);
-  resEl.classList.toggle('solo', !split && (r.big === '' || r.big == null));   // 答えの字がないもの (タイマー一覧など) は見出しを大きく
+  resEl.classList.toggle('ls', !!listOpen);   // 一覧は自分の見出しを持っているので、答えの見出しはしまう
+  resEl.classList.toggle('solo', !split && (r.big === '' || r.big == null));   // 答えの字がないもの (カラーピッカーなど) は見出しを大きく
   labelEl.textContent = split ? t(touchOnly.matches ? 'splitHeadTouch' : 'splitHead')(results.length) : plainLabel(r);
   artEl.hidden = split || !artOn;
   if (!split) drawArt(r);
@@ -366,7 +371,6 @@ function render() {
   tmpanel.hidden = r.panel !== 'timer';
   if (r.panel === 'todo') renderTodoList();
   if (r.panel === 'timer') { renderTimerList(); liveTimer = setInterval(renderTimerList, 1000); }
-  for (const p of [cpanel, ppanel, tpanel, tmpanel]) p.classList.toggle('first', !hasBig && !rows.length);
 
   // 毎秒かわる結果 (時計など)。分割表示ではどの列も動かす
   const live = (split ? results : [r]).filter(x => x.refresh);
@@ -480,7 +484,7 @@ function flash(label, big, swatch) {
   labelEl.textContent = label;
   bigEl.hidden = false; sizeBig(big);
   bigEl.innerHTML = (swatch ? swatchHtml(swatch) : '') + '<span class="bigtext">' + esc(big) + '</span>';
-  resEl.classList.remove('split', 'solo'); colsEl.hidden = true; colsEl.innerHTML = '';
+  resEl.classList.remove('split', 'solo', 'ls'); listOpen = null; colsEl.hidden = true; colsEl.innerHTML = '';
   rowsEl.hidden = true; regenBtn.hidden = true;
   for (const p of [cpanel, ppanel, tpanel, tmpanel]) p.hidden = true;
   pickerOpen = false;
@@ -639,9 +643,84 @@ ppToggles.addEventListener('click', e => {
   pushPass();
 });
 
+// ===================== 一覧の部品 (ToDo・タイマー・ブックマークで同じもの) =====================
+const svg = (d, w) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (w || 2) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
+const ICON = {
+  check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 3), plus: svg('<path d="M12 5v14M5 12h14"/>'), del: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
+  again: svg('<path d="M3 12a9 9 0 1 0 2.6-6.4"/><path d="M3 3v6h6"/>'),
+};
+const delBtn = name => '<button type="button" class="mini-btn del" title="' + esc(t('aDelete')) + '" aria-label="' + esc(t('aDelete') + ': ' + name) + '">' + ICON.del + '</button>';
+const listArt = kind => artOn ? window.sprite(...window.tool({ kind, panel: kind }, '', { todos, timers }), 64) : '';
+// 消したあとは、同じ場所に来た次の行へ (なければ入力欄へ)。キーボードで続けて消せるように
+function focusRow(list, i, what) {
+  const li = list.children[Math.min(i, list.children.length - 1)], el = li && li.querySelector(what);
+  (el || qEl).focus({ preventScroll: true });
+}
+// 追加はいつもの入力欄だけで行う。追加の行か Enter で「todo 」の続きを打つ状態 (addPre) になり、足したあとも続けて打てる。
+// この状態で打った文字は、そのまま中身になる (「完了報告を書く」が「完了」の操作に化けない)
+const LISTS = {
+  todo: { head: /^(?:to-?do|やること|タスク|tasks?)/i, word: () => 'todo', add: tpAdd, draw: () => renderTodoList(),
+    parse: s => ({ type: 'todoAdd', text: s }) },
+  timer: { head: /^(?:timer|タイマー|たいまー)/i, word: () => lang === 'en' ? 'timer' : 'タイマー', add: tmAdd, draw: () => renderTimerList(),
+    parse: s => { const p = T.parseDuration(s); return p && { type: 'timerAdd', ms: p.ms, label: p.rest || T.fmtDuration(p.ms) }; } },
+};
+let listOpen = null;   // いま出ている一覧 ('todo' / 'timer')
+let addPre = '', addKind = null;   // 続けて足している間の、入力欄の先頭の言葉
+let newId = null;   // いま足した行 (少しのあいだ色をつける)
+const addRest = () => qEl.value.slice(addPre.length).replace(/\s+/g, ' ').trim();
+function startAdd(kind) {
+  const m = qEl.value.trim().match(LISTS[kind].head);
+  addKind = kind; addPre = (m ? m[0] : LISTS[kind].word()) + ' ';
+  setQ(addPre);
+}
+function setQ(v) { qEl.value = v; evaluate(); qEl.focus(); qEl.setSelectionRange(v.length, v.length); }
+// 打っている途中で一覧が消えないようにする: 足す内容は、答えのカードではなく一覧の「追加の行」に出す
+function keepList() {
+  if (addPre && !qEl.value.startsWith(addPre)) { addPre = ''; addKind = null; }
+  if (addPre) {
+    const s = addRest();
+    results = [{ kind: addKind, id: addKind, label: '', big: '', rows: [], panel: addKind, action: (s && LISTS[addKind].parse(s)) || undefined }];
+  } else if (listOpen && results[0] && results[0].action && results[0].action.type === listOpen + 'Add') {
+    results = [Object.assign({}, results[0], { panel: listOpen })];
+  }
+}
+function drawAdd(kind) {
+  const el = LISTS[kind].add, a = current && current.panel === kind && current.action, on = addPre && addKind === kind;
+  const key = s => '<span class="it-key">' + s + '</span>';
+  let main, side = '';
+  if (a) {
+    const end = new Date(Date.now() + (a.ms || 0));
+    main = '<span class="it-text">' + esc(kind === 'todo' ? a.text : a.label === T.fmtDuration(a.ms) ? a.label : T.fmtDuration(a.ms) + ' · ' + a.label) + '</span>';
+    side = (kind === 'timer' ? '<span class="it-note">' + esc(t('endsAt')(end.getHours() + ':' + String(end.getMinutes()).padStart(2, '0'))) + '</span>' : '') +
+      key('<span class="k-enter">' + esc(t('hint')(t(kind === 'todo' ? 'kAddIt' : 'kStart'))) + '</span><span class="k-tap">' + esc(t(kind === 'todo' ? 'kAddIt' : 'kStart')) + '</span>');
+  } else if (on) main = '<span class="it-text">' + esc(t(kind === 'timer' && addRest() ? 'timerHow' : 'addHere')) + '</span>';
+  else { main = '<span class="it-text">' + esc(t(kind + 'New')) + '</span>'; side = kind === 'timer' ? '<span class="it-note">' + esc(t('timerEx')) + '</span>' : ''; }
+  el.classList.toggle('ready', !!a); el.classList.toggle('on', !!on && !a);
+  el.innerHTML = '<span class="it-plus">' + ICON.plus + '</span>' + main + side;
+}
+for (const kind of Object.keys(LISTS)) LISTS[kind].add.addEventListener('click', () => {
+  if (current && current.panel === kind && current.action) onEnter(false);
+  else if (addPre && addKind === kind) qEl.focus();
+  else startAdd(kind);
+});
+// 足したあと。続けて足しているなら一覧に残り、そうでなければ入力欄を空にして、足した行を少し見せてから閉じる
+function added(kind, id) {
+  newId = id;
+  if (addPre) { setQ(addPre); newId = null; return true; }
+  if (listOpen !== kind) { newId = null; return false; }
+  results = []; sel = 0; current = null;
+  qEl.value = ''; fitQ();
+  LISTS[kind].draw(); newId = null;
+  updateBookmarkBtn(); updateQuick(); postSize();
+  clearTimeout(flashTimer);
+  flashTimer = setTimeout(() => { if (!qEl.value.trim()) render(); }, 1600);
+  return true;
+}
+for (const p of [tpanel, tmpanel]) p.addEventListener('pointerdown', () => clearTimeout(flashTimer));   // 触ったら閉じない
+
 // ===================== ToDo =====================
 function saveTodos() { store.set('todos', todos); }
-function addTodo(text) { todos.unshift({ id: 't' + Date.now() + Math.random().toString(36).slice(2, 7), text, done: false }); saveTodos(); }
+function addTodo(text) { todos.unshift({ id: 't' + Date.now() + Math.random().toString(36).slice(2, 7), text, done: false }); saveTodos(); return todos[0].id; }
 function findTodo(name, openFirst) {
   const nl = name.toLowerCase();
   return (openFirst && todos.find(x => !x.done && x.text.toLowerCase().includes(nl))) || todos.find(x => x.text.toLowerCase().includes(nl)) || null;
@@ -649,23 +728,21 @@ function findTodo(name, openFirst) {
 function renderTodoList() {
   const sorted = [...todos].sort((a, b) => (a.done === b.done ? 0 : a.done ? 1 : -1));
   tpList.innerHTML = sorted.map(x =>
-    '<div class="tp-item ' + (x.done ? 'done' : '') + '" data-id="' + esc(x.id) + '">' +
-      '<button type="button" class="tp-check" aria-label="' + esc(t('aCheck')) + '">✓</button>' +
-      '<span class="tp-text">' + esc(x.text) + '</span>' +
-      '<button type="button" class="mini-btn del" aria-label="' + esc(t('aDelete')) + '">×</button>' +
-    '</div>').join('');
-  const done = todos.filter(x => x.done).length;
+    '<li class="it' + (x.done ? ' done' : '') + (x.id === newId ? ' new' : '') + '" data-id="' + esc(x.id) + '">' +
+      '<button type="button" class="tp-check" aria-pressed="' + !!x.done + '" aria-label="' + esc(t('aCheck') + ': ' + x.text) + '">' + ICON.check + '</button>' +
+      '<span class="it-text">' + esc(x.text) + '</span>' + delBtn(x.text) +
+    '</li>').join('');
+  const done = todos.filter(x => x.done).length, left = todos.length - done;
   tpClear.hidden = !done; tpClear.textContent = t('todoClear')(done);
-  bigEl.hidden = false; sizeBig(todos.length ? '' : t('todoStart'));
-  bigEl.innerHTML = '<span class="bigtext">' + esc(todos.length ? t('todoProgress')(done, todos.length) : t('todoStart')) + '</span>';
-  tpanel.classList.remove('first'); resEl.classList.remove('solo');
-  if (current && current.panel === 'todo') drawArt(current);
+  $('#tpSum').textContent = !todos.length ? t('lsNone') : left ? t('todoLeft')(left) : t('todoAll');
+  $('#tpArt').innerHTML = listArt('todo');
+  drawAdd('todo');
   postSize();
 }
 tpList.addEventListener('click', e => {
-  const item = e.target.closest('.tp-item'); if (!item) return;
+  const item = e.target.closest('.it'); if (!item) return;
   const x = todos.find(y => y.id === item.dataset.id); if (!x) return;
-  if (e.target.closest('.del')) removeTodo(x);
+  if (e.target.closest('.del')) { const i = [...tpList.children].indexOf(item); removeTodo(x); focusRow(tpList, i, '.tp-check'); }
   else {
     x.done = !x.done; saveTodos(); renderTodoList();
     const again = [...tpList.children].find(el => el.dataset.id === x.id);   // 描き直しても、押していたところにいる
@@ -680,25 +757,21 @@ function removeTodo(x) {
 function renderTodoIfOpen() { if (!tpanel.hidden) renderTodoList(); }
 tpClear.addEventListener('click', () => {
   const before = todos, gone = todos.filter(x => x.done);
-  todos = todos.filter(x => !x.done); saveTodos(); renderTodoList(); tpInput.focus();
+  todos = todos.filter(x => !x.done); saveTodos(); renderTodoList(); qEl.focus();
   toast(t('todoRemoved') + '  ' + gone.length, 6000, () => { gone.forEach(x => putBack(todos, x, before.indexOf(x))); saveTodos(); renderTodoIfOpen(); });
 });
-tpInput.addEventListener('keydown', e => {
-  if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
-  const v = tpInput.value.trim(); if (!v) return;
-  addTodo(v); tpInput.value = ''; renderTodoList();
-});
-
 // ===================== タイマー =====================
 let audio = null;
 function saveTimers() { store.set('timers', timers); postTimers(); }
 function addTimer(ms, label) {
   timers.unshift({ id: 'tm' + Date.now() + Math.random().toString(36).slice(2, 7), label: label || T.fmtDuration(ms), durationMs: ms, endAt: Date.now() + ms });
   saveTimers();
-  if (isApp) return;
+  const id = timers[0].id;
+  if (isApp) return id;
   // 終了を知らせる準備 (どちらも利用者の操作の直後でないと許可されない)
   try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
   try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {}
+  return id;
 }
 function restartTimer(x) { x.endAt = Date.now() + x.durationMs; delete x.notified; saveTimers(); }
 // ラベルの部分一致、なければ長さ (5m など) の一致で探す
@@ -714,46 +787,51 @@ function fmtCountdown(ms) {
   const s = Math.ceil(ms / 1000), h = Math.floor(s / 3600), mi = Math.floor((s % 3600) / 60), p = n => String(n).padStart(2, '0');
   return (h > 0 ? h + ':' : '') + p(mi) + ':' + p(s % 60);
 }
+// 残りの割合 (行の下の線の長さ)
+const leftOf = x => x.durationMs > 0 ? Math.max(0, Math.min(1, (x.endAt - Date.now()) / x.durationMs)) : 0;
 function renderTimerList() {
-  if (current && current.panel === 'timer') drawArt(current);   // 砂の量を残り時間に合わせる
-  tmEmpty.hidden = timers.length > 0;
+  $('#tmArt').innerHTML = listArt('timer');   // 砂の量を残り時間に合わせる
+  $('#tmSum').textContent = timers.length ? t('lsCount')(timers.length) : t('lsNone');
+  drawAdd('timer');
   const sorted = [...timers].sort((a, b) => a.endAt - b.endAt);
   // 並びが同じなら残り時間だけ書き換える (毎秒作り直すと、ボタンのフォーカスや押しかけのクリックが消える)
   const key = sorted.map(x => x.id + (x.endAt <= Date.now() ? '!' : '')).join('|') + '|' + lang;
   if (tmList.dataset.key === key) {
-    sorted.forEach((x, i) => { if (x.endAt > Date.now()) tmList.children[i].querySelector('.tm-time').textContent = fmtCountdown(x.endAt - Date.now()); });
+    sorted.forEach((x, i) => {
+      if (x.endAt <= Date.now()) return;
+      const li = tmList.children[i];
+      li.querySelector('.tm-time').textContent = fmtCountdown(x.endAt - Date.now());
+      li.style.setProperty('--left', leftOf(x));
+    });
     return;
   }
   tmList.dataset.key = key;
   tmList.innerHTML = sorted.map(x => {
     const remain = x.endAt - Date.now(), done = remain <= 0;
-    return '<div class="tm-item ' + (done ? 'done' : '') + '" data-id="' + esc(x.id) + '">' +
-      '<span class="tm-time">' + (done ? esc(t('timerDone')) : fmtCountdown(remain)) + '</span>' +
-      '<span class="tm-label">' + esc(x.label) + '</span>' +
-      '<button type="button" class="mini-btn restart" aria-label="' + esc(t('aRestart')) + '">⟲</button>' +
-      '<button type="button" class="mini-btn del" aria-label="' + esc(t('aDelete')) + '">×</button>' +
-    '</div>';
+    return '<li class="it tm' + (done ? ' done' : '') + (x.id === newId ? ' new' : '') + '" data-id="' + esc(x.id) + '" style="--left:' + leftOf(x) + '">' +
+      '<span class="tm-time">' + (done ? '<span class="tm-end">' + esc(t('timerDone')) + '</span>' : fmtCountdown(remain)) + '</span>' +
+      '<span class="it-text">' + esc(x.label) + '</span>' +
+      '<button type="button" class="mini-btn restart" title="' + esc(t('aRestart')) + '" aria-label="' + esc(t('aRestart') + ': ' + x.label) + '">' + ICON.again + '</button>' + delBtn(x.label) +
+    '</li>';
   }).join('');
 }
 tmList.addEventListener('click', e => {
-  const item = e.target.closest('.tm-item'); if (!item) return;
+  const item = e.target.closest('.it'); if (!item) return;
   const x = timers.find(y => y.id === item.dataset.id); if (!x) return;
-  if (e.target.closest('.del')) removeTimer(x);
-  else if (e.target.closest('.restart')) restartTimer(x);
-  else return;
-  renderTimerList(); postSize();
+  const i = [...tmList.children].indexOf(item);
+  if (e.target.closest('.del')) { removeTimer(x); renderTimerList(); focusRow(tmList, i, '.del'); }
+  else if (e.target.closest('.restart')) {
+    restartTimer(x); renderTimerList();
+    const again = [...tmList.children].find(el => el.dataset.id === x.id);
+    if (again) again.querySelector('.restart').focus({ preventScroll: true });
+  } else return;
+  postSize();
 });
 function removeTimer(x) {
   const i = timers.indexOf(x);
   timers = timers.filter(y => y !== x); saveTimers();
   toast(t('timerRemoved') + '  ' + x.label, 6000, () => { putBack(timers, x, i); saveTimers(); if (!tmpanel.hidden) { renderTimerList(); postSize(); } });
 }
-tmInput.addEventListener('keydown', e => {
-  if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
-  const p = T.parseDuration(tmInput.value); if (!p) return;
-  addTimer(p.ms, p.rest || null);
-  tmInput.value = ''; renderTimerList(); postSize();
-});
 function beep() {
   if (!audio || !settings.sound) return;
   try {
@@ -787,12 +865,12 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) docu
 function runAction(a) {
   let x;
   switch (a.type) {
-    case 'todoAdd': addTodo(a.text); flash(t('todoAdded'), a.text); break;
+    case 'todoAdd': if (!added('todo', addTodo(a.text))) flash(t('todoAdded'), a.text); break;
     case 'todoCheck':
       if ((x = findTodo(a.text, true))) { x.done = true; saveTodos(); flash(t('todoDone'), x.text); } else flash('ToDo', t('notFound')(a.text)); break;
     case 'todoRemove':
       if ((x = findTodo(a.text))) { flash(t('todoRemoved'), x.text); removeTodo(x); } else flash('ToDo', t('notFound')(a.text)); break;
-    case 'timerAdd': addTimer(a.ms, a.label); flash(t('timerAdded'), a.label); break;
+    case 'timerAdd': if (!added('timer', addTimer(a.ms, a.label))) flash(t('timerAdded'), a.label); break;
     case 'timerRemove':
       if ((x = findTimer(a.text))) { flash(t('timerRemoved'), x.label); removeTimer(x); } else flash(lang === 'en' ? 'Timers' : 'タイマー', t('notFound')(a.text)); break;
     case 'timerRestart':
@@ -805,8 +883,8 @@ function runAction(a) {
 }
 function onEnter(alt) {
   const r = current; if (!r) return;
-  if (r.action) { remember(qEl.value); runAction(r.action); return; }
-  if (r.panel) { const f = r.panel === 'todo' ? tpInput : r.panel === 'timer' ? tmInput : null; if (f) f.focus(); return; }   // そのまま続けて追加できるように
+  if (r.action) { if (!addPre) remember(qEl.value); runAction(r.action); return; }
+  if (r.panel) { if (LISTS[r.panel] && !addPre) startAdd(r.panel); return; }   // そのまま続けて追加できるように
   if (r.regen && (r.enter === 'regen') !== alt) { evaluate(); return; }   // 振り直し
   copyPrimary().then(() => { if (isApp && settings.closeOnCopy) setTimeout(hideApp, 160); });
 }
@@ -838,10 +916,11 @@ function renderBookmarks() {
   bmCount.textContent = n > 99 ? '99+' : String(n);
   disarmClear();
   $('#clear').hidden = !n;
-  histEl.innerHTML = n ? bookmarks.map((h, i) =>
-    '<li data-i="' + i + '"><button type="button" class="bm-open"><span class="hq">' + esc(h.q) + '</span><span class="ha">' + esc(liveAnswer(h)) + '</span></button>' +
-    '<button type="button" class="mini-btn del" aria-label="' + esc(t('aDelete')) + '" title="' + esc(t('aDelete')) + '">×</button></li>').join('')
-    : '<li class="hist-empty">' + esc(t('bmEmpty')) + '</li>';
+  $('#bmSum').textContent = n ? t('lsCount')(n) : t('lsNone');
+  histEl.innerHTML = n ? bookmarks.map((h, i) => {
+    const v = liveAnswer(h);
+    return '<li class="it" data-i="' + i + '"><button type="button" class="bm-open"><span class="hq" title="' + esc(h.q) + '">' + esc(h.q) + '</span><span class="ha" title="' + esc(v) + '">' + esc(v) + '</span></button>' + delBtn(h.q) + '</li>';
+  }).join('') : '<li class="ls-empty">' + esc(t('bmEmpty')) + '</li>';
   postSize();
 }
 function toggleBookmark() {
@@ -1079,11 +1158,10 @@ qEl.addEventListener('keydown', e => {
     histIdx = keep;
   }
 });
-// Esc は手前のものから順にひとつずつ片づける: 小さな入力欄の文字 → 引き出し → 入力 → (アプリなら) 窓
+// Esc は手前のものから順にひとつずつ片づける: 引き出し → 打ちかけの1件 → 入力 → (アプリなら) 窓
 function onEsc() {
-  const f = document.activeElement;
-  if ((f === tpInput || f === tmInput) && f.value) { f.value = ''; return; }
   if (anyDrawerOpen() && !cmdDrawer) { for (const k of Object.keys(drawers)) setDrawer(k, false); qEl.focus(); return; }
+  if (addPre && addRest()) { setQ(addPre); return; }   // 続けて足している途中なら、まず打ちかけの1件だけ消す
   if (qEl.value || !resEl.hidden || cmdDrawer) {
     qEl.value = ''; histIdx = -1;
     if (cmdDrawer) { setDrawer(cmdDrawer, false); cmdDrawer = null; }

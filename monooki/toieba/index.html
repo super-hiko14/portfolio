@@ -53,7 +53,7 @@
     <div class="mark" data-i18n="mark">トイエバ</div>
     <div class="hdr-btns" id="tools">
       <button id="bmOpen" class="icon-btn" type="button" data-i18n-title="tShowBookmarks">
-        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V5a2.5 2.5 0 0 1 2.5-2.5H20v19H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M10 2.5v7l2.5-2 2.5 2v-7"/></svg>
         <span class="badge" id="bmCount" hidden></span>
       </button>
       <button id="info" class="icon-btn" type="button" data-i18n-title="tHelp">
@@ -132,20 +132,25 @@
         </div>
       </div>
 
+      <!-- ToDo とタイマーの一覧。見出し・追加の行・1件ずつの行は、下のブックマークと同じ部品。
+           文字を打つのはいつもの入力欄だけで、追加の行は「いま何が足されるか」を見せる -->
       <div class="panel" id="tpanel" hidden>
-        <div class="tp-add">
-          <input id="tpInput" class="field" type="text" data-i18n-ph="todoPh" autocomplete="off" spellcheck="false">
+        <div class="dr-head ls-head">
+          <span class="art s" id="tpArt" aria-hidden="true"></span>
+          <div class="ls-ttl"><b>ToDo</b><span class="ls-sum" id="tpSum"></span></div>
+          <button type="button" class="ls-act" id="tpClear" hidden></button>
         </div>
-        <div class="tp-list" id="tpList"></div>
-        <button type="button" class="tp-clear" id="tpClear" hidden></button>
+        <button type="button" class="it it-add" id="tpAdd"></button>
+        <ul class="ls-list" id="tpList"></ul>
       </div>
 
       <div class="panel" id="tmpanel" hidden>
-        <div class="tp-add">
-          <input id="tmInput" class="field" type="text" data-i18n-ph="timerPh" autocomplete="off" spellcheck="false">
+        <div class="dr-head ls-head">
+          <span class="art s" id="tmArt" aria-hidden="true"></span>
+          <div class="ls-ttl"><b data-i18n="timers">タイマー</b><span class="ls-sum" id="tmSum"></span></div>
         </div>
-        <div class="tp-list" id="tmList"></div>
-        <div class="tp-empty" id="tmEmpty" data-i18n="timerEmpty">タイマーがありません</div>
+        <button type="button" class="it it-add" id="tmAdd"></button>
+        <ul class="ls-list" id="tmList"></ul>
       </div>
 
       </div>
@@ -246,13 +251,13 @@
 
   <div id="hints" class="drawer" hidden></div>
 
-  <div id="histwrap" class="drawer" hidden>
-    <div class="hist-head dr-head">
+  <div id="histwrap" class="box drawer" hidden>
+    <div class="dr-head ls-head">
       <span class="art s" data-art="books" aria-hidden="true"></span>
-      <div class="hist-title" data-i18n="bookmarks">ブックマーク</div>
-      <button id="clear" type="button" data-i18n="clearAll">全部消去</button>
+      <div class="ls-ttl"><b data-i18n="bookmarks">ブックマーク</b><span class="ls-sum" id="bmSum"></span></div>
+      <button id="clear" class="ls-act" type="button" data-i18n="clearAll">全部消去</button>
     </div>
-    <ul id="hist"></ul>
+    <ul class="ls-list" id="hist"></ul>
   </div>
 
   <footer>© 2026 Super Hiko14 · <a href="https://github.com/super-hiko14/toieba" target="_blank" rel="noopener">GitHub</a></footer>
