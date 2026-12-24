@@ -23,7 +23,7 @@ const STR = {
   ja: {
     title: 'トイエバ — 打てば返る万能ボックス', mark: 'トイエバ', placeholder: '例: 3980 + 10%', qLabel: '計算・変換・メモなどを入力',
     tBookmark: 'この結果をブックマーク', tHelp: '使い方の例を見る', tSettings: '設定', tShowBookmarks: 'ブックマークを見る',
-    tRegen: 'もう一度生成', tCopy: 'クリックでコピー', tHue: '色相', tAlpha: '不透明度', tHex: 'HEXコード', tPicker: 'クリックでカラーピッカーを開く',
+    tRegen: 'もう一度生成', tClear: '入力を消す', tCopy: 'クリックでコピー', tHue: '色相', tAlpha: '不透明度', tHex: 'HEXコード', tPicker: 'クリックでカラーピッカーを開く',
     done: '決定', passLen: '長さ', passAmbig: '紛らわしい文字も使う',
     todoClear: n => '完了した ' + n + ' 件を消す', undo: '元に戻す', timers: 'タイマー', lsNone: 'まだありません', lsCount: n => n + ' 件', todoLeft: n => 'あと ' + n + ' 件', todoAll: '全部終わりました',
     todoNew: 'ToDoを追加', timerNew: 'タイマーを追加', timerEx: '例: 5m 集中タイム', addHere: '上の入力欄に続けて入力', timerHow: '「5m 集中タイム」のように、長さから入力', kAddIt: '追加', kStart: '開始', endsAt: s => s + ' に終了',
@@ -47,7 +47,7 @@ const STR = {
     setRound: '角の形', roundR: 'まるい', roundS: 'ひかえめ', roundQ: '四角',
     setFace: 'フォント', faceStd: 'いつもの', faceRound: '丸ゴシック', faceSerif: '明朝', faceDot: 'ドット', faceSys: 'システム',
     setFont: '数字の書体', fontMono: '等幅', fontSans: 'ふつう', setWeb: 'ウェブ検索',
-    setQuick: '空欄のとき入力例を出す', setRows: 'くわしい内訳を出す', setAlts: '別の解釈を並べて出す', setSound: 'タイマー終了の音',
+    setMotion: 'アニメーション', setQuick: '空欄のとき入力例を出す', setRows: 'くわしい内訳を出す', setAlts: '別の解釈を並べて出す', setSound: 'タイマー終了の音',
     setClose: 'Enter でコピーしたら閉じる', setHistory: '入力履歴を残す (↑↓ で呼び出し)',
     setBackup: 'ブックマーク・ToDo・設定', exportBtn: '書き出す', importBtn: '読み込む', importGo: '読み込む',
     importPh: '書き出したデータをここに貼り付け', exported: 'データをコピーしました。メモ帳などに貼って保存できます',
@@ -62,7 +62,7 @@ const STR = {
   en: {
     title: 'Toieba — type it, get it', mark: 'TOIEBA', placeholder: 'e.g. 3980 + 10%', qLabel: 'Type a calculation, conversion, note…',
     tBookmark: 'Bookmark this result', tHelp: 'Show examples', tSettings: 'Settings', tShowBookmarks: 'Show bookmarks',
-    tRegen: 'Generate again', tCopy: 'Click to copy', tHue: 'Hue', tAlpha: 'Opacity', tHex: 'HEX code', tPicker: 'Click to open the color picker',
+    tRegen: 'Generate again', tClear: 'Clear the input', tCopy: 'Click to copy', tHue: 'Hue', tAlpha: 'Opacity', tHex: 'HEX code', tPicker: 'Click to open the color picker',
     done: 'Done', passLen: 'Length', passAmbig: 'Include look-alikes',
     todoClear: n => 'Remove ' + n + ' done', undo: 'Undo', timers: 'Timers', lsNone: 'Nothing yet', lsCount: n => n + (n === 1 ? ' item' : ' items'), todoLeft: n => n + ' left', todoAll: 'All done',
     todoNew: 'Add a to-do', timerNew: 'Add a timer', timerEx: 'e.g. 5m focus', addHere: 'Keep typing in the box above', timerHow: 'Start with a length, like "5m focus"', kAddIt: 'add', kStart: 'start', endsAt: s => 'ends at ' + s,
@@ -86,7 +86,7 @@ const STR = {
     setRound: 'Corners', roundR: 'Round', roundS: 'Soft', roundQ: 'Square',
     setFace: 'Font', faceStd: 'Default', faceRound: 'Rounded', faceSerif: 'Serif', faceDot: 'Pixel', faceSys: 'System',
     setFont: 'Number font', fontMono: 'Mono', fontSans: 'Regular', setWeb: 'Web search',
-    setQuick: 'Show examples when empty', setRows: 'Show details', setAlts: 'Show other readings side by side', setSound: 'Timer sound',
+    setMotion: 'Animations', setQuick: 'Show examples when empty', setRows: 'Show details', setAlts: 'Show other readings side by side', setSound: 'Timer sound',
     setClose: 'Close after Enter copies', setHistory: 'Keep input history (↑↓)',
     setBackup: 'Bookmarks, to-dos, settings', exportBtn: 'Export', importBtn: 'Import', importGo: 'Import',
     importPh: 'Paste exported data here', exported: 'Data copied. Paste it into a text file to keep it',
@@ -145,10 +145,11 @@ const ENGINES = {
 };
 const DEFAULTS = {
   theme: 'auto', lang: 'auto', accent: DEFAULT_ACCENT, size: 'm', round: 'round', face: 'std', font: 'mono', web: 'google',
+  motion: 'auto',   // auto はオン。ただし端末が「視差効果を減らす」ならオフ。スイッチを押すと、端末の設定に関係なく on / off で残る
   quick: !isApp,   // アプリは小さな窓のままにしたいので既定はオフ
   rows: true, alts: true, sound: true, closeOnCopy: true, history: true,
 };
-const CHOICES = { theme: ['auto', 'light', 'dark'], lang: ['auto', 'ja', 'en'], size: ['s', 'm', 'l'], round: ['round', 'soft', 'square'], face: ['std', 'round', 'serif', 'dot', 'sys'], font: ['mono', 'sans'], web: Object.keys(ENGINES) };
+const CHOICES = { theme: ['auto', 'light', 'dark'], lang: ['auto', 'ja', 'en'], size: ['s', 'm', 'l'], round: ['round', 'soft', 'square'], face: ['std', 'round', 'serif', 'dot', 'sys'], font: ['mono', 'sans'], motion: ['auto', 'on', 'off'], web: Object.keys(ENGINES) };
 // 保存されていた値や読み込んだ値のうち、正しいものだけを使う
 function cleanSettings(s) {
   const out = Object.assign({}, DEFAULTS);
@@ -162,7 +163,8 @@ function cleanSettings(s) {
   return out;
 }
 const settings = cleanSettings(store.get('settings', {}));
-const darkMq = matchMedia('(prefers-color-scheme: dark)');
+const darkMq = matchMedia('(prefers-color-scheme: dark)'), calmMq = matchMedia('(prefers-reduced-motion: reduce)');
+const motionOn = () => settings.motion === 'on' || (settings.motion !== 'off' && !calmMq.matches);
 let lang = 'ja';
 let hostInfo = { hotkey: 'Alt+Space' };
 const t = k => (STR[lang][k] !== undefined ? STR[lang][k] : STR.ja[k]);
@@ -188,6 +190,7 @@ function applySettings() {
   root.dataset.face = settings.face;
   if (window.loadFace) window.loadFace(settings.face);
   root.classList.toggle('no-rows', !settings.rows);
+  root.classList.toggle('motion', motionOn());
   lang = resolveLang();
   root.lang = lang;
   fitQ();   // フォントや文字の大きさで、入力欄の高さが変わる
@@ -229,6 +232,7 @@ function renderSetNote() {
   }
 }
 darkMq.addEventListener('change', () => { if (settings.theme === 'auto') applySettings(); });
+calmMq.addEventListener('change', () => { if (settings.motion === 'auto') applySettings(); });
 
 // ===================== 要素 =====================
 const wrap = $('#wrap'), qEl = $('#q'), resEl = $('#result'), labelEl = $('#rlabel'), bigEl = $('#rbig'), rowsEl = $('#rrows'),
@@ -238,7 +242,7 @@ const wrap = $('#wrap'), qEl = $('#q'), resEl = $('#result'), labelEl = $('#rlab
       infoBtn = $('#info'), gearBtn = $('#gear'),
       cpanel = $('#cpanel'), ppanel = $('#ppanel'), tpanel = $('#tpanel'), tmpanel = $('#tmpanel'),
       tpAdd = $('#tpAdd'), tpList = $('#tpList'), tpClear = $('#tpClear'),
-      tmAdd = $('#tmAdd'), tmList = $('#tmList'), toastEl = $('#toast');
+      tmAdd = $('#tmAdd'), tmList = $('#tmList'), toastEl = $('#toast'), clearBtn = $('#qClear'), launchEl = $('#launch');
 if (isApp) $('#inputbox').appendChild($('#tools'));   // アプリではボタンを入力欄の右に入れる
 
 let results = [], sel = 0, current = null;
@@ -259,7 +263,11 @@ function swatchHtml(css) {
 // 古いキャッシュなどで art.js が読めなくても、絵が出ないだけで答えは出る
 const artOn = !!(window.sprite && window.tool);
 const artHtml = (r, size) => { if (!artOn) return ''; const a = window.tool(r, qEl.value, { todos, timers }); return window.sprite(a[0], a[1], size); };
-function drawArt(r) { artEl.innerHTML = r ? artHtml(r, 128) : ''; }
+let artNow = '';
+function drawArt(r) {   // 同じ絵なら描き直さない (動いている途中で切れないように)
+  const h = r ? artHtml(r, 128) : '';
+  if (h !== artNow) artEl.innerHTML = artNow = h;
+}
 for (const el of document.querySelectorAll('[data-art]')) if (artOn) el.innerHTML = window.sprite(el.dataset.art, {}, 64);
 // 答えの長さに合わせて字を小さくする (全角は 2 と数える)
 function sizeBig(s) {
@@ -269,6 +277,79 @@ function sizeBig(s) {
 }
 const enterHint = s => '<span class="hint">' + esc(t('hint')(s)) + '</span>';
 
+// ===================== 動き =====================
+// 決まりは3つ: 高さはなめらかに変える / 種類が変わったら絵だけ軽く跳ねる / 一覧は行が元の場所から動く。
+// 答えの字は動かさない (打っている間に読めるのがいちばん大事なので)。アニメーションがオフなら、どれも何もしない
+const EASE = 'cubic-bezier(.2, .8, .2, 1)';
+function move(el, frames, ms, delay) {
+  if (!el || !el.animate || !motionOn() || document.hidden) return null;
+  return el.animate(frames, { duration: ms, easing: EASE, delay: delay || 0, fill: 'backwards' });
+}
+const hop = el => move(el, [{ transform: 'translateY(7px)' }, { transform: 'translateY(-3px)', offset: .55 }, { transform: 'none' }], 260);
+const popIn = el => move(el, [{ transform: 'scale(.6)' }, { transform: 'scale(1.12)', offset: .6 }, { transform: 'none' }], 240);
+
+// 縦に並ぶカード。中身や出し入れで高さが変わったら、前の高さから新しい高さへつなぐ。
+// Windows 版の窓はページの高さに合わせて伸び縮みするので、これだけで窓もなめらかに動く
+const BOXES = [quickEl, resEl, launchEl, settingsEl, hintsEl, histWrap];
+const boxH = new Map(), glides = new Map();   // いまの高さ (動き終わったあとの値) / 動いている途中のもの
+const natural = el => el.hidden ? 0 : el.offsetHeight;
+function stopGlide(el) {
+  const a = glides.get(el); if (!a) return;
+  glides.delete(el); a.onfinish = null; a.at = a.currentTime; a.cancel();
+  el.classList.remove('gliding', 'leaving'); el.inert = false;
+}
+function rest() { for (const el of BOXES) stopGlide(el); for (const el of BOXES) boxH.set(el, natural(el)); }
+function glide(el, from, to) {
+  // 0 まで縮めるときは、余白とふち線もいっしょに縮めないと最後に段差が残る
+  const zero = { height: '0px', marginTop: '0px', paddingTop: '0px', paddingBottom: '0px', borderTopWidth: '0px', borderBottomWidth: '0px' };
+  const at = h => h ? { height: h + 'px' } : zero;
+  const a = move(el, !to ? [{ height: from + 'px', opacity: 1 }, { opacity: 0, offset: .5 }, Object.assign({ opacity: 0 }, zero)] : !from ? [zero, { height: to + 'px' }] : [at(from), at(to)], 160 + Math.min(100, Math.abs(to - from) * .2));
+  if (!a) return;
+  glides.set(el, a); a.from = from; a.to = to;
+  el.classList.add('gliding');
+  if (!to) { el.classList.add('leaving'); el.inert = true; }
+  a.onfinish = () => { stopGlide(el); postHeight(); };
+}
+function settle() {
+  const now = new Map(), going = new Map(glides);   // 途中で次の変化が来たら、いま見えている高さから続ける
+  for (const el of BOXES) now.set(el, glides.has(el) && el.offsetHeight ? el.getBoundingClientRect().height : boxH.get(el) || 0);
+  for (const el of BOXES) stopGlide(el);
+  const was = new Map(boxH);
+  for (const el of BOXES) boxH.set(el, natural(el));
+  if (!was.size || !motionOn() || document.hidden || root.classList.contains('boot')) return;
+  const inn = BOXES.filter(el => boxH.get(el) && !was.get(el)), out = BOXES.filter(el => !boxH.get(el) && now.get(el) > 1);
+  // 行き先が同じなら、動きを始めからやり直さずに続ける
+  const keep = (el, a) => {
+    if (!a || a.to !== boxH.get(el) || inn.length && out.includes(el)) return false;
+    glide(el, a.from, a.to);
+    const b = glides.get(el); if (b) b.currentTime = a.at;
+    return !!b;
+  };
+  const kept = BOXES.filter(el => keep(el, going.get(el)));
+  // 入れ替わり (入力例 → 答え、答え → 設定 など) は、前のカードの高さを新しいカードが引き継ぐ
+  let left = inn.length ? out.reduce((n, el) => n + now.get(el), 0) : 0;
+  if (!inn.length) for (const el of out) if (!kept.includes(el)) glide(el, now.get(el), 0);
+  for (const el of inn) {
+    const from = left || now.get(el);   // now が 0 でないのは、閉じている途中でまた開いたとき
+    if (Math.abs(from - boxH.get(el)) > 1) glide(el, from, boxH.get(el));
+    left = 0;
+    move(el, [{ opacity: 0 }, { opacity: 1 }], 140);
+  }
+  for (const el of BOXES) if (!inn.includes(el) && !kept.includes(el) && boxH.get(el) && Math.abs(now.get(el) - boxH.get(el)) > 1) glide(el, now.get(el), boxH.get(el));
+}
+// 一覧を描き直すとき: 残った行は元の場所から、新しい行はふわっと出す。行は data-key で見分ける
+function flip(list, draw) {
+  const old = new Map();
+  if (motionOn() && list.offsetParent) for (const li of list.children) if (li.dataset.key) old.set(li.dataset.key, li.offsetTop - list.offsetTop);
+  draw();
+  if (!old.size) return;
+  for (const li of list.children) {
+    const k = li.dataset.key, y = li.offsetTop - list.offsetTop; if (!k) continue;
+    if (!old.has(k)) move(li, [{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }], 220);
+    else if (old.get(k) !== y) move(li, [{ transform: 'translateY(' + (old.get(k) - y) + 'px)' }, { transform: 'none' }], 220);
+  }
+}
+
 // ===================== 描画 =====================
 let liveTimer = null, flashTimer = null;
 function stopLive() { if (liveTimer) { clearInterval(liveTimer); liveTimer = null; } }
@@ -276,6 +357,7 @@ const prefKey = () => results.map(r => r.id).sort().join('|');
 
 // 入力欄の高さを中身に合わせる (改行したら伸びる)
 function fitQ() {
+  clearBtn.hidden = !qEl.value;
   qEl.style.height = 'auto';
   const h = qEl.scrollHeight;
   qEl.style.height = h + 'px';
@@ -296,6 +378,17 @@ function evaluate() {
 
 const drawers = { settings: settingsEl, help: hintsEl, bookmarks: histWrap };
 let cmdDrawer = null;   // 「設定」などのコマンドで開いた引き出し (入力が変わったら閉じる)
+// 入力欄の右上の ×。Esc と違って、続けて足している途中でも一度で全部消す
+clearBtn.addEventListener('mousedown', e => e.preventDefault());   // 入力欄のフォーカス (スマホのキーボード) を外さない
+clearBtn.addEventListener('click', () => {
+  if (composing) qEl.blur();   // 変換中の文字を確定させてから消す (そのままだと、消したあとに戻ってくることがある)
+  qEl.value = ''; histIdx = -1;
+  evaluate(); qEl.focus();
+});
+let composing = false;
+qEl.addEventListener('compositionstart', () => { composing = true; });
+qEl.addEventListener('compositionend', () => { composing = false; });
+
 // 引き出しは一度にひとつだけ開く (アプリの窓が縦に伸びすぎないように)
 function setDrawer(name, open) {
   for (const k of Object.keys(drawers)) drawers[k].hidden = k === name ? !open : (open ? true : drawers[k].hidden);
@@ -305,7 +398,7 @@ function setDrawer(name, open) {
   gearBtn.setAttribute('aria-expanded', String(!settingsEl.hidden));
   infoBtn.setAttribute('aria-expanded', String(!hintsEl.hidden));
   bmOpen.setAttribute('aria-expanded', String(!histWrap.hidden));
-  if (!settingsEl.hidden && window.loadFace) CHOICES.face.forEach(window.loadFace);   // フォントのボタンは、そのフォントで見せる
+  if (!settingsEl.hidden && window.loadFace) setTimeout(() => CHOICES.face.forEach(window.loadFace), motionOn() ? 320 : 0);   // フォントのボタンは、そのフォントで見せる (読み込みで開く動きが引っかからないように、開き終わってから)
   if (!histWrap.hidden) renderBookmarks();   // 開くたびに答えを出し直す (日付などは日々変わる)
   updateQuick();
   postSize();
@@ -317,7 +410,7 @@ function updateQuick() {
 }
 
 const touchOnly = matchMedia('(hover: none)');
-let lastKind = '';
+let lastKind = '', again = false;   // again: もう一度生成 (サイコロなど)
 function render() {
   clearTimeout(flashTimer);
   stopLive();
@@ -327,18 +420,14 @@ function render() {
   if (want && drawers[want].hidden) { setDrawer(want, true); cmdDrawer = want; }
   listOpen = r && LISTS[r.panel] ? r.panel : null;
   if (!r || want) {
-    resEl.hidden = true; colsEl.innerHTML = '';
+    resEl.hidden = true; lastKind = '';
     pickerOpen = false;
     updateBookmarkBtn(); updateQuick(); postSize();
     return;
   }
-  // 答えの種類が変わったら、カードを軽く出し直す (同じ種類で数字が変わるだけのときは動かさない)
-  const kindKey = listOpen || r.id + '|' + r.label;
-  if (!resEl.hidden && lastKind && kindKey !== lastKind) {
-    const inner = resEl.querySelector('.res-inner');
-    inner.classList.remove('swap'); void inner.offsetWidth; inner.classList.add('swap');
-  }
-  lastKind = kindKey;
+  // 答えの種類が変わったときと、振り直したときだけ絵を跳ねさせる (同じ種類で数字が変わるだけのときは動かさない)
+  const kindKey = listOpen || r.id + '|' + r.label, jump = again || kindKey !== lastKind;
+  lastKind = kindKey; again = false;
   resEl.hidden = false;
   const split = results.length > 1 && settings.alts;
   resEl.classList.toggle('split', split);
@@ -359,6 +448,7 @@ function render() {
   colsEl.hidden = !split;
   colsEl.classList.toggle('many', results.length > 2);
   colsEl.innerHTML = split ? results.map(colHtml).join('') : '';
+  if (jump) for (const el of resEl.querySelectorAll(split ? '.res-col .art svg' : listOpen ? '.panel .art svg' : '#rart svg')) hop(el);
 
   // パネル
   if (r.panel === 'picker') { pickerOpen = true; paintPicker(); }
@@ -385,7 +475,8 @@ function render() {
       const bt = box.querySelector(split ? '.col-big .bigtext' : '#rbig .bigtext');
       if (bt) bt.textContent = n.big;
       const ab = split ? box.querySelector('.art') : artEl;
-      if (ab && artOn) ab.innerHTML = artHtml(x, split ? 64 : 128);
+      if (!split) drawArt(x);
+      else if (ab && artOn) ab.innerHTML = artHtml(x, 64);
       box.querySelectorAll(split ? '.res-rows .res-row' : '#rrows .res-row').forEach((el, i) => {
         if (!n.rows[i]) return;
         el.dataset.v = n.rows[i][1]; el.querySelector('.v').textContent = n.rows[i][1];
@@ -495,20 +586,24 @@ function flash(label, big, swatch) {
 let toastTimer = null;
 // undo を渡すと「元に戻す」ボタンを付ける (消す操作は確認を出さず、あとから戻せるようにする)
 function toast(msg, ms, undo) {
-  toastEl.textContent = msg; toastEl.classList.add('on');
+  const m = document.createElement('span');
+  m.className = 't-msg'; m.textContent = msg;
+  toastEl.replaceChildren(m);
   toastEl.classList.toggle('act', !!undo);
   if (undo) {
     const b = document.createElement('button');
     b.type = 'button'; b.textContent = t('undo');
-    b.addEventListener('click', () => { hideToast(); undo(); qEl.focus(); });
+    b.addEventListener('click', () => { if (!toastEl.classList.contains('on')) return; hideToast(); undo(); qEl.focus(); });
     toastEl.append(b);
   }
+  toastEl.classList.add('on');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(hideToast, ms || 6000);
 }
+// 引っこみ終わってから中身を消す (先に消すと、消えていく途中で形が変わる)
 function hideToast() {
-  clearTimeout(toastTimer); toastEl.classList.remove('on', 'act');
-  const b = toastEl.querySelector('button'); if (b) b.remove();
+  clearTimeout(toastTimer); toastEl.classList.remove('on');
+  toastTimer = setTimeout(() => toastEl.replaceChildren(), motionOn() ? 260 : 0);
 }
 // 消したものを元の位置に戻す (そのあいだに変わった一覧にも効くように、今の一覧へ差し込む)
 function putBack(list, item, i) { if (!list.includes(item)) list.splice(Math.min(i, list.length), 0, item); }
@@ -549,7 +644,7 @@ rowsEl.addEventListener('click', async e => {
   row.classList.add('done');
   setTimeout(() => row.classList.remove('done'), 1000);
 });
-regenBtn.addEventListener('click', () => { evaluate(); qEl.focus(); });
+regenBtn.addEventListener('click', () => { again = true; evaluate(); qEl.focus(); });
 
 // ===================== カラーピッカー (透明度つき) =====================
 const cpSquare = $('#cpSquare'), cpCursor = $('#cpCursor'), cpHue = $('#cpHue'), cpAlpha = $('#cpAlpha'),
@@ -727,11 +822,11 @@ function findTodo(name, openFirst) {
 }
 function renderTodoList() {
   const sorted = [...todos].sort((a, b) => (a.done === b.done ? 0 : a.done ? 1 : -1));
-  tpList.innerHTML = sorted.map(x =>
-    '<li class="it' + (x.done ? ' done' : '') + (x.id === newId ? ' new' : '') + '" data-id="' + esc(x.id) + '">' +
+  flip(tpList, () => tpList.innerHTML = sorted.map(x =>
+    '<li class="it' + (x.done ? ' done' : '') + (x.id === newId ? ' new' : '') + '" data-id="' + esc(x.id) + '" data-key="' + esc(x.id) + '">' +
       '<button type="button" class="tp-check" aria-pressed="' + !!x.done + '" aria-label="' + esc(t('aCheck') + ': ' + x.text) + '">' + ICON.check + '</button>' +
       '<span class="it-text">' + esc(x.text) + '</span>' + delBtn(x.text) +
-    '</li>').join('');
+    '</li>').join(''));
   const done = todos.filter(x => x.done).length, left = todos.length - done;
   tpClear.hidden = !done; tpClear.textContent = t('todoClear')(done);
   $('#tpSum').textContent = !todos.length ? t('lsNone') : left ? t('todoLeft')(left) : t('todoAll');
@@ -746,7 +841,7 @@ tpList.addEventListener('click', e => {
   else {
     x.done = !x.done; saveTodos(); renderTodoList();
     const again = [...tpList.children].find(el => el.dataset.id === x.id);   // 描き直しても、押していたところにいる
-    if (again) again.querySelector('.tp-check').focus({ preventScroll: true });
+    if (again) { again.querySelector('.tp-check').focus({ preventScroll: true }); popIn(again.querySelector('.tp-check')); }
   }
 });
 function removeTodo(x) {
@@ -806,14 +901,14 @@ function renderTimerList() {
     return;
   }
   tmList.dataset.key = key;
-  tmList.innerHTML = sorted.map(x => {
+  flip(tmList, () => tmList.innerHTML = sorted.map(x => {
     const remain = x.endAt - Date.now(), done = remain <= 0;
-    return '<li class="it tm' + (done ? ' done' : '') + (x.id === newId ? ' new' : '') + '" data-id="' + esc(x.id) + '" style="--left:' + leftOf(x) + '">' +
+    return '<li class="it tm' + (done ? ' done' : '') + (x.id === newId ? ' new' : '') + '" data-id="' + esc(x.id) + '" data-key="' + esc(x.id) + '" style="--left:' + leftOf(x) + '">' +
       '<span class="tm-time">' + (done ? '<span class="tm-end">' + esc(t('timerDone')) + '</span>' : fmtCountdown(remain)) + '</span>' +
       '<span class="it-text">' + esc(x.label) + '</span>' +
       '<button type="button" class="mini-btn restart" title="' + esc(t('aRestart')) + '" aria-label="' + esc(t('aRestart') + ': ' + x.label) + '">' + ICON.again + '</button>' + delBtn(x.label) +
     '</li>';
-  }).join('');
+  }).join(''));
 }
 tmList.addEventListener('click', e => {
   const item = e.target.closest('.it'); if (!item) return;
@@ -885,7 +980,7 @@ function onEnter(alt) {
   const r = current; if (!r) return;
   if (r.action) { if (!addPre) remember(qEl.value); runAction(r.action); return; }
   if (r.panel) { if (LISTS[r.panel] && !addPre) startAdd(r.panel); return; }   // そのまま続けて追加できるように
-  if (r.regen && (r.enter === 'regen') !== alt) { evaluate(); return; }   // 振り直し
+  if (r.regen && (r.enter === 'regen') !== alt) { again = true; evaluate(); return; }   // 振り直し
   copyPrimary().then(() => { if (isApp && settings.closeOnCopy) setTimeout(hideApp, 160); });
 }
 
@@ -917,10 +1012,10 @@ function renderBookmarks() {
   disarmClear();
   $('#clear').hidden = !n;
   $('#bmSum').textContent = n ? t('lsCount')(n) : t('lsNone');
-  histEl.innerHTML = n ? bookmarks.map((h, i) => {
+  flip(histEl, () => histEl.innerHTML = n ? bookmarks.map((h, i) => {
     const v = liveAnswer(h);
-    return '<li class="it" data-i="' + i + '"><button type="button" class="bm-open"><span class="hq" title="' + esc(h.q) + '">' + esc(h.q) + '</span><span class="ha" title="' + esc(v) + '">' + esc(v) + '</span></button>' + delBtn(h.q) + '</li>';
-  }).join('') : '<li class="ls-empty">' + esc(t('bmEmpty')) + '</li>';
+    return '<li class="it" data-i="' + i + '" data-key="' + esc(h.q) + '"><button type="button" class="bm-open"><span class="hq" title="' + esc(h.q) + '">' + esc(h.q) + '</span><span class="ha" title="' + esc(v) + '">' + esc(v) + '</span></button>' + delBtn(h.q) + '</li>';
+  }).join('') : '<li class="ls-empty">' + esc(t('bmEmpty')) + '</li>');
   postSize();
 }
 function toggleBookmark() {
@@ -935,8 +1030,7 @@ function toggleBookmark() {
   }
   store.set('bookmarks', bookmarks);
   renderBookmarks(); updateBookmarkBtn();
-  bookmarkBtn.classList.add('pulse'); bmOpen.classList.add('pulse');
-  setTimeout(() => { bookmarkBtn.classList.remove('pulse'); bmOpen.classList.remove('pulse'); }, 320);
+  popIn(bookmarkBtn); popIn(bmOpen);
 }
 function removeBookmark(i) {
   const b = bookmarks[i];
@@ -1003,7 +1097,7 @@ for (const seg of document.querySelectorAll('.seg')) {
 for (const sw of document.querySelectorAll('.sw')) {
   sw.addEventListener('click', () => {
     const k = sw.dataset.set;
-    settings[k] = !settings[k];
+    settings[k] = k === 'motion' ? (motionOn() ? 'off' : 'on') : !settings[k];
     if (k === 'history' && !settings.history) { history = []; store.set('history', history); histIdx = -1; }
     saveSettings();
     if (qEl.value.trim() && !resEl.hidden) render();
@@ -1026,7 +1120,7 @@ function syncSettingsUI() {
   for (const seg of document.querySelectorAll('.seg'))
     for (const b of seg.children) b.setAttribute('aria-pressed', String(settings[seg.dataset.set] === b.dataset.v));
   for (const sw of document.querySelectorAll('.sw')) {
-    sw.setAttribute('aria-checked', String(!!settings[sw.dataset.set]));
+    sw.setAttribute('aria-checked', String(sw.dataset.set === 'motion' ? motionOn() : !!settings[sw.dataset.set]));
     const label = sw.parentElement.querySelector('.set-k');
     if (label) sw.setAttribute('aria-label', label.textContent);
   }
@@ -1181,7 +1275,7 @@ document.addEventListener('keydown', e => {
 // ===================== アプリ・ファイル検索 (Windows 版だけ) =====================
 // 探して開くのは本体 (Search.cs)。ページは入力を送り、返ってきた候補を並べ、選ばれた候補の番号を返すだけ。
 // 本体の hello に features: ['launch'] があるときだけ動く (古いアプリやブラウザでは何も出ない)。
-const launchEl = $('#launch'), lnHead = $('#lnHead'), lnList = $('#lnList'), lnFoot = $('#lnFoot');
+const lnHead = $('#lnHead'), lnList = $('#lnList'), lnFoot = $('#lnFoot');
 const ln = { on: false, seq: 0, mode: null, host: [], sel: -1, primary: false, waiting: false };
 let lnItems = [], lnSeen = new Set();
 // 「f 請求書」のように合図で始めたらファイルだけ。合図はアプリの設定で足せる (f・ファイル などはいつでも使える)
@@ -1396,12 +1490,21 @@ lnList.addEventListener('click', e => {
 // ページ → 本体: ready / size / hide / copy / timers / theme / quit / appSettings / search / launch
 // 本体 → ページ: hello { hotkey, version, features } / shown / found / launchFailed
 function post(msg) { if (host) { try { host.postMessage(msg); } catch (e) {} } }
-let lastHeight = -1;
+let lastHeight = -1, sizing = false;
+// 描き直しは1回の操作で何か所にも及ぶので、全部終わったあと (画面に出る前) に1度だけ高さを合わせる
 function postSize() {
+  if (sizing) return;
+  sizing = true;
+  queueMicrotask(() => { sizing = false; settle(); postHeight(); });
+}
+function postHeight() {
   if (!isApp) return;
   const h = Math.ceil(wrap.getBoundingClientRect().height);
-  // ウィンドウは画面の 74% までしか伸びないので、それを超えるときだけスクロールを許す
-  root.classList.toggle('tall', h > screen.availHeight * 0.74 - 2);
+  // ウィンドウは画面の 74% までしか伸びないので、それを超えるときだけスクロールを許す。
+  // 動いている途中は、動き終わったあとの高さで決める (スクロールバーが途中で出ると中身がずれる)
+  let end = h;
+  for (const el of glides.keys()) end += boxH.get(el) - el.getBoundingClientRect().height;
+  root.classList.toggle('tall', end > screen.availHeight * 0.74 - 2);
   if (h === lastHeight) return;
   lastHeight = h;
   post({ type: 'size', height: h });
@@ -1430,12 +1533,15 @@ if (host) {
     if (d.type === 'shown') {
       if (current && !current.regen && !current.panel) evaluate();   // 日付や時刻を出し直す
       qEl.focus(); qEl.select();
-      lastHeight = -1; postSize();
-      wrap.classList.remove('appear'); void wrap.offsetWidth; wrap.classList.add('appear');
+      rest(); lastHeight = -1; postHeight();   // 隠れている間に止まっていた動きは終わらせて、正しい高さで出す
+      move(wrap, [{ transform: 'translateY(-7px)' }, { transform: 'none' }], 200);
     }
   });
 }
-if (isApp && 'ResizeObserver' in window) new ResizeObserver(postSize).observe(wrap);
+if ('ResizeObserver' in window) new ResizeObserver(() => {
+  if (!glides.size && !sizing) rest();   // フォントの読み込みや画面の向きで変わった高さは、動かさずに覚え直す
+  postHeight();
+}).observe(wrap);
 
 // ===================== 起動 =====================
 applySettings();
@@ -1451,8 +1557,10 @@ if (document.fonts && document.fonts.ready) {   // 文字の形が読み込ま�
   document.fonts.ready.then(fitQ);
   if (document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { fitQ(); postSize(); });
 }
-addEventListener('resize', fitQ);
+let lastW = innerWidth;
+addEventListener('resize', () => { if (innerWidth !== lastW) { lastW = innerWidth; fitQ(); } });   // アプリの窓は高さだけが何度も変わる
 postSize();
+if (root.classList.contains('boot')) setTimeout(() => root.classList.remove('boot'), 600);
 qEl.focus();
 // オフラインでも開けるように (Windows 版をネットなしで使うときのため)
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
