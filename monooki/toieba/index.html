@@ -28,6 +28,16 @@
   if (/^[sl]$/.test(s.size || '')) r.dataset.size = s.size;
   if (/^(soft|square)$/.test(s.round || '')) r.dataset.round = s.round;
   if (s.font === 'sans') r.dataset.font = 'sans';
+  // フォント。選ばれたものだけを読み込む (設定を開いたときは、見本のために app.js がほかも読む)
+  var css = { round: 'Zen+Maru+Gothic:wght@400;500;700', serif: 'Shippori+Mincho:wght@400;500;600;700', dot: 'DotGothic16' };
+  window.loadFace = function (k) {
+    if (!css.hasOwnProperty(k)) return;
+    var l = document.createElement('link');
+    l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=' + css[k] + '&display=swap';
+    delete css[k];
+    document.head.appendChild(l);
+  };
+  if (/^(round|serif|dot|sys)$/.test(s.face || '')) { r.dataset.face = s.face; window.loadFace(s.face); }
   // Windows 版 (WebView2) か、確認用の ?app
   if ((window.chrome && window.chrome.webview) || /[?&]app\b/.test(location.search)) r.classList.add('app');
 })();
@@ -181,6 +191,17 @@
       </div>
     </div>
     <div class="set-row">
+      <span class="set-k" data-i18n="setFace">フォント</span>
+      <div class="seg" data-set="face">
+        <button type="button" data-v="std" data-i18n="faceStd">いつもの</button>
+        <button type="button" data-v="round" data-i18n="faceRound">丸ゴシック</button>
+        <button type="button" data-v="serif" data-i18n="faceSerif">明朝</button>
+        <button type="button" data-v="dot" data-i18n="faceDot">ドット</button>
+        <button type="button" data-v="sys" data-i18n="faceSys">システム</button>
+      </div>
+    </div>
+    <!-- 数字だけの書体は「いつもの」のときだけ。ほかのフォントは数字もそのフォントで出す -->
+    <div class="set-row num-row">
       <span class="set-k" data-i18n="setFont">数字の書体</span>
       <div class="seg" data-set="font">
         <button type="button" data-v="mono" data-i18n="fontMono">等幅</button>
@@ -196,6 +217,10 @@
         <button type="button" data-v="ja">日本語</button>
         <button type="button" data-v="en">English</button>
       </div>
+    </div>
+    <div class="set-row web-row">
+      <span class="set-k" data-i18n="setWeb">ウェブ検索</span>
+      <div class="seg" data-set="web" id="webSeg"></div>
     </div>
     <div class="set-row"><span class="set-k" data-i18n="setQuick">空欄のとき入力例を出す</span><button type="button" class="sw" role="switch" data-set="quick"></button></div>
     <div class="set-row"><span class="set-k" data-i18n="setRows">くわしい内訳を出す</span><button type="button" class="sw" role="switch" data-set="rows"></button></div>

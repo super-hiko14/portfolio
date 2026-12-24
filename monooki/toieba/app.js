@@ -44,14 +44,15 @@ const STR = {
     secLook: '見た目', secBehavior: '動作', secData: 'データ',
     setSize: '文字の大きさ', sizeS: '小', sizeM: '中', sizeL: '大',
     setRound: '角の形', roundR: 'まるい', roundS: 'ひかえめ', roundQ: '四角',
-    setFont: '数字の書体', fontMono: '等幅', fontSans: 'ふつう',
+    setFace: 'フォント', faceStd: 'いつもの', faceRound: '丸ゴシック', faceSerif: '明朝', faceDot: 'ドット', faceSys: 'システム',
+    setFont: '数字の書体', fontMono: '等幅', fontSans: 'ふつう', setWeb: 'ウェブ検索',
     setQuick: '空欄のとき入力例を出す', setRows: 'くわしい内訳を出す', setAlts: '別の解釈を並べて出す', setSound: 'タイマー終了の音',
     setClose: 'Enter でコピーしたら閉じる', setHistory: '入力履歴を残す (↑↓ で呼び出し)',
     setBackup: 'ブックマーク・ToDo・設定', exportBtn: '書き出す', importBtn: '読み込む', importGo: '読み込む',
     importPh: '書き出したデータをここに貼り付け', exported: 'データをコピーしました。メモ帳などに貼って保存できます',
     imported: n => '読み込みました (' + n + ' 件)', importBad: '読み込めませんでした。書き出したデータをそのまま貼ってください',
     lnHead: 'アプリ・設定・ファイル', lnMore: 'ほかに', kNext: 'ほかの候補', lnFiles: 'ファイル', lnKind: { app: 'アプリ', setting: '設定', folder: 'フォルダ', file: 'ファイル', system: '操作', url: 'リンク', web: 'ウェブ', answer: '答え' },
-    lnOpenUrl: 'ブラウザで開く', lnWeb: q => '「' + q + '」をウェブで検索', lnFailed: n => n + ' を開けませんでした', lnNone: '見つかりませんでした',
+    lnOpenUrl: 'ブラウザで開く', lnWeb: (q, on) => on + 'で「' + q + '」を検索', lnFailed: n => n + ' を開けませんでした', lnNone: '見つかりませんでした',
     kOpen: '開く', kReveal: 'フォルダで表示', kPick: '選ぶ', kHide: '出さない', lnHidden: n => n + ' を候補に出さないようにしました (アプリの設定で戻せます)', kCopyText: 'テキストをコピー', kNewline: '改行',
     lnAnswer: f => 'いつもの答え · Enter で' + (f ? 'テキストをコピー' : 'コピー'),
     lnKeys: [['↑ ↓', '候補を選ぶ (入力中)'], ['Ctrl+Enter', '候補のフォルダを開く'], ['f + 空白', 'ファイルだけ探す']],
@@ -81,14 +82,15 @@ const STR = {
     secLook: 'APPEARANCE', secBehavior: 'BEHAVIOR', secData: 'DATA',
     setSize: 'Text size', sizeS: 'S', sizeM: 'M', sizeL: 'L',
     setRound: 'Corners', roundR: 'Round', roundS: 'Soft', roundQ: 'Square',
-    setFont: 'Number font', fontMono: 'Mono', fontSans: 'Regular',
+    setFace: 'Font', faceStd: 'Default', faceRound: 'Rounded', faceSerif: 'Serif', faceDot: 'Pixel', faceSys: 'System',
+    setFont: 'Number font', fontMono: 'Mono', fontSans: 'Regular', setWeb: 'Web search',
     setQuick: 'Show examples when empty', setRows: 'Show details', setAlts: 'Show other readings side by side', setSound: 'Timer sound',
     setClose: 'Close after Enter copies', setHistory: 'Keep input history (↑↓)',
     setBackup: 'Bookmarks, to-dos, settings', exportBtn: 'Export', importBtn: 'Import', importGo: 'Import',
     importPh: 'Paste exported data here', exported: 'Data copied. Paste it into a text file to keep it',
     imported: n => 'Imported (' + n + ' items)', importBad: 'Could not import. Paste the exported data as is',
     lnHead: 'APPS, SETTINGS & FILES', lnMore: 'Also', kNext: 'next', lnFiles: 'FILES', lnKind: { app: 'App', setting: 'Setting', folder: 'Folder', file: 'File', system: 'Action', url: 'Link', web: 'Web', answer: 'Answer' },
-    lnOpenUrl: 'Open in browser', lnWeb: q => 'Search the web for "' + q + '"', lnFailed: n => 'Could not open ' + n, lnNone: 'Nothing found',
+    lnOpenUrl: 'Open in browser', lnWeb: (q, on) => 'Search ' + on + ' for "' + q + '"', lnFailed: n => 'Could not open ' + n, lnNone: 'Nothing found',
     kOpen: 'open', kReveal: 'show in folder', kPick: 'choose', kHide: 'hide', lnHidden: n => n + ' won\'t be shown again (undo in the app settings)', kCopyText: 'copy as plain text', kNewline: 'new line',
     lnAnswer: f => 'Usual answer · Enter to copy' + (f ? ' the plain text' : ''),
     lnKeys: [['↑ ↓', 'choose a match (while typing)'], ['Ctrl+Enter', 'show it in its folder'], ['f + space', 'search files only']],
@@ -131,12 +133,20 @@ function hintGroups() {
 // ===================== 設定 =====================
 const DEFAULT_ACCENT = '#95af9d';
 const ACCENTS = [DEFAULT_ACCENT, '#d97757', '#5b8fd9', '#c9a243', '#9a6fb0', '#d9708f', '#4fa3a5', '#7d7f86'];
+// 「ウェブで検索」の行き先 (表示名と、言葉の直前までのアドレス)。増やすときはここに足すだけ
+const ENGINES = {
+  google: ['Google', 'https://www.google.com/search?q='],
+  bing: ['Bing', 'https://www.bing.com/search?q='],
+  yahoo: ['Yahoo! JAPAN', 'https://search.yahoo.co.jp/search?p='],
+  duckduckgo: ['DuckDuckGo', 'https://duckduckgo.com/?q='],
+  brave: ['Brave', 'https://search.brave.com/search?q='],
+};
 const DEFAULTS = {
-  theme: 'auto', lang: 'auto', accent: DEFAULT_ACCENT, size: 'm', round: 'round', font: 'mono',
+  theme: 'auto', lang: 'auto', accent: DEFAULT_ACCENT, size: 'm', round: 'round', face: 'std', font: 'mono', web: 'google',
   quick: !isApp,   // アプリは小さな窓のままにしたいので既定はオフ
   rows: true, alts: true, sound: true, closeOnCopy: true, history: true,
 };
-const CHOICES = { theme: ['auto', 'light', 'dark'], lang: ['auto', 'ja', 'en'], size: ['s', 'm', 'l'], round: ['round', 'soft', 'square'], font: ['mono', 'sans'] };
+const CHOICES = { theme: ['auto', 'light', 'dark'], lang: ['auto', 'ja', 'en'], size: ['s', 'm', 'l'], round: ['round', 'soft', 'square'], face: ['std', 'round', 'serif', 'dot', 'sys'], font: ['mono', 'sans'], web: Object.keys(ENGINES) };
 // 保存されていた値や読み込んだ値のうち、正しいものだけを使う
 function cleanSettings(s) {
   const out = Object.assign({}, DEFAULTS);
@@ -173,9 +183,12 @@ function applySettings() {
   root.dataset.size = settings.size;
   root.dataset.round = settings.round;
   root.dataset.font = settings.font;
+  root.dataset.face = settings.face;
+  if (window.loadFace) window.loadFace(settings.face);
   root.classList.toggle('no-rows', !settings.rows);
   lang = resolveLang();
   root.lang = lang;
+  fitQ();   // フォントや文字の大きさで、入力欄の高さが変わる
   applyI18n();
   syncSettingsUI();
   updateQuick();
@@ -188,6 +201,8 @@ function applyI18n() {
   for (const el of document.querySelectorAll('[data-i18n-ph]')) el.placeholder = t(el.dataset.i18nPh);
   for (const el of document.querySelectorAll('[data-i18n-title]')) { el.title = t(el.dataset.i18nTitle); el.setAttribute('aria-label', el.title); }
   for (const el of document.querySelectorAll('[data-i18n-label]')) el.setAttribute('aria-label', t(el.dataset.i18nLabel));
+  // 行き先を選ぶのは、アプリで「ウェブで検索」が出るときだけ
+  root.classList.toggle('ln-web', ln.on && !(hostInfo.launch && hostInfo.launch.web === false));
   renderSetNote();
   buildHints();
   buildQuick();
@@ -287,6 +302,7 @@ function setDrawer(name, open) {
   gearBtn.setAttribute('aria-expanded', String(!settingsEl.hidden));
   infoBtn.setAttribute('aria-expanded', String(!hintsEl.hidden));
   bmOpen.setAttribute('aria-expanded', String(!histWrap.hidden));
+  if (!settingsEl.hidden && window.loadFace) CHOICES.face.forEach(window.loadFace);   // フォントのボタンは、そのフォントで見せる
   if (!histWrap.hidden) renderBookmarks();   // 開くたびに答えを出し直す (日付などは日々変わる)
   updateQuick();
   postSize();
@@ -892,6 +908,11 @@ bmOpen.addEventListener('click', toggleBookmarks);
 // ===================== 設定・使い方 =====================
 gearBtn.addEventListener('click', () => { cmdDrawer = null; setDrawer('settings', settingsEl.hidden); });
 infoBtn.addEventListener('click', () => { cmdDrawer = null; setDrawer('help', hintsEl.hidden); });
+for (const k of CHOICES.web) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.dataset.v = k; b.textContent = ENGINES[k][0];
+  $('#webSeg').appendChild(b);
+}
 for (const seg of document.querySelectorAll('.seg')) {
   seg.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
@@ -1152,7 +1173,7 @@ function drawLaunch(fresh) {
   if (m && !m.only && m.fallback) {
     const u = urlOf(m.q);
     if (u) items.unshift({ id: 'url', kind: 'url', name: u.replace(/^https?:\/\//i, ''), sub: t('lnOpenUrl'), url: u, local: true });
-    if (!(hostInfo.launch && hostInfo.launch.web === false) && [...m.q].length >= 2 && !/^(?:[a-z]:|\\\\|%|~)/i.test(m.q)) items.push({ id: 'web', kind: 'web', name: t('lnWeb')(m.q), sub: 'Google', url: 'https://www.google.com/search?q=' + encodeURIComponent(m.q), local: true });
+    if (!(hostInfo.launch && hostInfo.launch.web === false) && [...m.q].length >= 2 && !/^(?:[a-z]:|\\\\|%|~)/i.test(m.q)) items.push({ id: 'web', kind: 'web', name: t('lnWeb')(m.q, ENGINES[settings.web][0]), sub: '', url: ENGINES[settings.web][1] + encodeURIComponent(m.q), local: true });
   }
   // 候補が主役のときも、いつもの答え (文字数など) は候補の下に小さなカードで残す。↓ でそこまで選べる
   const a = results[0];
@@ -1348,7 +1369,10 @@ post({ type: 'ready' });
 const initialQ = new URLSearchParams(location.search).get('q');
 if (initialQ) { qEl.value = initialQ; evaluate(); }
 fitQ();
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitQ);   // 文字の形が読み込まれると高さが変わる
+if (document.fonts && document.fonts.ready) {   // 文字の形が読み込まれると高さが変わる (あとから選んだフォントも)
+  document.fonts.ready.then(fitQ);
+  if (document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { fitQ(); postSize(); });
+}
 addEventListener('resize', fitQ);
 postSize();
 qEl.focus();

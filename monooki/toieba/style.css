@@ -19,7 +19,13 @@
   --tile: color-mix(in srgb, #95af9d 15%, var(--card));                /* ドット絵の下の淡い面 */
   --off: color-mix(in srgb, var(--sub) 55%, var(--card));              /* オフのスイッチ */
   --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
-  --sans: "Josefin Sans", "Zen Kaku Gothic Antique", "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", Meiryo, system-ui, sans-serif;
+  /* フォント (設定)。先頭がネットから読むもので、つながらないときは端末にある似た形の字で出す */
+  --f-std: "Josefin Sans", "Zen Kaku Gothic Antique", "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", Meiryo, system-ui, sans-serif;
+  --f-round: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "HGMaruGothicMPRO", "BIZ UDPGothic", "Yu Gothic UI", Meiryo, system-ui, sans-serif;
+  --f-serif: "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", "BIZ UDPMincho", "Noto Serif JP", "MS PMincho", serif;
+  --f-dot: "DotGothic16", "MS Gothic", "Osaka-Mono", monospace;
+  --f-sys: system-ui, "Yu Gothic UI", "Hiragino Sans", "Noto Sans JP", Meiryo, sans-serif;
+  --sans: var(--f-std);
   --checker: repeating-conic-gradient(#c9c9c9 0% 25%, #fff 0% 50%) 50% / 12px 12px;
   --fs: 1;    /* 文字の大きさ (設定) */
   --rad: 1;   /* 角の丸み (設定) */
@@ -30,6 +36,12 @@
 :root[data-round="soft"] { --rad: .45; }
 :root[data-round="square"] { --rad: .15; }
 :root[data-font="sans"] { --mono: var(--sans); }
+/* 「いつもの」以外は、数字も入力欄も選んだフォントでそろえる */
+:root[data-face="round"] { --sans: var(--f-round); --mono: var(--sans); }
+:root[data-face="serif"] { --sans: var(--f-serif); --mono: var(--sans); }
+:root[data-face="dot"] { --sans: var(--f-dot); --mono: var(--sans); font-synthesis: none; }   /* 太さは1つだけ。にせの太字だとドットがつぶれる */
+:root[data-face="sys"] { --sans: var(--f-sys); --mono: var(--sans); }
+:root[data-face="round"] .num-row, :root[data-face="serif"] .num-row, :root[data-face="dot"] .num-row, :root[data-face="sys"] .num-row, html:not(.ln-web) .web-row { display: none; }
 html.no-rows .res-rows { display: none !important; }
 html.app .web-only, html:not(.app) .app-only { display: none !important; }
 :root[data-theme="dark"] {
@@ -388,12 +400,18 @@ kbd {
 #settings { padding: 18px 26px; display: flex; flex-direction: column; gap: 14px; }
 .set-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
 .set-k { font-size: 13.5px; }
-.seg { display: inline-flex; background: var(--bg); border-radius: calc(18px * var(--rad)); padding: 3px; }
+.seg { display: inline-flex; flex-wrap: wrap; background: var(--bg); border-radius: calc(18px * var(--rad)); padding: 3px; }
 .seg button {
   border: 0; background: transparent; color: var(--sub); font-size: 12.5px;
   padding: 6px 13px; border-radius: calc(16px * var(--rad)); cursor: pointer;
 }
 .seg button[aria-pressed="true"] { background: var(--card); color: var(--ink); font-weight: 600; box-shadow: 0 0 0 1px var(--line); }
+/* フォントの名前は、そのフォントで見せる */
+[data-set="face"] [data-v="std"] { font-family: var(--f-std); }
+[data-set="face"] [data-v="round"] { font-family: var(--f-round); }
+[data-set="face"] [data-v="serif"] { font-family: var(--f-serif); }
+[data-set="face"] [data-v="dot"] { font-family: var(--f-dot); font-synthesis: none; }
+[data-set="face"] [data-v="sys"] { font-family: var(--f-sys); }
 .acc-list { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .acc {
   width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--card); cursor: pointer; padding: 0;
