@@ -1512,7 +1512,7 @@ function postHeight() {
 function postTheme() {
   if (!host) return;
   const cs = getComputedStyle(root);
-  post({ type: 'theme', bg: cs.getPropertyValue('--card').trim(), border: cs.getPropertyValue('--line').trim(), dark: root.dataset.theme === 'dark' });
+  post({ type: 'theme', bg: cs.getPropertyValue('--card').trim(), border: cs.getPropertyValue('--line').trim(), dark: root.dataset.theme === 'dark', motion: motionOn() });
 }
 function postTimers() {
   post({ type: 'timers', timers: timers.filter(x => !x.notified).map(x => ({ id: x.id, label: x.label, endAt: x.endAt })) });
