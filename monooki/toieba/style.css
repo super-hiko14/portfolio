@@ -16,7 +16,7 @@
   /* 淡い面と、文字として読める濃さのアクセント */
   --accent-soft: color-mix(in srgb, var(--accent) 17%, var(--card));
   --accent-ink: color-mix(in oklab, var(--accent) 58%, var(--ink));   /* どのテーマカラーでも 4.5:1 以上 */
-  --tile: color-mix(in srgb, #95af9d 15%, var(--card));                /* ドット絵の下の淡い面 */
+  --tile: color-mix(in srgb, var(--art-g, #95af9d) 15%, var(--card));  /* ドット絵の下の淡い面 (--art-g は art.js が入れる絵の色) */
   --off: color-mix(in srgb, var(--sub) 55%, var(--card));              /* オフのスイッチ */
   --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
   /* フォント (設定)。先頭がネットから読むもので、つながらないときは端末にある似た形の字で出す */

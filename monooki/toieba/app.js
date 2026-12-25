@@ -181,6 +181,7 @@ function luminance(hex) {
 function applySettings() {
   root.dataset.theme = settings.theme === 'dark' || (settings.theme !== 'light' && darkMq.matches) ? 'dark' : 'light';
   root.style.setProperty('--accent', settings.accent);
+  if (window.artTheme) window.artTheme(settings.accent);   // ドット絵の色も合わせる (art.js)。色は CSS の変数なので、出ている絵もすぐ変わる
   root.style.setProperty('--on-accent', luminance(settings.accent) > 0.3 ? '#2E2C28' : '#fff');   // 白文字だと 3:1 を切る明るさなら濃い文字
   const tc = document.querySelector('meta[name="theme-color"]');
   if (tc) tc.content = getComputedStyle(root).getPropertyValue('--bg').trim();
