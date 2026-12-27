@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<title>文綴</title>
+<title>カイトコ</title>
 <meta name="description" content="ブラウザだけで使える、フォントを着せかえられる書きもの帳。">
 <meta name="theme-color" content="#ffffff">
-<link rel="icon" type="image/png" href="memo_icons.png">
-<link rel="apple-touch-icon" href="memo_icons.png">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <script>
@@ -94,7 +94,7 @@ mark{color:var(--ink);background:linear-gradient(var(--ink),var(--ink)) no-repea
 .wipe button{height:44px;padding:0 14px;font-size:14px;font-weight:500}
 </style>
 <div class="page" id="list">
-<header class="top"><h1>文綴</h1><span class="state" role="status"></span><button class="ib" id="more" title="その他" aria-label="その他" aria-expanded="false"></button></header>
+<header class="top"><h1>カイトコ</h1><span class="state" role="status"></span><button class="ib" id="more" title="その他" aria-label="その他" aria-expanded="false"></button></header>
 <main id="main"></main>
 </div>
 
@@ -334,7 +334,7 @@ if(wire)wire.onmessage=async e=>{const id=e.data;let r;try{r=await disk('readonl
  if(!d||open!==id){mutate(()=>drafts.set(id,rec(r)));return}
  Object.assign(d,rec(r),{text:null});$('#title').value=d.t;growTitle();if(quill){const s=quill.getSelection();setBody(d);if(s)quill.setSelection(s,'silent')}};
 
-/* ── 前の文綴からの引き継ぎ ──
+/* ── 前の版(文綴)からの引き継ぎ ──
    前の版は localStorage に HTML で持っていた。形を変えて取り込み、元のデータには手を付けない。
    取り込んだ id と更新時刻を控えておき、前の版で書き足された分だけを次も拾う */
 const ZW=/\u200b/g;
@@ -608,7 +608,7 @@ pick.onchange=async()=>{let n=0,bad=0;const got=[];for(const f of pick.files)try
 const looks=p=>{p.item(I.font,'フォント',()=>fontPanel(p));p.append(themeSeg())};
 $('#more').onclick=()=>{const p=drop('more',$('#list'));if(!p)return;looks(p);p.item(I.open,'ファイルを読み込む',()=>{shut();pick.click()});
  if(drafts.size)p.item(I.file,'すべて書き出す',()=>{shut();const all=[...drafts.values()],t=new Date(),p2=n=>String(n).padStart(2,'0');
-  saveFile(`文綴_${t.getFullYear()}-${p2(t.getMonth()+1)}-${p2(t.getDate())}.json`,JSON.stringify({app:'fumitsuzuri',v:1,drafts:all.map(d=>({id:d.id,t:d.t,c:d.c,u:d.u,d:d.d,ops:JSON.parse(d.body)}))}));note(all.length+'件を書き出しました')})};
+  saveFile(`カイトコ_${t.getFullYear()}-${p2(t.getMonth()+1)}-${p2(t.getDate())}.json`,JSON.stringify({app:'fumitsuzuri',v:1,drafts:all.map(d=>({id:d.id,t:d.t,c:d.c,u:d.u,d:d.d,ops:JSON.parse(d.body)}))}));note(all.length+'件を書き出しました')})};
 $('#bM').onclick=()=>{const p=drop('bM');if(!p)return;
  const add=p.item;
  const done=(b,t)=>{$('.bd',b)?.remove();b.append(make(`<span class="bd">${I.ok}${t}</span>`));setTimeout(()=>$('.bd',b)?.remove(),1500)}, ng=t=>{say(t);setTimeout(()=>say(''),3000)};
