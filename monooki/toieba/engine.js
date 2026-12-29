@@ -36,6 +36,7 @@ function num(s) {
 }
 function fmt(n, sig) {
   if (typeof n !== 'number' || !isFinite(n)) return '—';
+  if (n === 0) return '0';   // 0 × -5 などの「-0」を出さない
   const a = Math.abs(n);
   if (!sig && Number.isSafeInteger(n)) return n.toLocaleString('en-US');   // 正確に表せる整数は 1 の位まで出す (丸めると答えが変わる)
   if (a !== 0 && (a >= 1e15 || a < 1e-9)) return Number(n.toPrecision(sig || 10)).toExponential();
@@ -63,7 +64,8 @@ function normalize(s) {
 }
 // 正規化で文字数が変わっていなければ、利用者が打ったままの文字を取り出す
 function rawTail(q, q0, pos) { return (q.length === q0.length ? q0 : q).slice(pos).trim(); }
-function stripMoney(s) { return s.replace(/[¥$]\s*(?=\d)/g, '').replace(/([\d兆億万千])\s*円/g, '$1'); }
+// 円のすぐあとに数字が続くときは空白を残す (5000円3割引 が 50003割引 にならないように)
+function stripMoney(s) { return s.replace(/[¥$]\s*(?=\d)/g, '').replace(/([\d兆億万千])\s*円(?=\d)/g, '$1 ').replace(/([\d兆億万千])\s*円/g, '$1'); }
 
 // ===================== 計算 =====================
 const FN = {
@@ -400,15 +402,22 @@ function tryPercent(q0) {
   let q = stripMoney(q0).replace(/パーセント|percent/gi, '%');
   // 2割5分 → 25%
   q = q.replace(/(\d+(?:\.\d+)?)割(?:(\d)分)?/g, (m, a, b) => (parseFloat(a) * 10 + (b ? +b : 0)) + '%');
-  const N = '(' + JN + ')', P = '(\\d+(?:\\.\\d+)?)\\s*%';
+  // 金額は、数字の並びの途中で切らない (30%引 を「3」と「0%引」に読まない)
+  const D = '\\d[\\d,]*(?:\\.\\d+)?(?!\\d|[.,]\\d)';
+  const N = '(' + D + '(?:[兆億万千](?:' + D + ')?)*)', P = '(\\d+(?:\\.\\d+)?)\\s*%';
   const rx = (s) => new RegExp(s, 'i');
   let m;
-  if ((m = q.match(rx('^' + N + '\\s*(?:の|から|を)?\\s*' + P + '\\s*(?:引き?|びき|オフ|off|割引|値引き?|減|ダウン|down|discount)$'))))
+  if ((m = q.match(rx('^' + N + '\\s*(?:の|から|を)?\\s*' + P + '\\s*(?:引き?|びき|オフ|off|割引き?|値引き?|減|ダウン|down|discount)$'))))
     return pctChange(num(m[1]), -(+m[2]));
-  if ((m = q.match(rx('^' + P + '\\s*(?:引き?|びき|オフ|off|割引|値引き?)\\s*(?:で|の|of)?\\s*' + N + '$'))))
+  if ((m = q.match(rx('^' + P + '\\s*(?:引き?|びき|オフ|off|割引き?|値引き?)\\s*(?:で|の|of)?\\s*' + N + '$'))))
     return pctChange(num(m[2]), -(+m[1]));
   if ((m = q.match(rx('^' + N + '\\s*(?:の|に|を)?\\s*' + P + '\\s*(?:増し?|まし|アップ|up|増|上乗せ|プラス|markup)$'))))
     return pctChange(num(m[1]), +m[2]);
+  // 「3割引」だけなら、何倍になるか
+  if ((m = q.match(rx('^' + P + '\\s*(?:引き?|びき|オフ|off|割引き?|値引き?|減|ダウン|down|discount)$'))))
+    return +m[1] <= 100 ? pctOnly(-(+m[1])) : null;
+  if ((m = q.match(rx('^' + P + '\\s*(?:増し?|まし|アップ|up|増|上乗せ|markup)$'))))
+    return pctOnly(+m[1]);
   if ((m = q.match(rx('^' + N + '\\s*([+\\-])\\s*' + P + '$'))))
     return pctChange(num(m[1]), m[2] === '+' ? +m[3] : -(+m[3]));
   if ((m = q.match(rx('^' + N + '\\s*の\\s*' + P + '\\s*(?:は|って)?\\s*(?:いくら|いくつ|何)?[?]?$'))))
@@ -418,6 +427,7 @@ function tryPercent(q0) {
   if ((m = q.match(rx('^' + N + '\\s*(?:は|って)\\s*' + N + '\\s*の\\s*何\\s*(?:%|割)\\s*[?]?$'))) ||
       (m = q.match(rx('^' + N + '\\s*(?:is what % of|is what percentage of|as a % of|out of)\\s*' + N + '\\s*[?]?$')))) {
     const a = num(m[1]), b = num(m[2]);
+    if (!b) return pctNone(L('割合', 'Ratio'));
     return { kind: 'percent', label: L('割合', 'Ratio'), big: fmt(a / b * 100) + ' %',
       rows: [[L(fmt(b) + ' を 100% とすると', fmt(b) + ' = 100%'), L(fmt(a) + ' は ' + fmt(a / b * 100) + '%', fmt(a) + ' = ' + fmt(a / b * 100) + '%')],
              [L('残り', 'Remaining'), fmt(100 - a / b * 100) + ' %']] };
@@ -425,6 +435,7 @@ function tryPercent(q0) {
   if ((m = q.match(rx('^' + N + '\\s*(?:から|→|->)\\s*' + N + '\\s*(?:は|って)?\\s*何\\s*%\\s*(?:増減|増|減|アップ|ダウン|変化)?\\s*[?]?$'))) ||
       (m = q.match(rx('^%\\s*change\\s*(?:from\\s*)?' + N + '\\s*(?:to|→|->)\\s*' + N + '$')))) {
     const a = num(m[1]), b = num(m[2]), r = (b - a) / a * 100;
+    if (!a) return pctNone(L('増減率', 'Percent change'));
     return { kind: 'percent', label: L('増減率', 'Percent change'), big: (r > 0 ? '+' : '') + fmt(r) + ' %',
       rows: [[L('差分', 'Difference'), (b - a > 0 ? '+' : '') + fmt(b - a)], [L('倍率', 'Ratio'), fmt(b / a) + L(' 倍', '×')]] };
   }
@@ -452,9 +463,18 @@ function tryPercent(q0) {
   }
   return null;
 }
+// 0% 引きは -0 で来るので、増しと取りちがえない
+function pctLabel(p) { return p < 0 || Object.is(p, -0) ? L(fmt(-p) + '% 引き', fmt(-p) + '% off') : L(fmt(p) + '% 増し', '+' + fmt(p) + '%'); }
+function pctOnly(p) {
+  return { kind: 'percent', label: pctLabel(p), big: L(fmt((100 + p) / 100) + ' 倍', '× ' + fmt((100 + p) / 100)),
+    rows: [[L('1,000 なら', 'For 1,000'), fmt(10 * (100 + p))]] };
+}
+function pctNone(label) {
+  return { kind: 'percent', label, big: L('答えがありません', 'Undefined'), rows: [[L('メモ', 'Note'), L('0 をもとにした割合は出せません', 'A percentage of zero has no value')]] };
+}
 function pctChange(base, p) {
   const r = base * (1 + p / 100);
-  return { kind: 'percent', label: p >= 0 ? L(fmt(p) + '% 増し', '+' + fmt(p) + '%') : L(fmt(-p) + '% 引き', fmt(-p) + '% off'),
+  return { kind: 'percent', label: pctLabel(p),
     big: fmt(r), rows: [[L('差分', 'Difference'), fmt(Math.abs(r - base))], [L('元の値', 'Original'), fmt(base)]] };
 }
 function pctOf(base, p) {
