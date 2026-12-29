@@ -115,7 +115,8 @@ mark{color:var(--ink);background:linear-gradient(var(--ink),var(--ink)) no-repea
 .ib:is([aria-pressed=true],[aria-expanded=true]) .dr{stroke-dashoffset:0}
 #cnt{font-size:13px;color:var(--sub);white-space:nowrap;padding:0 4px 0 16px}
 #bZ{display:none}.fo #bZ{display:grid;animation:fade .2s}
-article{max-width:680px;margin:0 auto;padding:32px 20px 45vh}
+article{max-width:680px;margin:0 auto;padding:32px 20px 0}
+#tail{height:45vh;cursor:text}
 .tt{position:relative;display:grid;transform-origin:0 0}
 .tt>*{grid-area:1/1;font-size:26px;font-weight:700;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
 .tt textarea{display:block;width:100%;resize:none;overflow:hidden}
@@ -152,6 +153,14 @@ article{max-width:680px;margin:0 auto;padding:32px 20px 45vh}
 .ql-editor li[data-list=ordered].ql-indent-1>.ql-ui::before{content:counter(b) "."}
 .ql-editor li[data-list=ordered][class*=ql-indent]:not(.ql-indent-1)>.ql-ui::before{content:counter(c) "."}
 .ql-editor.ql-blank::before{content:attr(data-placeholder);position:absolute;color:var(--sub);pointer-events:none}
+/* 変換中の字と「本文」が重ならないようにする */
+#ed.ime .ql-blank::before{content:none}
+/* チェックリスト。四角のまわりまで押せる */
+.ql-editor li:is([data-list=checked],[data-list=unchecked])>.ql-ui{position:absolute;left:-12px;top:0;width:36px;height:1.95em;cursor:pointer;-webkit-user-select:none;user-select:none}
+.ql-editor li:is([data-list=checked],[data-list=unchecked])>.ql-ui::before{content:"";left:12px;top:calc(.975em - 8px);width:16px;height:16px;border:1.5px solid var(--icon);border-radius:5px;transition:background-color .2s}
+.ql-editor li[data-list=checked]{color:var(--sub);text-decoration:line-through 1px}
+.ql-editor li[data-list=checked]>.ql-ui::before{background:var(--sub);border-color:var(--sub)}
+.ql-editor li[data-list=checked]>.ql-ui::after{content:"";position:absolute;left:17.5px;top:calc(.975em - 5px);width:5px;height:8px;border:solid var(--bg);border-width:0 1.75px 1.75px 0;transform:rotate(42deg)}
 ::highlight(hit){text-decoration:underline 1.5px #999}
 ::highlight(now){background-color:#f5f5f5;text-decoration:underline 2px #1a1a1a}
 [data-theme=dark] ::highlight(hit){text-decoration:underline 1.5px #858585}
@@ -225,7 +234,7 @@ article{max-width:680px;margin:0 auto;padding:32px 20px 45vh}
 <div class="fr"><input id="fr" aria-label="置換" placeholder="置換" autocomplete="off"><button class="tx" id="r1">置換</button><button class="tx" id="ra">すべて置換</button></div>
 </div></div></div>
 </div>
-<article><div class="tt" id="tt"><div></div><textarea id="title" rows="1" aria-label="タイトル" placeholder="タイトル"></textarea></div><div class="trl" id="trl"></div><div class="wait" id="wait" hidden></div><div id="ed"></div></article>
+<article><div class="tt" id="tt"><div></div><textarea id="title" rows="1" enterkeyhint="next" aria-label="タイトル" placeholder="タイトル"></textarea></div><div class="trl" id="trl"></div><div class="wait" id="wait" hidden></div><div id="ed"></div><div id="tail"></div></article>
 <div id="rail" aria-hidden="true"></div><div id="rl" aria-hidden="true"></div>
 </div>
 
@@ -251,9 +260,17 @@ nav::-webkit-scrollbar{display:none}
 #add svg{width:24px;height:24px}
 #toast{position:absolute;left:0;bottom:calc(100% + 8px);display:flex;align-items:center;height:47px;padding-left:18px;border-radius:99px;font-size:14px;animation:rise .32s var(--glide)}
 #toast button{display:flex;align-items:center;gap:8px;height:44px;padding:0 16px;font-weight:500}
+/* スマホでキーボードが出ているあいだは、下のバーを薄くしてキーボードのすぐ上に付ける */
+.bar,.dock{-webkit-user-select:none;user-select:none}.bar input,.dock input{-webkit-user-select:text;user-select:text}
+.kb .dock{padding:0 8px 6px}.kb .dock::before{inset:20px 0 0}
+.kb nav{height:50px;padding:1.5px 6px;border-radius:25px}.kb .nh{top:1.5px;border-radius:22px}.kb #add{width:50px;height:50px}
+.kb .pop{max-height:calc(var(--see,60vh) - 76px)}
+#gauge{position:fixed;inset:0;z-index:-1;visibility:hidden;pointer-events:none}
+.it button:disabled{color:var(--ph)}
 button svg{transition:scale .2s var(--glide)}button:active svg{scale:.84}
 @media(hover:hover){#add:hover{background:var(--fill)}}
 </style>
+<div id="gauge" aria-hidden="true"></div>
 <div class="dock" id="dock"><div>
 <nav id="nav" aria-label="表示"><div class="nh"></div></nav>
 <nav id="fmt" aria-label="書式" hidden><div class="nh"></div></nav>
@@ -294,6 +311,10 @@ const I={
  h3:svg('<path d="M8 8v9M16 8v9M8 12.500h8"/>'),
  q:svg('<path d="M5 5v14M10 9h9M10 15h6"/>'),
  ul:svg('<path d="M4.500 7H7M4.500 12H7M4.500 17H7M11 7h9M11 12h9M11 17h9"/>'),
+ ck:svg('<rect x="4" y="4.500" width="15" height="15" rx="4"/><path d="M8 12l2.800 2.800L15.500 9.500"/>'),
+ redo:svg('<path d="M16 5l4 4-4 4M20 9H10a5.500 5.500 0 0 0 0 11h3"/>'),
+ pin:svg('<path d="M8 4h8M9.500 4v6L6.500 14h11l-3-4V4M12 14v6"/>'),
+ share:svg('<path d="M12 14V4M8 7.500L12 4l4 3.500M8 10.500H6.500V20h11v-9.500H16"/>'),
  hr:svg('<path d="M4 12h16"/><path d="M8 6h8M8 18h8" style="stroke:var(--ph)"/>'),
  b:svg(`<path d="M8 4.500h4.800a3.200 3.200 0 0 1 0 6.500H8zM8 11h5.500a3.250 3.250 0 0 1 0 6.500H8z" stroke-width="2.300"/><path ${D} d="M5 21h14"/>`),
  i:svg(`<path d="M10.500 4.500h6M7.500 17.500h6M13.700 4.500l-3.400 13"/><path ${D} d="M5 21h14"/>`),
@@ -308,7 +329,7 @@ for(const[i,k]of[['ret','ret'],['fc','x'],['bZ','zen'],['bT','toc'],['bM','more'
    このブラウザの IndexedDB に 1 件ずつ保存する。dirty は、まだ書き込みが済んでいないもの */
 const drafts=new Map(), dirty=new Set();
 let view='all', q='', open=null, loaded=false, frozen=null;
-const meta=r=>({t:String(r.t??''),x:String(r.x??''),n:+r.n||0,c:+r.c||Date.now(),u:+r.u||0,d:+r.d||0});
+const meta=r=>({t:String(r.t??''),x:String(r.x??''),n:+r.n||0,c:+r.c||Date.now(),u:+r.u||0,d:+r.d||0,p:+r.p||0});
 const store={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}},del:k=>{try{localStorage.removeItem(k)}catch{}}};
 let idb=null;
 const openIDB=()=>new Promise((ok,ng)=>{const r=indexedDB.open('fumitsuzuri',1);r.onupgradeneeded=()=>r.result.createObjectStore('d',{keyPath:'id'});r.onsuccess=()=>{idb=r.result;idb.onclose=()=>idb=null;ok()};r.onerror=()=>ng(r.error);setTimeout(ng,4000)});
@@ -324,7 +345,9 @@ let again=0;
 const keep=id=>{const d=drafts.get(id),u=d?.u;return disk('readwrite',s=>d?s.put({id,...meta(d),body:d.body}):s.delete(id)).then(()=>{if(drafts.get(id)?.u===u)dirty.delete(id);if(!dirty.size){store.del('fumi.last');say('')}wire?.postMessage(id);return true},
  e=>{say(e?.name==='QuotaExceededError'?'保存先がいっぱいです':'保存できていません');clearTimeout(again);again=setTimeout(flush,12000);return false})};
 const flush=()=>{for(const id of dirty)keep(id)};
-function touch(d){d.u=Math.max(Date.now(),d.u+1);dirty.add(d.id);keep(d.id)}
+/* 長く開かないあいだにブラウザが片づけてしまわないよう、残しておいてほしいと頼む。Firefox は確認の窓が出るので頼まない */
+let asked=false;const stay=()=>{if(asked||/firefox/i.test(navigator.userAgent))return;asked=true;navigator.storage?.persist?.().catch(()=>{})};
+function touch(d){stay();d.u=Math.max(Date.now(),d.u+1);dirty.add(d.id);keep(d.id)}
 function purge(id){drafts.delete(id);dirty.delete(id);keep(id)}
 /* ほかのタブで書いた分を取り込む。こちらに書きかけがあれば触らない */
 const wire=window.BroadcastChannel?new BroadcastChannel('fumitsuzuri'):null;
@@ -386,14 +409,20 @@ function era(t){const now=new Date(),k=Math.round((day(now)-day(t))/864e5),d=new
 const plain=d=>{if(d.text==null&&d.body!=null){try{d.text=JSON.parse(d.body).map(o=>typeof o.insert==='string'?o.insert:'\n').join('')}catch{d.text=''}}return d.text||''};
 const fzu=d=>frozen?.id===d.id?frozen.u:d.u;
 function norm(s){let o='',m=[];[...s].reduce((i,c)=>{for(const x of c.normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g,k=>String.fromCharCode(k.charCodeAt(0)-96))){o+=x;for(let j=0;j<x.length;j++)m.push(i)}return i+c.length},0);m.push(s.length);return{o,m}}
-function hit(s){const k=norm(q.trim()).o;if(!k||view!=='search')return esc(s);const{o,m}=norm(s);let r='',p=0,i=o.indexOf(k);
- while(i>=0){const a=m[i];let e=i+k.length;while(e<m.length-1&&m[e]===m[e-1])e++;const b=m[e];r+=esc(s.slice(p,a))+'<mark>'+esc(s.slice(a,b))+'</mark>';p=b;i=o.indexOf(k,e)}return r+esc(s.slice(p))}
+/* 空白で区切ると、すべての言葉をふくむメモにしぼる */
+const words=()=>[...new Set(norm(q).o.split(/\s+/).filter(Boolean))];
+/* 見つかった範囲を [はじまり, おわり] で返す。重なりはつなぐ */
+function spans(s,W){const{o,m}=norm(s),R=[];for(const k of W)for(let i=o.indexOf(k);i>=0;){let e=i+k.length;while(e<m.length-1&&m[e]===m[e-1])e++;R.push([m[i],m[e]]);i=o.indexOf(k,e)}
+ return R.sort((a,b)=>a[0]-b[0]).reduce((a,x)=>{const l=a[a.length-1];if(l&&x[0]<=l[1])l[1]=Math.max(l[1],x[1]);else a.push(x);return a},[])}
+function hit(s){if(view!=='search')return esc(s);let r='',p=0;for(const[a,b]of spans(s,words())){r+=esc(s.slice(p,a))+'<mark>'+esc(s.slice(a,b))+'</mark>';p=b}return r+esc(s.slice(p))}
 function sections(){
  const live=[...drafts.values()].filter(d=>!d.d).sort((a,b)=>fzu(b)-fzu(a)),row=d=>({k:'n:'+d.id,d});
  if(view==='trash'){const r=[...drafts.values()].filter(d=>d.d).sort((a,b)=>b.d-a.d).map(row);return r.length?[{k:'trash',rows:r}]:[]}
- const key=norm(q.trim()).o;
- if(view==='search'&&key){const r=[];for(const d of live){const t=plain(d),{o,m}=norm(t),i=o.indexOf(key);if(i>=0){const a=Math.max(0,t.lastIndexOf('\n',m[i])+1,m[i]-10);r.push({...row(d),cap:t.slice(a,a+90).split('\n')[0]})}else if(norm(d.t).o.includes(key))r.push(row(d))}return r.length?[{k:'hit',rows:r}]:[]}
- const g=new Map();for(const d of live){const l=era(fzu(d));g.has(l)?g.get(l).push(row(d)):g.set(l,[row(d)])}
+ const W=words();
+ if(view==='search'&&W.length){const r=[];for(const d of live){const t=plain(d),{o}=norm(t),T=norm(d.t).o;if(!W.every(k=>o.includes(k)||T.includes(k)))continue;const at=spans(t,W)[0]?.[0];
+  if(at>=0){const a=Math.max(0,t.lastIndexOf('\n',at-1)+1,at-10);r.push({...row(d),cap:t.slice(a,a+90).split('\n')[0]})}else r.push(row(d))}return r.length?[{k:'hit',rows:r}]:[]}
+ const g=new Map(),top=live.filter(d=>d.p);if(top.length)g.set('ピン留め',top.map(row));
+ for(const d of live)if(!d.p){const l=era(fzu(d));g.has(l)?g.get(l).push(row(d)):g.set(l,[row(d)])}
  return[...g].map(([label,rows])=>({k:label,label,rows}));
 }
 const rowEls=new Map(), secEls=new Map();
@@ -461,24 +490,34 @@ function boot(){
  const head=l=>(n,d)=>d.compose(new Delta().retain(d.length(),{header:l}));
  quill.clipboard.addMatcher('H1',head(2));for(const h of['H4','H5','H6'])quill.clipboard.addMatcher(h,head(3));
  quill.root.setAttribute('aria-label','本文');quill.root.lang='ja';
- quill.on('text-change',(d,o,src)=>{if(src==='silent')return;edited=true;clearTimeout(ct);ct=setTimeout(commit,500);if(src==='user')requestAnimationFrame(shorthand);later()});
- quill.on('selection-change',r=>{if(r){lastRange=r;dock.classList.remove('away')}bar();caret()});
- quill.root.addEventListener('compositionend',()=>setTimeout(shorthand));
+ /* Quill が送る先を、キーボードと下のバーに隠れない範囲に合わせる */
+ quill.scrollRectIntoView=r=>reveal(r.top,r.bottom);
+ /* カーソルの場所は、打っただけのときもここで控える(selection-change は打っても来ない) */
+ quill.on('editor-change',(t,r)=>{if(t==='selection-change'&&r&&open)lastRange=r});
+ quill.on('text-change',(d,o,src)=>{if(src==='silent')return;edited=true;clearTimeout(ct);ct=setTimeout(commit,500);setTimeout(tools);if(src==='user')requestAnimationFrame(shorthand);later()});
+ quill.on('selection-change',r=>{if(r)dock.classList.remove('away');bar();caret()});
+ quill.root.addEventListener('compositionstart',()=>$('#ed').classList.add('ime'));
+ quill.root.addEventListener('compositionend',()=>{setTimeout(shorthand);setTimeout(()=>{if(!composing())$('#ed').classList.remove('ime')})});
+ quill.root.addEventListener('input',()=>requestAnimationFrame(follow));
 }
+const composing=()=>!!quill?.composition?.isComposing;
+/* 本文の下の空いた所を押したら、最後の行から書ける */
+$('#tail').onclick=()=>{if(!quill||$('#ed').hidden)return;quill.setSelection(quill.getLength()-1,0,'user')};
 function reflow(fn){if(still.matches||$('#ed').hidden){fn();return}
  const H=innerHeight,was=new Map();for(const e of quill.root.children){const r=e.getBoundingClientRect();if(r.bottom>-200&&r.top<H+200)was.set(e,r.top)}
  const y=scrollY;fn();const dy=scrollY-y;
  for(const e of quill.root.children){const r=e.getBoundingClientRect();if(r.bottom<-200)continue;if(r.top>H+200)break;const b=was.get(e);
   if(b==null){if(e.tagName!=='HR')e.animate({opacity:[.3,1]},{duration:320,easing:'ease'})}else{const d=b-dy-r.top;if(Math.abs(d)>.5&&Math.abs(d)<400)e.animate({transform:[`translateY(${d}px)`,'none']},{duration:320,easing:GL})}}}
-/* 行頭の「## 」「> 」「---」を書式に変える。全角でもよい */
+/* 行頭の「## 」「> 」「- 」「[] 」「---」を書式に変える。全角でもよい。iPhone は「--」を「—」に変えるので、それも見る */
 function shorthand(){
- const r=quill.getSelection();if(!r||r.length||quill.composition?.isComposing)return;const[line,off]=quill.getLine(r.index);if(!line)return;
+ const r=quill.getSelection();if(!r||r.length||composing())return;const[line,off]=quill.getLine(r.index);if(!line)return;
  const f=quill.getFormat(r.index);if(f.list||f.blockquote||f.header)return;const at=r.index-off,s=quill.getText(at,off);
  let m;const cutTo=(n,fn)=>{quill.history.cutoff();reflow(()=>{quill.deleteText(at,n,'user');fn()});quill.history.cutoff()};
  if(m=s.match(/^([#\uff03]{1,3})[ \u3000]$/))cutTo(off,()=>quill.formatLine(at,1,'header',m[1].length>2?3:2,'user'));
  else if(/^[>\uff1e][ \u3000]$/.test(s))cutTo(off,()=>quill.formatLine(at,1,'blockquote',true,'user'));
  else if(/^[-\uff0d][ \u3000]$/.test(s))cutTo(off,()=>quill.formatLine(at,1,'list','bullet','user'));
- else if(/^(---|\uff0d{3}|\u30fc{3})$/.test(s)&&line.length()===4)cutTo(3,()=>rule(at));
+ else if(/^[[\uff3b][ \u3000]?[\]\uff3d][ \u3000]$/.test(s))cutTo(off,()=>quill.formatLine(at,1,'list','unchecked','user'));
+ else if(/^(---|\u2014-|\uff0d{3}|\u30fc{3})$/.test(s)&&line.length()===off+1)cutTo(off,()=>rule(at));
 }
 function rule(at){quill.insertEmbed(at,'hr',true,'user');quill.setSelection(at+1,'silent');bar()}
 const count=s=>[...s.replace(/\s/g,'')].length;
@@ -521,7 +560,29 @@ let sf=0;addEventListener('scroll',()=>{if(open&&!sf)sf=requestAnimationFrame(()
 const fs=document.createElement('style');document.head.append(fs);let ci=-1;
 function caret(){if(!B.classList.contains('fo')||!quill)return;const r=quill.getSelection();if(!r)return;let n=quill.getLeaf(r.index)[0]?.domNode;while(n&&n.parentNode!==quill.root)n=n.parentNode;if(!n)return;
  const i=[...quill.root.children].indexOf(n)+1;if(i!==ci){ci=i;fs.textContent=`.fo .ql-editor>:nth-child(${i}){opacity:1}`}
- if(r.length||quill.composition?.isComposing&&0)return;const b=quill.getBounds(r.index);if(!b)return;const y=$('#ed').getBoundingClientRect().top+b.top-(visualViewport?.height||innerHeight)*.42;if(Math.abs(y)>12)glide(y)}
+ if(r.length)return;const b=spot()||quill.getBounds(r.index);if(!b)return;const v=sight(),y=b.top-v.top-(v.bottom-v.top)*.42;
+ if(touchy.matches){if(Math.abs(y)>30)scrollBy({top:y,behavior:'instant'})}else if(Math.abs(y)>12)glide(y)}
+/* ── 見えている範囲とカーソル ──
+   iPhone はキーボードが出てもページの高さが変わらず、見える範囲だけが縮んで上下にずれる。
+   画面いっぱいの見えない板(#gauge)の位置から、いま見えている上下の端を割り出す */
+const touchy=matchMedia('(pointer:coarse)'), vv=window.visualViewport;
+const typable=e=>!!e&&(!!e.closest('[contenteditable=true]')||/^(INPUT|TEXTAREA)$/.test(e.tagName));
+let kb=false;
+function sight(){const g=$('#gauge').getBoundingClientRect();if(!vv||vv.scale>1.01)return{top:g.top,bottom:g.bottom,full:g.bottom,shrunk:0};const top=g.top+vv.offsetTop;return{top,bottom:Math.min(g.bottom,top+vv.height),full:g.bottom,shrunk:g.height-vv.height}}
+function seat(){const v=sight(),on=v.shrunk>120&&typable(document.activeElement),k=on?Math.max(0,v.full-v.bottom):0;
+ dock.style.transform=k?`translateY(${-k}px)`:'';$('#bar').style.top=on&&vv.offsetTop>0?vv.offsetTop+'px':'';root.style.setProperty('--see',v.bottom-v.top+'px');
+ if(on!==kb){kb=on;B.classList.toggle('kb',on);layDock();if(on)follow()}}
+let st=0,sq=0;const reseat=()=>{if(!sq)sq=requestAnimationFrame(()=>{sq=0;seat()});clearTimeout(st);st=setTimeout(seat,140)};
+if(vv){vv.addEventListener('resize',()=>{reseat();if(touchy.matches)requestAnimationFrame(()=>requestAnimationFrame(follow))});vv.addEventListener('scroll',reseat);addEventListener('scroll',()=>{if(kb)reseat()},{passive:true})}
+for(const e of['focusin','focusout'])addEventListener(e,()=>{if(!touchy.matches)return;reseat();setTimeout(seat,420)});
+/* カーソルの場所。変換中でも、空の行でも取れるように画面から直に測る */
+function spot(){const s=getSelection(),n=s?.focusNode;if(!s?.isCollapsed||!n||!quill?.root.contains(n))return null;const r=document.createRange(),o=s.focusOffset,last=()=>[...r.getClientRects()].filter(x=>x.height).pop();
+ r.setStart(n,o);r.collapse(true);let b=last();if(!b&&n.nodeType===3&&o){r.setStart(n,o-1);r.setEnd(n,o);b=last()}
+ if(!b){const e=n.nodeType===1?n.childNodes[o]||n:n.parentNode;b=(e.nodeType===1&&e.nodeName!=='BR'?e:e.parentNode).getBoundingClientRect()}return b.height?b:null}
+/* 上のバーと、キーボードの上の下のバーに隠れないところまで、すっと送る */
+function reveal(top,bottom){const v=sight(),bar=$('#bar'),lo=v.top+(bar.classList.contains('away')?0:bar.offsetHeight)+10,hi=v.bottom-$('nav:not([hidden])',dock).offsetHeight-(kb?20:61);
+ const y=bottom>hi?Math.min(bottom-hi,top-v.top-10):top<lo?top-lo:0;if(Math.abs(y)>=1)scrollBy({top:y,behavior:'instant'})}
+function follow(){if(!open||!quill?.hasFocus())return;if(B.classList.contains('fo')){caret();return}const b=spot();if(b)reveal(b.top,b.bottom)}
 $('#bZ').onclick=()=>{const on=B.classList.toggle('fo');$('#bZ').setAttribute('aria-pressed',on);ci=-1;shut();unveil();if(on){findBar(false);if(!quill.hasFocus())quill.setSelection(lastRange||{index:0,length:0});caret()}else B.classList.remove('typing')};
 for(const e of['pointermove','pointerdown','wheel'])addEventListener(e,x=>{if(x.pointerType==='mouse'&&e==='pointermove'&&!x.movementX&&!x.movementY)return;B.classList.remove('typing')},{passive:true});
 
@@ -590,30 +651,33 @@ addEventListener('storage',e=>{if(e.key==='fumi.look'&&e.newValue){Object.assign
 
 const LINK=/^(https?:|mailto:)/i;
 function cleanOps(o){if(!Array.isArray(o))return null;const out=[];for(const x of o){if(x?.insert?.hr){out.push({insert:{hr:true}});continue}if(typeof x?.insert!=='string'||!x.insert)continue;
-  const a=x.attributes||{},b={};if(a.header)b.header=a.header===2||a.header===1?2:3;if(a.blockquote)b.blockquote=true;if(a.list)b.list=a.list==='ordered'?'ordered':'bullet';if(a.list&&a.indent>0)b.indent=Math.min(8,a.indent|0);if(a.bold)b.bold=true;if(a.italic)b.italic=true;if(a.underline)b.underline=true;if(a.strike)b.strike=true;if(typeof a.link==='string'&&LINK.test(a.link))b.link=a.link;
+  const a=x.attributes||{},b={};if(a.header)b.header=a.header===2||a.header===1?2:3;if(a.blockquote)b.blockquote=true;if(a.list)b.list=/^(ordered|checked|unchecked)$/.test(a.list)?a.list:'bullet';if(a.list&&a.indent>0)b.indent=Math.min(8,a.indent|0);if(a.bold)b.bold=true;if(a.italic)b.italic=true;if(a.underline)b.underline=true;if(a.strike)b.strike=true;if(typeof a.link==='string'&&LINK.test(a.link))b.link=a.link;
   out.push(Object.keys(b).length?{insert:x.insert,attributes:b}:{insert:x.insert})}
  const l=out[out.length-1];if(!l||typeof l.insert!=='string'||!l.insert.endsWith('\n'))out.push({insert:'\n'});return out}
 const deep=s=>{const n=Math.min(8,s.replace(/\t/g,'  ').length>>1);return n?{indent:n}:{}};
 function fromText(text,name,isMd){let t='',ops=[];const inl=s=>{const re=/\*\*(.+?)\*\*|~~(.+?)~~|\[([^\]]+)\]\(([^)\s]+)\)|<u>(.+?)<\/u>|\*([^*\s][^*]*)\*/g;let p=0,m;while(m=re.exec(s)){if(m.index>p)ops.push({insert:s.slice(p,m.index)});ops.push(m[1]?{insert:m[1],attributes:{bold:true}}:m[2]?{insert:m[2],attributes:{strike:true}}:m[3]?{insert:m[3],attributes:{link:m[4]}}:m[5]?{insert:m[5],attributes:{underline:true}}:{insert:m[6],attributes:{italic:true}});p=re.lastIndex}if(p<s.length)ops.push({insert:s.slice(p)})};
  for(const line of text.replace(/^\ufeff/,'').replace(/\r\n?/g,'\n').split('\n')){if(!isMd){if(line)ops.push({insert:line});ops.push({insert:'\n'});continue}
   let m;if(!line.trim())continue;if(!t&&!ops.length&&(m=line.match(/^#\s+(.+)/))){t=m[1];continue}if(/^\s*([-*_])(\s*\1){2,}\s*$/.test(line)){ops.push({insert:{hr:true}});continue}
-  let a=null,b=line;if(m=line.match(/^(#{1,6})\s+(.*)/)){a={header:m[1].length<3?2:3};b=m[2]}else if(m=line.match(/^>\s?(.*)/)){a={blockquote:true};b=m[1]}else if(m=line.match(/^(\s*)[-*+]\s+(.*)/)){a={list:'bullet',...deep(m[1])};b=m[2]}else if(m=line.match(/^(\s*)\d+[.)]\s+(.*)/)){a={list:'ordered',...deep(m[1])};b=m[2]}
+  let a=null,b=line;if(m=line.match(/^(#{1,6})\s+(.*)/)){a={header:m[1].length<3?2:3};b=m[2]}else if(m=line.match(/^>\s?(.*)/)){a={blockquote:true};b=m[1]}else if(m=line.match(/^(\s*)[-*+]\s+\[([ xX])\]\s+(.*)/)){a={list:m[2]===' '?'unchecked':'checked',...deep(m[1])};b=m[3]}else if(m=line.match(/^(\s*)[-*+]\s+(.*)/)){a={list:'bullet',...deep(m[1])};b=m[2]}else if(m=line.match(/^(\s*)\d+[.)]\s+(.*)/)){a={list:'ordered',...deep(m[1])};b=m[2]}
   inl(b);ops.push(a?{insert:'\n',attributes:a}:{insert:'\n'})}
  return{t:t||name,ops}}
 function addDraft(r,ops){const body=JSON.stringify(cleanOps(ops)||[{insert:'\n'}]),same=drafts.get(r.id);if(same&&same.body===body&&same.t===r.t)return'';
- const d={id:!r.id||same||!/^[a-z0-9]{6,40}$/.test(r.id)?uid():r.id,...meta({t:r.t,c:r.c,u:r.u||Date.now(),d:r.d}),body},s=plain(d);d.n=count(s);d.x=s.trim().split('\n').filter(l=>l.trim()).slice(0,2).join(' ').slice(0,120);drafts.set(d.id,d);dirty.add(d.id);return d.id}
+ const d={id:!r.id||same||!/^[a-z0-9]{6,40}$/.test(r.id)?uid():r.id,...meta({t:r.t,c:r.c,u:r.u||Date.now(),d:r.d,p:r.p}),body},s=plain(d);d.n=count(s);d.x=s.trim().split('\n').filter(l=>l.trim()).slice(0,2).join(' ').slice(0,120);drafts.set(d.id,d);dirty.add(d.id);return d.id}
 const pick=make('<input type="file" id="pick" accept=".json,.md,.markdown,.txt" multiple hidden>');document.body.append(pick);
-pick.onchange=async()=>{let n=0,bad=0;const got=[];for(const f of pick.files)try{const s=await f.text();if(/\.json$/i.test(f.name)){const j=JSON.parse(s),old=Array.isArray(j)?j:j.pages;if(Array.isArray(old)){for(const p of pagesOf(old))got.push(fromPage(p));continue}if(!Array.isArray(j.drafts))throw 0;for(const r of j.drafts)if(r&&cleanOps(r.ops))got.push([{id:String(r.id||''),t:String(r.t||''),c:r.c,u:r.u,d:r.d},r.ops])}else{const r=fromText(s,f.name.replace(/\.[^.]+$/,''),!/\.txt$/i.test(f.name));got.push([{t:r.t,c:f.lastModified},r.ops])}}catch{bad++}
+pick.onchange=async()=>{let n=0,bad=0;const got=[];for(const f of pick.files)try{const s=await f.text();if(/\.json$/i.test(f.name)){const j=JSON.parse(s),old=Array.isArray(j)?j:j.pages;if(Array.isArray(old)){for(const p of pagesOf(old))got.push(fromPage(p));continue}if(!Array.isArray(j.drafts))throw 0;for(const r of j.drafts)if(r&&cleanOps(r.ops))got.push([{id:String(r.id||''),t:String(r.t||''),c:r.c,u:r.u,d:r.d,p:r.p},r.ops])}else{const r=fromText(s,f.name.replace(/\.[^.]+$/,''),!/\.txt$/i.test(f.name));got.push([{t:r.t,c:f.lastModified},r.ops])}}catch{bad++}
  pick.value='';mutate(()=>{for(const[r,o]of got)if(addDraft(r,o))n++});flush();note(bad?'読み込めないファイルがありました':n?n+'件を読み込みました':'新しいメモはありませんでした')};
 const looks=p=>{p.item(I.font,'フォント',()=>fontPanel(p));p.append(themeSeg())};
 $('#more').onclick=()=>{const p=drop('more',$('#list'));if(!p)return;looks(p);p.item(I.open,'ファイルを読み込む',()=>{shut();pick.click()});
  if(drafts.size)p.item(I.file,'すべて書き出す',()=>{shut();const all=[...drafts.values()],t=new Date(),p2=n=>String(n).padStart(2,'0');
-  saveFile(`カイトコ_${t.getFullYear()}-${p2(t.getMonth()+1)}-${p2(t.getDate())}.json`,JSON.stringify({app:'fumitsuzuri',v:1,drafts:all.map(d=>({id:d.id,t:d.t,c:d.c,u:d.u,d:d.d,ops:JSON.parse(d.body)}))}));note(all.length+'件を書き出しました')})};
+  saveFile(`カイトコ_${t.getFullYear()}-${p2(t.getMonth()+1)}-${p2(t.getDate())}.json`,JSON.stringify({app:'fumitsuzuri',v:1,drafts:all.map(d=>({id:d.id,t:d.t,c:d.c,u:d.u,d:d.d,p:d.p,ops:JSON.parse(d.body)}))}));note(all.length+'件を書き出しました')})};
 $('#bM').onclick=()=>{const p=drop('bM');if(!p)return;
  const add=p.item;
  const done=(b,t)=>{$('.bd',b)?.remove();b.append(make(`<span class="bd">${I.ok}${t}</span>`));setTimeout(()=>$('.bd',b)?.remove(),1500)}, ng=t=>{say(t);setTimeout(()=>say(''),3000)};
+ const me=drafts.get(open);
+ add(I.pin,me?.p?'ピン留めを外す':'ピン留め',b=>{if(!me)return;commit();me.p=me.p?0:Date.now();dirty.add(me.id);keep(me.id);$('span',b).textContent=me.p?'ピン留めを外す':'ピン留め';done(b,me.p?'付けました':'外しました')});
  add(I.find,'検索と置換',()=>findBar(true));
  add(I.zen,B.classList.contains('fo')?'集中を終える':'集中',()=>$('#bZ').click());
+ if(touchy.matches&&navigator.share)add(I.share,'共有',()=>{shut();const t=$('#title').value.trim();navigator.share({...(t?{title:t}:{}),text:quill.getText().trim()||t||'無題'}).catch(()=>{})});
  add(I.copy,'本文を書式つきでコピー',async b=>await copy(html(),quill.getText())?done(b,'コピー済み'):ng('コピーできませんでした'));
  add(I.md,'Markdownでコピー',async b=>await copy('',md())?done(b,'コピー済み'):ng('コピーできませんでした'));
  add(I.file,'Markdownファイルに書き出す',async b=>{const d=drafts.get(open),n=($('#title').value.trim()||'無題').replace(/[\\/:*?"<>|\n]/g,' ').slice(0,60);try{await saveFile(n+'.md',md());done(b,'書き出し済み')}catch{}});
@@ -623,7 +687,7 @@ $('#bM').onclick=()=>{const p=drop('bM');if(!p)return;
 addEventListener('pointerdown',e=>{if(pop&&!e.target.closest('.pop')&&!e.target.closest('#'+pop))shut()},true);
 const html=()=>quill.getSemanticHTML().replace(/&nbsp;/g,' ').replace(/<p><\/p>/g,'<p><br></p>');
 function md(){const t=$('#title').value.trim();let out=t?'# '+t.replace(/\n/g,' ')+'\n\n':'',l='',prev='',ns=[];
- const num=a=>{const i=a.indent||0;if(prev!=='l')ns=[];ns.length=a.list==='ordered'?i+1:i;return a.list==='ordered'?(ns[i]=(ns[i]||0)+1)+'. ':'- '};
+ const num=a=>{const i=a.indent||0;if(prev!=='l')ns=[];ns.length=a.list==='ordered'?i+1:i;return a.list==='ordered'?(ns[i]=(ns[i]||0)+1)+'. ':a.list==='checked'?'- [x] ':a.list==='unchecked'?'- [ ] ':'- '};
  const flush=a=>{const k=a.header?'h':a.blockquote?'q':a.list?'l':'p',p=a.header?'#'.repeat(a.header)+' ':a.blockquote?'> ':a.list?'  '.repeat(a.indent||0)+num(a):'';
   if(l||k!=='p'){if(prev&&(k!==prev||k==='p'||k==='h'))out+='\n';out+=p+l+'\n';prev=k}l=''};
  for(const o of quill.getContents().ops){if(typeof o.insert!=='string'){out+=(prev?'\n':'')+'---\n';prev='r';continue}const a=o.attributes||{};
@@ -642,7 +706,7 @@ function search(go){const k=$('#fq').value.toLowerCase();hits=[];if(k){const s=f
 function range(i,n){const[a,x]=quill.getLeaf(i+1),[b,y]=quill.getLeaf(i+n);if(!a||!b)return null;const r=document.createRange();try{r.setStart(a.domNode,x-1);r.setEnd(b.domNode,y)}catch{return null}return r}
 function paint(){const n=$('#fq').value.length;$('#fn').textContent=$('#fq').value&&$('#find').classList.contains('on')?`${hits.length?hi+1:0} / ${hits.length}`:'';for(const b of['r1','ra'])$('#'+b).disabled=!hits.length;
  if(!HL)return;CSS.highlights.delete('hit');CSS.highlights.delete('now');if(!hits.length)return;const lo=Math.max(0,hi-300),R=hits.slice(lo,lo+600).map(i=>range(i,n)).filter(Boolean);CSS.highlights.set('hit',new Highlight(...R));const c=range(hits[hi],n);if(c){const h=new Highlight(c);h.priority=1;CSS.highlights.set('now',h)}}
-function show(){const r=range(hits[hi],$('#fq').value.length);if(!r)return;const b=r.getBoundingClientRect(),H=visualViewport?.height||innerHeight;if(b.top<$('#bar').offsetHeight+30||b.bottom>H-120)glide(b.top-H*.42)}
+function show(){const r=range(hits[hi],$('#fq').value.length);if(!r)return;const b=r.getBoundingClientRect(),v=sight(),H=v.bottom-v.top;if(b.top<v.top+$('#bar').offsetHeight+30||b.bottom>v.bottom-(kb?70:120))glide(b.top-v.top-H*.42)}
 const step=n=>{if(!hits.length)return;hi=(hi+n+hits.length)%hits.length;paint();show()};
 $('#fc').onclick=()=>closeFind();$('#fq').oninput=()=>search(true);$('#fx').onclick=()=>step(1);$('#fp').onclick=()=>step(-1);
 $('#fq').onkeydown=e=>{if(e.isComposing||e.keyCode===229)return;if(e.key==='Enter'){e.preventDefault();step(e.shiftKey?-1:1)}};
@@ -674,8 +738,11 @@ async function enter(id,blank,past){
  if(open!==id)return;boot();
  setBody(d);let y=0;try{y=+JSON.parse(localStorage.getItem('fumi.pos')||'{}')[id]||0}catch{}if(y>innerHeight*.5)scrollTo(0,y);unveil();
  if(!still.matches){let i=0;for(const e of quill.root.children){const r=e.getBoundingClientRect();if(r.bottom<0)continue;if(r.top>innerHeight)break;e.animate({opacity:[0,1],transform:['translateY(14px)','none']},{duration:380,delay:120+Math.min(i++,9)*30,fill:'backwards',easing:GL})}}
- bar();where();countUp(d.n);
+ bar();where();countUp(d.n);if(view==='search')find1(words());
 }
+/* 検索から開いたときは、見つかった所まで送って、少しのあいだ印を付ける */
+function find1(W){const s=W.length&&spans(flat(),W)[0];if(!s)return;const r=range(s[0],s[1]-s[0]);if(!r)return;const b=r.getBoundingClientRect(),v=sight();if(b.top<v.top+90||b.bottom>v.bottom-130)scrollBy({top:b.top-v.top-(v.bottom-v.top)*.35,behavior:'instant'});unveil();where();
+ if(HL){const h=new Highlight(r);CSS.highlights.set('now',h);setTimeout(()=>{if(CSS.highlights.get('now')===h)CSS.highlights.delete('now')},2600)}}
 /* ブラウザやスマホの「戻る」でも一覧へ戻れるようにする */
 let mute=false;history.scrollRestoration='manual';
 addEventListener('popstate',()=>{if(mute){mute=false;return}const id=history.state?.memo;if(open)leave(false,true);if(id&&drafts.has(id))enter(id,false,true)});
@@ -704,9 +771,10 @@ $('#title').onkeydown=e=>{if(e.isComposing||e.keyCode===229)return;if(e.key==='E
 /* ── 下のバー ── */
 const VIEWS=[['all','すべて'],['search','検索'],['trash','削除済み']];
 for(const[v,l]of VIEWS){const e=make(`<div class="it" data-v="${v}"><button title="${l}" aria-label="${l}">${I[v]}${v==='search'?'':`<span>${l}</span>`}</button>${v==='search'?'<input id="q" inputmode="search" enterkeyhint="search" aria-label="検索" placeholder="検索" autocomplete="off">':''}</div>`);$('button',e).onclick=()=>setView(v);nav.append(e)}
-const FM=[['b','太字'],['i','斜体'],['u','下線'],['s','取り消し線'],['link','リンク'],['p','本文'],['h2','見出し'],['h3','小見出し'],['q','引用'],['ul','リスト'],['hr','区切り線']];
-for(const[v,l]of FM){const blk='p h2 h3 q ul'.split(' ').includes(v),e=make(`<div class="it" data-v="${v}"><button title="${l}" aria-label="${l}">${I[v]}${blk?`<span>${l}</span>`:''}</button>${v==='link'?'<input id="url" inputmode="url" enterkeyhint="done" aria-label="リンク先" placeholder="https://" autocomplete="off">':''}</div>`);
- $('button',e).onpointerdown=e=>e.preventDefault();$('button',e).onclick=()=>act(v);fmt.append(e)}
+const FM=[['b','太字'],['i','斜体'],['u','下線'],['s','取り消し線'],['link','リンク'],['p','本文'],['h2','見出し'],['h3','小見出し'],['q','引用'],['ul','リスト'],['ck','チェック'],['hr','区切り線'],['undo','取り消す'],['redo','やり直す']];
+for(const[v,l]of FM){const blk='p h2 h3 q ul ck'.split(' ').includes(v),e=make(`<div class="it" data-v="${v}"><button title="${l}" aria-label="${l}">${I[v]}${blk?`<span>${l}</span>`:''}</button>${v==='link'?'<input id="url" inputmode="url" enterkeyhint="done" aria-label="リンク先" placeholder="https://" autocomplete="off">':''}</div>`);
+ /* mousedown も止めないと、iPhone で押すたびにキーボードが閉じる */
+ $('button',e).onpointerdown=$('button',e).onmousedown=e=>e.preventDefault();$('button',e).onclick=()=>act(v);fmt.append(e)}
 function slide(n,w,sel){let x=0;const h=$('.nh',n);for(const e of n.querySelectorAll('.it')){const v=e.dataset.v,k=w(v,e),on=v===sel;e.style.width=k+'px';e.classList.toggle('sel',on);e.inert=!k;if(on){h.style.width=k+'px';h.style.transform=`translateX(${x}px)`}x+=k}h.style.opacity=sel?1:0;n.style.width=x+15+'px';return x}
 const wide=e=>Math.ceil($('button',e).offsetWidth);
 let linking=false,blockNow='p';
@@ -719,20 +787,25 @@ function lay(E){nav.hidden=E;$('#add').hidden=E;fmt.hidden=!E;dock.classList.tog
  const full=dock.firstElementChild.clientWidth-84;slide(nav,(v,e)=>view==='search'?(v==='search'?full-44:v==='all'?44:0):v===view?wide(e):44,view);nav.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.parentNode.dataset.v===view))}
 function bar(){
  if(!open)return;const r=quill?.getSelection()||(linking?lastRange:null),f=quill&&r?quill.getFormat(r):{},sel=!!r?.length;
- if(quill&&r)blockNow=f.header===2?'h2':f.header?'h3':f.blockquote?'q':f.list?'ul':'p';
- const full=dock.firstElementChild.clientWidth-15;
- slide(fmt,(v,e)=>linking?(v==='link'?Math.min(full,360):0):'b i u s link'.split(' ').includes(v)?(sel?44:0):v===blockNow?wide(e):44,linking?'link':blockNow);
+ if(quill&&r)blockNow=f.header===2?'h2':f.header?'h3':f.blockquote?'q':f.list?/check/.test(f.list)?'ck':'ul':'p';
+ const full=dock.firstElementChild.clientWidth-15,tight=touchy.matches&&!!quill?.hasFocus(); /* 指で打っているあいだは名前を省いて、ボタンを多く見せる */
+ slide(fmt,(v,e)=>linking?(v==='link'?Math.min(full,360):0):'b i u s link'.split(' ').includes(v)?(sel?44:0):v==='undo'||v==='redo'?(touchy.matches&&!sel?44:0):v===blockNow&&!tight?wide(e):44,linking?'link':blockNow);
  for(const[v,k]of[['b','bold'],['i','italic'],['u','underline'],['s','strike'],['link','link']])$(`[data-v=${v}]`,fmt).classList.toggle('act',!!f[k]);
- if(sel!==bar.sel){bar.sel=sel;fmt.scrollTo({left:0})}tally()}
+ tools();if(sel!==bar.sel){bar.sel=sel;fmt.scrollTo({left:0})}tally()}
+const tools=()=>{const s=quill?.history?.stack;for(const k of['undo','redo'])$(`[data-v=${k}] button`,fmt).disabled=!s?.[k].length};
 function linkMode(on){if(on===linking)return;linking=on;if(on){lastRange=quill.getSelection()||lastRange;$('#url').value=quill.getFormat(lastRange).link||'';bar();$('#url').focus({preventScroll:true})}else if(open)bar()}
 function setLink(){let u=$('#url').value.trim();if(u&&!/^[a-z][a-z0-9+.-]*:/i.test(u))u='https://'+u;if(u&&!/^(https?|mailto):/i.test(u))u='';const r=lastRange;linking=false;quill.formatText(r.index,r.length,'link',u||false,'user');quill.setSelection(r.index+r.length,0,'user');bar()}
 $('#url').onkeydown=e=>{if(e.isComposing)return;if(e.key==='Enter'){e.preventDefault();setLink()}else if(e.key==='Escape'){e.stopPropagation();linkMode(false);quill.setSelection(lastRange)}};
 $('#url').onblur=()=>setTimeout(()=>linkMode(false),150);
-function act(v){if(!quill||$('#ed').hidden)return;if(v==='link'){linking?setLink():linkMode(true);return}
+function act(v){if(!quill||$('#ed').hidden)return;
+ /* 変換の途中なら、先に確定させてから当てる */
+ if(composing()&&!act.wait){act.wait=true;quill.root.blur();queueMicrotask(()=>queueMicrotask(()=>{try{act(v)}finally{act.wait=false}}));return}
+ if(v==='undo'||v==='redo'){if(!quill.hasFocus()&&kb)quill.focus({preventScroll:true});quill.history[v]();bar();return}
+ if(v==='link'){linking?setLink():linkMode(true);return}
  if(!quill.hasFocus())quill.setSelection(lastRange||{index:quill.getLength()-1,length:0});const r=quill.getSelection(),f=quill.getFormat(r);
  const ink={b:'bold',i:'italic',u:'underline',s:'strike'}[v];if(ink)quill.format(ink,!f[ink],'user');
  else reflow(()=>{if(v==='hr'){const[l,o]=quill.getLine(r.index);if(l.length()>1)quill.insertText(r.index+l.length()-1-o,'\n','user');rule(r.index+l.length()-o+(l.length()>1?0:-1))}
- else{const same=v===blockNow,set={p:{},h2:{header:2},h3:{header:3},q:{blockquote:true},ul:{list:'bullet'}}[same?'p':v];const d={header:false,blockquote:false,list:false,...set};for(const k in d)if((f[k]||false)!==d[k])quill.formatLine(r.index,r.length||1,k,d[k],'user')}});
+ else{const same=v===blockNow,set={p:{},h2:{header:2},h3:{header:3},q:{blockquote:true},ul:{list:'bullet'},ck:{list:'unchecked'}}[same?'p':v];const d={header:false,blockquote:false,list:false,...set};for(const k in d)if((f[k]||false)!==d[k])quill.formatLine(r.index,r.length||1,k,d[k],'user')}});
  bar()}
 function setView(v){if(v===view){if(v==='search')$('#q').focus();else scrollTo({top:0,behavior:'smooth'});return}
  const ix=v=>VIEWS.findIndex(x=>x[0]===v);way=Math.sign(ix(v)-ix(view));
@@ -745,7 +818,6 @@ addEventListener('keydown',e=>{if(e.isComposing)return;const mod=e.metaKey||e.ct
   else if(e.key==='Escape'){if(pop)shut();else if($('#find').classList.contains('on'))closeFind();else if(B.classList.contains('fo'))$('#bZ').click()}return}
  if(e.key==='Escape'&&pop){shut();return}if(mod||e.altKey||/INPUT|TEXTAREA/.test(e.target.tagName))return;if(e.key==='n'){e.preventDefault();create()}else if(e.key==='/'){e.preventDefault();setView('search')}},true);
 new ResizeObserver(()=>layDock()).observe(dock);document.fonts?.ready.then(()=>layDock());document.fonts?.addEventListener?.('loadingdone',refit);
-window.visualViewport?.addEventListener('resize',()=>{const v=visualViewport,k=innerHeight-v.height-v.offsetTop;dock.style.transform=k>80&&v.scale===1?`translateY(${-k}px)`:''});
 function rescue(){if(open)commit();const d=drafts.get(open);if(d&&dirty.has(open))store.set('fumi.last',{id:d.id,...meta(d),body:d.body})}
 addEventListener('pagehide',rescue);addEventListener('visibilitychange',()=>{if(document.hidden){rescue();flush()}});
 
