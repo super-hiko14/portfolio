@@ -33,8 +33,9 @@
    2. ドットの角(chip / msg / card 共通)
    3. 絵
    4. まわりに浮かぶボタン
-   5. まわりに浮かぶカード(自己紹介・Works・ドット絵)
-   6. 下(フッター)
+   5. まわりに浮かぶカード(自己紹介・Works)
+   6. ドット絵(まんなかのキャラが作品に変わる)
+   7. 下(フッター)
 ============================================= */
 
 /* ---------- 1. 土台 ---------- */
@@ -522,7 +523,50 @@ a.card:focus-visible .tt{text-decoration:underline;text-underline-offset:4px}
 :where(html.compact) .card .ds{margin-top:0;font-size:13px;line-height:1.3}
 :where(html.compact) .card.pic .ph{width:80px;height:80px}
 
-/* ---------- 6. 下 ----------
+/* ---------- 6. ドット絵 ----------
+   まんなかのキャラがそのまま作品に変わり、ページの色もその作品の背景の色になる。
+   作品は .sprites の中に重ねておいて、いまの1枚(.on)だけ見せる。絵の大きさ(--w)と位置は JS が決める */
+.work{
+  position:absolute;inset:0;opacity:0;
+  mix-blend-mode:plus-lighter;   /* 入れ替わりの途中で、絵がうすくならないように */
+  /* --x:いまの絵より前なら -1、あとなら 1(左右から少しだけすべってくる) / --y:足の高さをそろえるぶん */
+  translate:calc(var(--w) * .16 * var(--x,0)) calc(var(--w) * var(--y,0));
+  transition:opacity var(--swap-time) ease,translate var(--swap-time) cubic-bezier(.2,.8,.3,1);
+}
+.sprites{isolation:isolate}
+.work.on{opacity:1}
+.stage.is-work .s0,.stage.is-work .s1{opacity:0}
+/* 横にはらっているあいだ、絵が指に少しついてくる */
+.bob{transition:translate .3s cubic-bezier(.2,.8,.3,1)}
+.hero.gallery{touch-action:pan-y pinch-zoom}
+.hero.gallery .bob{translate:var(--drag,0px) 0}
+.hero.gallery.dragging .bob{transition:none}
+/* Tab で絵に来たときの点線は、下の名前や顔のならびにかからないよう、絵のまわりだけに */
+.hero.gallery .me:focus-visible{outline:none}
+.hero.gallery .me:focus-visible::after{
+  content:"";position:absolute;z-index:1;left:10%;right:10%;top:calc(var(--w) * .04);height:calc(var(--w) * .91);
+  outline:3px dashed var(--line);
+}
+/* 絵の下:名前と「‹ ›」、そのしたに顔のならび */
+.works{display:flex;flex-direction:column;align-items:center;gap:10px;user-select:none;-webkit-user-select:none}
+.works .now{display:flex;align-items:center;justify-content:space-between;gap:8px;align-self:stretch;max-width:380px;width:100%;margin:0 auto}
+.works .step{flex:none;width:48px;min-height:46px;padding:0}
+.works .cap{flex:1;min-width:0;text-align:center}
+.works .wn{display:block;font-size:19px;line-height:1.25;text-wrap:balance}
+.works .wc{display:block;margin-top:3px;font-size:14px;line-height:1;color:var(--line)}
+.works .wn,.works .wc{transition:color var(--swap-time) ease}
+.faces{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--fg);--fg:5px;--fd:2px}
+.face{all:unset;box-sizing:border-box;display:block;cursor:pointer;touch-action:manipulation;transition:translate .2s cubic-bezier(.2,.8,.3,1)}
+.face .tile{--d:var(--fd);transition:background-color .2s ease}
+.face[aria-current=true]{translate:0 -4px}
+.face[aria-current=true] .tile,.face:focus-visible .tile,.face:active .tile{background:var(--ink)}
+.face:focus-visible{outline:2px dashed var(--ink);outline-offset:2px}
+@media (hover:hover){.face:hover .tile{background:var(--ink)}}
+@media (min-width:601px) and (min-height:561px){.faces{--fd:3px;--fg:8px}.works .wn{font-size:22px}.works .wc{font-size:16px}}
+@media (max-width:340px){.faces{--fg:1px}.works .wn{font-size:17px}}
+.works.no-faces .faces{display:none}
+
+/* ---------- 7. 下 ----------
    高さぶんだけ上に引き上げて、いつも最初の1画面のいちばん下に重ねる */
 footer{
   position:relative;
@@ -545,7 +589,7 @@ footer .legal a:hover,footer .legal a:focus-visible{text-decoration:underline;te
 
 @media (prefers-reduced-motion:reduce){
   .sprites.hop,.hint,.st.drop .float,.game.pop,.think.pop{animation:none}
-  .node,.node.show,.s,html,body,footer{transition:none}
+  .node,.node.show,.s,.stage,.bob,.face,html,body,footer{transition:none}
 }
 </style>
 </head>
@@ -612,7 +656,13 @@ footer .legal a:hover,footer .legal a:focus-visible{text-decoration:underline;te
      img   → 左に出る小さい絵(pixel: true でドット絵としてくっきり表示)
      url   → カードごとリンクになる
      items + more → カードの中に「more の文字」のボタンが出て、押すと中身が出てくる
-     title なしで img だけ / pic: true → 絵が大きいカード(ドット絵用)
+     title なしで img だけ / pic: true → 絵が大きいカード
+
+   ■ ドット絵(gallery: true のボタンの items)
+     カードは並べずに、まんなかのキャラがその作品に変わる
+     img   → 背景が1色の、正方形の絵
+     title → 絵の下に出る名前
+     bg    → 背景の色。ページもこの色になる(書かなければ、絵の左上の色を読む)
 
    ■ どちらにも
      hash  → super-hiko14.com/#〇〇 で、最初からそこをひらいた状態にできる
@@ -645,13 +695,15 @@ const MODES = {
               { title: "カイトコ",    text: "軽く、でもこだわる。そんなメモです。", url: "/monooki/memo/" },
               { title: "ポリゴンアート", text: "背景をお洒落にしたいときに", url: "/monooki/polygon/" },
           ]},
-          { label: "ドット絵", items: [
-              { img: "/sozai/images/works/e_hiko.png",     pixel: true, pic: true, title: "Super Hiko14のアイコン" },
-              { img: "/sozai/images/works/e_hiko_vrc.png", pixel: true, pic: true, title: "VRChat用の僕のアイコン" },
-              { img: "/sozai/images/works/e_hiko_vrc2.png", pixel: true, pic: true, title: "VRChat用の僕のアイコンv2" },
-              { img: "/sozai/images/works/e_kento.png",    pixel: true, pic: true, title: "KenNovaのアイコン" },
-              { img: "/sozai/images/works/e_remu.png",     pixel: true, pic: true, title: "RemuRemuのアイコン" },
-              { img: "/sozai/images/works/e_sol.png",      pixel: true, pic: true, title: "Solsticeのアイコン" },
+          { label: "ドット絵", gallery: true, items: [
+              { img: "/sozai/images/works/e_hiko.png",      bg: "#dcede1", title: "Super Hiko14のアイコン" },
+              { img: "/sozai/images/works/e_hiko_vrc.png",  bg: "#c6b5b2", title: "VRChat用の僕のアイコン" },
+              { img: "/sozai/images/works/e_hiko_vrc2.png", bg: "#dcd2d1", title: "VRChat用の僕のアイコンv2" },
+              { img: "/sozai/images/works/e_kento.png",     bg: "#bcbace", title: "KenNovaのアイコン" },
+              { img: "/sozai/images/works/e_remu.png",      bg: "#cdffe5", title: "RemuRemuのアイコン" },
+              { img: "/sozai/images/works/e_sol.png",       bg: "#c2a1a3", title: "Solsticeのアイコン" },
+              { img: "/sozai/images/works/e_shii1.png",     bg: "#aaaeb6", title: "shii-san(1)のアイコン" },
+              { img: "/sozai/images/works/e_shii2.png",     bg: "#9895a0", title: "shii-san(2)のアイコン" },
           ]},
       ]},
       { label: "リンク", items: [
@@ -779,6 +831,7 @@ function makeCard(it){
 const allNodes = [];
 const built = {};   // モードごとの { root, groups: Map(node → 中身), groupBack, hashes }
 const groupBacks = new Set();   // 「‹ もどる」ボタン
+const galleries = new Map();    // ドット絵のボタンの node → { node: 絵の下の名前と顔のならび, works, i: いま何枚目か }
 
 function makeNode(it, b, path){
   const isCard = !!(it.title || it.img);
@@ -797,13 +850,48 @@ function makeNode(it, b, path){
   const here = [...path, n];
   if (it.hash) b.hashes[it.hash] = here;
   if (it.items) {
-    b.groups.set(n, it.items.map(child => makeNode(child, b, here)));
+    b.groups.set(n, it.gallery ? [makeGallery(n, it)] : it.items.map(child => makeNode(child, b, here)));
     const opener = isCard ? el.querySelector(".mini") : el;
     opener.addEventListener("click", () => { if (!busy) go(here); });
   } else if (it.goto) {
     el.addEventListener("click", () => switchMode(it.goto));
   }
   return n;
+}
+
+// ドット絵:絵の下に出る「‹ 名前 ›」と、顔のならび
+function makeGallery(opener, it){
+  const box = document.createElement("div");
+  box.className = "works"; box.setAttribute("role", "group"); box.setAttribute("aria-label", it.label);
+  const g = { i: 0, works: it.items.map(w => ({ ...w })), box };
+  const step = (text, label, d) => {
+    const c = makeChip({ label: text });
+    c.classList.add("step"); c.setAttribute("aria-label", label);
+    c.addEventListener("click", () => showWork(g, g.i + d));
+    return c;
+  };
+  const cap = document.createElement("div"); cap.className = "cap"; cap.setAttribute("aria-live", "polite");
+  g.name = document.createElement("span"); g.name.className = "wn";
+  g.count = document.createElement("span"); g.count.className = "wc";
+  cap.append(g.name, g.count);
+  const now = document.createElement("div"); now.className = "now";
+  now.append(step("‹", "前の絵", -1), cap, step("›", "次の絵", 1));
+  g.faces = document.createElement("div"); g.faces.className = "faces";
+  g.works.forEach((w, i) => {
+    const f = document.createElement("button");
+    f.type = "button"; f.className = "face"; f.title = w.title; f.setAttribute("aria-label", w.title);
+    const t = document.createElement("span"); t.className = "tile";
+    w.face = document.createElement("canvas"); w.face.width = w.face.height = 16;
+    t.appendChild(w.face); f.appendChild(t); g.faces.appendChild(f);
+    f.addEventListener("click", () => showWork(g, i));
+    w.button = f;
+  });
+  box.append(now, g.faces);
+  g.node = document.createElement("div");
+  g.node.className = "node"; g.node.appendChild(box); hero.appendChild(g.node);
+  allNodes.push(g.node);
+  galleries.set(opener, g);
+  return g.node;
 }
 
 // 検索・読み上げ用(見えない)のリンク一覧
@@ -916,7 +1004,7 @@ let baseSize = 0;
 const SIZE_CLASS = ["", "roomy", "tiny"];
 const sizeOf = () => SIZE_CLASS.indexOf(SIZE_CLASS.find(k => k && stage.classList.contains(k)) || "");
 function setSize(level){ SIZE_CLASS.forEach((k, i) => { if (k) stage.classList.toggle(k, i === level); }); }
-const setShift = y => { stage.style.translate = y ? `0 ${y}px` : ""; };
+const setShift = (y, x = 0) => { stage.style.translate = x || y ? `${x}px ${y}px` : ""; };
 // とじているときは、吹き出し・絵・名前をひとまとめにして、画面のまんなかに来るよう上下にずらす
 const thinkEl = $("think");
 const shownThink = () => !thinkEl.hidden && !thinkEl.classList.contains("no-room");
@@ -975,6 +1063,19 @@ function boundOf(){
 }
 
 function place(set){
+  const g = openGallery();
+  if (g) { placeGallery(g, set); return; }
+  if (!stage.style.getPropertyValue("--w")) { placeNodes(set); return; }
+  // ドット絵からもどるとき:先に元の大きさの絵で場所を決めてから、いまの大きさから動かす
+  const from = getComputedStyle(stage), w = from.width, shift = from.translate;
+  stage.style.transition = "none"; stage.style.removeProperty("--w");
+  placeNodes(set);
+  const to = stage.style.translate;
+  stage.style.transition = "none"; stage.style.setProperty("--w", w); stage.style.translate = shift;
+  void stage.offsetWidth;
+  stage.style.transition = ""; stage.style.removeProperty("--w"); stage.style.translate = to;
+}
+function placeNodes(set){
   if (!set.length) { setSize(baseSize); setShift(closedShift()); return; }
   if (set.some(c => c.classList.contains("is-card"))) placeList(set);
   else placeRing(set);
@@ -1173,8 +1274,70 @@ function placeList(set, dry){
     putAt(back, cx, clampY(y + backH / 2, backH), cx, cy, idx++);
   }
 }
+
+/* ---- ドット絵のとき:絵を大きくして、その下に名前と顔のならび ----
+   横向きのスマホなど低い画面では、絵を左、名前と顔のならびを右に置く。
+   枚数が増えても、増えるのは顔のならびだけ(入らなければ、なくす) */
+const DOTS = 40;                                   // 作品は 40×40 ドット
+const ART = { t: 2, b: 38, w: 30 };                // 絵が入っているところ(ドット。上・足もとのかげの下・幅)
+const MAX_DOT = 12;                                // 1ドットの大きさは、ここまで
+function placeGallery(g, set){
+  const back = set.find(c => groupBacks.has(c));
+  const bound = boundOf(), aw = bound.r - bound.l, ah = bound.b - bound.t;
+  const small = innerWidth <= 600, GAP = small ? 10 : 14;
+  const dpr = Math.max(1, devicePixelRatio || 1);
+  const artH = ART.b - ART.t;
+  // 顔のならびの幅。1行に入らなければ、どの行もだいたい同じ数になるように折りかえす
+  const measure = (room, faces) => {
+    g.box.classList.toggle("no-faces", !faces);
+    let w = Math.min(room, 340);
+    if (faces) {
+      const gap = parseFloat(getComputedStyle(g.faces).columnGap) || 0, fw = g.works[0].button.offsetWidth + gap;
+      const n = g.works.length, max = Math.max(1, Math.floor((Math.min(room, 640) + gap) / fw));
+      const cols = Math.ceil(n / Math.ceil(n / max));
+      g.faces.style.width = (cols * fw - gap) + "px";
+      w = Math.max(w, cols * fw - gap);
+    }
+    g.box.style.width = w + "px";
+    return { w, h: g.node.offsetHeight };
+  };
+  const plans = [];
+  for (const faces of [true, false]) for (const side of [false, true]) {
+    const p = measure(side ? Math.min(aw * .55, aw - 180) : aw, faces);
+    const under = p.h + GAP + back.offsetHeight;
+    const roomW = side ? aw - p.w - GAP * 2 : aw, roomH = side ? ah : ah - under - GAP;
+    // 1ドットを画面の点にぴったり合わせて、どのドットも同じ大きさにする
+    const dot = Math.floor(Math.min(roomH / artH, roomW / ART.w, MAX_DOT) * dpr) / dpr;
+    plans.push({ faces, side, dot, under, fits: under <= ah });
+  }
+  const ok = plans.filter(p => p.fits && p.dot > 0);
+  const plan = ok.find(p => p.dot >= 7) || ok.sort((a, b) => b.dot - a.dot)[0] || plans[2];
+  const p = measure(plan.side ? Math.min(aw * .55, aw - 180) : aw, plan.faces);
+  const { side, under } = plan, dot = Math.max(plan.dot, 2);
+  const cx = (bound.l + bound.r) / 2;
+  const tall = side ? artH * dot : artH * dot + GAP + under;
+  const top = Math.max(bound.t, bound.t + (ah - tall) / 2);
+  const artX = side ? cx - (p.w + GAP * 2) / 2 : cx;
+  // 絵(stage)のまんなかの位置は、大きさから計算する(大きくなっていくアニメーションの途中でも正しいように)
+  const cs = getComputedStyle(hero), pad = k => parseFloat(cs["padding" + k]) || 0;
+  const inW = bound.area.width - pad("Left") - pad("Right"), inH = bound.area.height - pad("Top") - pad("Bottom");
+  const w = dot * DOTS, h = w * 31 / 28;
+  const left0 = bound.area.left + pad("Left") + Math.max(0, (inW - w) / 2), top0 = bound.area.top + pad("Top") + Math.max(0, (inH - h) / 2);
+  const snap = v => Math.round(v * dpr) / dpr;
+  stage.style.setProperty("--w", w + "px");
+  setShift(snap(top - ART.t * dot) - top0, snap(artX - w / 2) - left0);
+  // 名前と顔のならび、「‹ もどる」
+  const cy = top + artH * dot / 2;
+  const px = side ? artX + ART.w * dot / 2 + GAP * 2 + p.w / 2 : cx;
+  const py = side ? bound.t + Math.max(0, (ah - under) / 2) : top + artH * dot + GAP;
+  const nx = Math.min(px, bound.r - p.w / 2);
+  putAt(g.node, nx, py + p.h / 2, artX, cy, 0);
+  putAt(back, nx, py + p.h + GAP + back.offsetHeight / 2, artX, cy, 1);
+}
+
 let lastSet = [];
 function show(set){
+  syncGallery();
   const changed = set.length !== lastSet.length || set.some((c, i) => c !== lastSet[i]);
   place(set);
   if (changed) {
@@ -1203,6 +1366,153 @@ function go(path){
   render();
 }
 
+/* ---------- ドット絵 ---------- */
+// いまひらいているドット絵(ひらいていなければ undefined)
+const openGallery = () => state.open ? galleries.get(state.path[state.path.length - 1]) : undefined;
+let shownGallery;
+const ME_LABEL = me.getAttribute("aria-label");
+
+// 背景の色から、文字・線・紙・ホバーの色をつくる(MODES の theme と同じ組)。
+// 線の色は、背景の上の小さい字(フッターなど)も読める濃さにする
+const rgbOf = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+const hexOf = c => "#" + c.map(v => Math.round(v).toString(16).padStart(2, "0")).join("");
+const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+const lum = c => { const [r, g, b] = c.map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
+const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+function themeOf(bg){
+  const c = rgbOf(bg), black = [0, 0, 0], white = [255, 255, 255];
+  let t = .5;
+  while (t < .86 && contrast(mix(c, black, t), c) < 4.5) t += .01;
+  return { bg, ink: hexOf(mix(c, black, .88)), line: hexOf(mix(c, black, t)), paper: hexOf(mix(c, white, .9)), hover: hexOf(mix(c, white, .66)) };
+}
+
+// 絵を読みこんで、背景の色をぬいた1枚(canvas)と、顔の絵をつくる
+function loadWork(w){
+  return w.ready || (w.ready = new Promise(ok => {
+    const im = new Image();
+    im.onload = () => { try { cutWork(w, im); } catch (_) { w.el = im; im.style.clipPath = "inset(5% 0)"; } finishWork(w); ok(); };
+    im.onerror = () => { w.ready = null; ok(); };   // 読みこめなかったら、次にひらいたときにもう一度
+    im.src = w.img;
+  }));
+}
+function cutWork(w, im){
+  // 顔のところだけ(16×16 ドット)
+  const u = im.naturalWidth / DOTS, f = w.face.getContext("2d");
+  f.imageSmoothingEnabled = false;
+  f.drawImage(im, 12 * u, 10 * u, 16 * u, 16 * u, 0, 0, 16, 16);
+  const N = DOTS * 12;
+  const cv = document.createElement("canvas"); cv.width = cv.height = N;
+  const g = cv.getContext("2d", { willReadFrequently: true });
+  g.imageSmoothingEnabled = false;
+  g.drawImage(im, 0, 0, N, N);
+  const data = g.getImageData(0, 0, N, N), d = data.data;
+  const near = (i, c) => Math.max(Math.abs(d[i] - c[0]), Math.abs(d[i + 1] - c[1]), Math.abs(d[i + 2] - c[2])) <= 3;
+  const c = w.bg ? rgbOf(w.bg) : [d[0], d[1], d[2]];
+  // 四すみが背景の色でなければ(色を読ませないブラウザなど)、切りぬかずに絵をそのまま使う
+  if (![0, N - 1, N * (N - 1), N * N - 1].every(p => near(p * 4, c))) throw 0;
+  if (!w.bg) w.bg = hexOf(c);
+  let foot = 0;
+  w.body = new Set();   // 絵のあるドット(押したのが絵か、まわりの何もない所かを見分ける)
+  for (let i = 0; i < d.length; i += 4) {
+    if (near(i, c)) { d[i + 3] = 0; continue; }
+    foot = i;
+    w.body.add(Math.floor(i / 4 / N / 12) * DOTS + Math.floor(i / 4 % N / 12));
+  }
+  g.putImageData(data, 0, 0);
+  w.el = cv;
+  // 足の高さを、まんなかのキャラ(上から 36 ドット)にそろえる
+  w.y = 36 / DOTS - Math.ceil((Math.floor(foot / 4 / N) + 1) / N * DOTS) / DOTS;
+}
+function finishWork(w){
+  w.el.className = "s work"; w.el.draggable = false; w.el.setAttribute("aria-hidden", "true");
+  w.el.style.setProperty("--y", w.y || 0);
+  sprites.appendChild(w.el);
+}
+// ページの絵や字が出そろってから、作品を先に読みこんでおく
+addEventListener("load", () => galleries.forEach(g => g.works.forEach(loadWork)));
+
+function showWork(g, i){
+  const n = g.works.length;
+  g.i = (i + n) % n;
+  const w = g.works[g.i];
+  g.name.textContent = w.title;
+  g.count.textContent = `${g.i + 1} / ${n}`;
+  g.works.forEach((o, j) => o.button.setAttribute("aria-current", String(j === g.i)));
+  me.setAttribute("aria-label", `${w.title}のドット絵。押すと次の絵`);
+  loadWork(w).then(() => {
+    if (shownGallery !== g || g.works[g.i] !== w || !w.el) return;   // 待っているあいだに、次へ進んだ・とじた
+    g.works.forEach((o, j) => {
+      if (!o.el) return;
+      const d = (j - g.i + n) % n;   // 最後の次は最初(ぐるっとつながっている)
+      o.el.style.setProperty("--x", d === 0 ? 0 : d <= n / 2 ? 1 : -1);
+      o.el.classList.toggle("on", d === 0);
+    });
+    stage.classList.add("is-work");
+    if (w.bg) paint(themeOf(w.bg));
+  });
+}
+// 押した所に絵があるか(2ドットまでのずれはゆるす)
+function onWork(w, e){
+  if (!e.detail || !w.body) return true;   // キーボードで押したとき・絵の形が読めないとき
+  const r = w.el.getBoundingClientRect();
+  const x = Math.floor((e.clientX - r.left) / r.width * DOTS), y = Math.floor((e.clientY - r.top) / r.height * DOTS);
+  for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (w.body.has((y + j) * DOTS + x + i)) return true;
+  return false;
+}
+// ひらいているもの(state)に合わせて、ドット絵を出す・しまう
+function syncGallery(){
+  const g = openGallery();
+  if (g === shownGallery) return;
+  const old = shownGallery;
+  shownGallery = g;
+  hero.classList.toggle("gallery", !!g);
+  rootEl.style.setProperty("--swap-time", g || old ? ".4s" : "");
+  if (g) { hop(); showWork(g, 0); return; }
+  old.works.forEach(o => o.el && o.el.classList.remove("on"));
+  stage.classList.remove("is-work");
+  me.setAttribute("aria-label", ME_LABEL);
+  paint(MODES[state.mode].theme);
+  setTimeout(() => { if (!shownGallery) rootEl.style.removeProperty("--swap-time"); }, 450);
+}
+
+// 横にはらって、前・次の絵へ
+let drag = null, draggedAt = -1e9;
+hero.addEventListener("pointerdown", e => {
+  if (!shownGallery || !e.isPrimary || e.button) return;
+  drag = { id: e.pointerId, x: e.clientX, y: e.clientY, on: false };
+});
+addEventListener("pointermove", e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const dx = e.clientX - drag.x;
+  if (!drag.on && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(e.clientY - drag.y)) { drag.on = true; hero.classList.add("dragging"); }
+  if (drag.on) stage.style.setProperty("--drag", Math.max(-60, Math.min(60, dx * .4)) + "px");
+});
+function endDrag(e){
+  if (!drag || e.pointerId !== drag.id) return;
+  const { on, x } = drag, dx = e.clientX - x;
+  drag = null;
+  if (!on) return;
+  hero.classList.remove("dragging"); stage.style.removeProperty("--drag");
+  if (e.type !== "pointerup") return;
+  draggedAt = e.timeStamp;
+  if (shownGallery && Math.abs(dx) > 30) showWork(shownGallery, shownGallery.i + (dx < 0 ? 1 : -1));
+}
+addEventListener("pointerup", endDrag);
+addEventListener("pointercancel", endDrag);
+// はらい終わりを「押した」とまちがえて、とじたり進んだりしないように
+hero.addEventListener("click", e => {
+  if (e.timeStamp - draggedAt < 80) { e.stopPropagation(); e.preventDefault(); }
+}, true);
+// マウスで押したあとに矢印キーでめくると、押した所に点線の枠が出てしまうので、選んでいる所をはずす(Tab で来たときは残す)
+let byPointer = false;
+document.addEventListener("pointerdown", () => { byPointer = true; }, true);
+document.addEventListener("keydown", e => { if (e.key === "Tab") byPointer = false; }, true);
+document.addEventListener("keydown", e => {
+  if (!shownGallery || e.altKey || e.ctrlKey || e.metaKey) return;
+  const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+  if (d) { e.preventDefault(); if (byPointer) document.activeElement?.blur(); showWork(shownGallery, shownGallery.i + d); }
+});
+
 /* ---------- 絵を押したとき ---------- */
 function hop(){
   sprites.classList.remove("hop"); void sprites.offsetWidth; sprites.classList.add("hop");
@@ -1212,15 +1522,19 @@ function back(){
   if (state.path.length) go(state.path.slice(0, -1));
   else { state.open = false; render(); }
 }
-me.addEventListener("click", () => {
+const closeAll = () => { state.open = false; state.path = []; render(); };
+me.addEventListener("click", e => {
   if (busy) return;
+  const g = shownGallery;
+  if (g && !onWork(g.works[g.i], e)) { closeAll(); return; }   // 絵のまわりの、なにもない所
   hop();
-  if (!state.open) go([]); else back();
+  if (g) showWork(g, g.i + 1);   // ドット絵のときは、次の絵へ
+  else if (!state.open) go([]); else back();
 });
 // 最初の1画面の、なにもないところを押したらとじる
 hero.addEventListener("click", e => {
   if (busy || !state.open || e.target.closest(".node, .me")) return;
-  state.open = false; state.path = []; render();
+  closeAll();
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape") back(); });
 // 画面の大きさに合わせて、絵の大きさを1つ決める(いちばん多いカードのまとまりが入る大きさ)
@@ -1245,7 +1559,15 @@ function updateBaseSize(){
     stage.style.transition = "none"; setSize(baseSize); setShift(closedShift()); void stage.offsetWidth; stage.style.transition = "";
   }
 }
-const relayout = () => { measureHeight(); updateBaseSize(); place(visibleSet()); };
+const relayout = () => {
+  measureHeight();
+  if (!shownGallery) { updateBaseSize(); place(visibleSet()); return; }
+  // ドット絵のときは、いちど元の大きさにもどして測ってから、アニメーションなしで置きなおす
+  stage.style.transition = "none"; stage.style.removeProperty("--w");
+  updateBaseSize();
+  stage.style.transition = "none"; place(visibleSet());
+  void stage.offsetWidth; stage.style.transition = "";
+};
 updateBaseSize();
 if (!state.open) {   // 最初の位置は、アニメーションなしで
   stage.style.transition = "none"; setShift(closedShift()); void stage.offsetWidth; stage.style.transition = "";
@@ -1256,10 +1578,13 @@ addEventListener("load", relayout);   // 絵の形を読めるようになって
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(relayout);
 
 /* ---------- モードの切り替え(背景・絵・ボタンが全部かわる) ---------- */
+function paint(theme){
+  for (const [name, value] of Object.entries(theme)) rootEl.style.setProperty("--" + name, value);
+  $("themeColor").content = theme.bg;
+}
 function applyTheme(key){
   const m = MODES[key];
-  for (const [name, value] of Object.entries(m.theme)) rootEl.style.setProperty("--" + name, value);
-  $("themeColor").content = m.theme.bg;
+  paint(m.theme);
   stage.classList.toggle("is-vrc", m.sprite === 1);
   rootEl.dataset.mode = key;
   renderThink();   // 吹き出しの中身もモードに合わせる
