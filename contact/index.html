@@ -21,59 +21,186 @@
 <style>
 /* reCAPTCHA のバッジが下の文字にかぶらないように */
 .grecaptcha-badge{bottom:64px !important}
+
+.page{max-width:920px}
+
+/* ---------- キャラとふきだし ---------- */
+.desk{display:grid;gap:18px}
+.side{
+  display:grid;grid-template-columns:auto 1fr;grid-template-areas:"title title" "me talk" "mail mail";
+  align-items:center;column-gap:18px;row-gap:14px;
+}
+.side h1{grid-area:title;margin:0}
+.me{
+  all:unset;grid-area:me;display:block;box-sizing:border-box;
+  --w:92px;width:var(--w);aspect-ratio:25 / 31;overflow:hidden;cursor:pointer;
+}
+.me:focus-visible{outline:3px dashed var(--line);outline-offset:6px}
+.me img{
+  display:block;width:160%;max-width:none;margin:-20% 0 0 -28%;
+  image-rendering:pixelated;image-rendering:crisp-edges;
+  -webkit-user-drag:none;user-select:none;pointer-events:none;
+}
+.me.hop img{animation:hop .18s linear}
+@keyframes hop{50%{transform:translateY(-5%)}}
+.talk{grid-area:talk;position:relative}
+.talk .card{--p:3px;margin:0;text-wrap:balance;min-height:74px;display:flex;align-items:center;padding:calc(.7rem + var(--p)) calc(.95rem + var(--p))}
+.talk .tail{position:absolute;left:-12px;top:calc(50% - 11px);width:18px;height:21px}
+.mail{grid-area:mail;margin:0}
+
+/* ---------- 便せん ---------- */
+.letter{padding-bottom:calc(1.4rem + var(--p))}
+.letter-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px}
+.to{margin:14px 0 0;font-size:24px;line-height:1.3}
+.stamp{flex:none;width:64px;height:76px}
+.stamp image{image-rendering:pixelated;image-rendering:crisp-edges}
+.field > label{display:block;font-size:16px;line-height:1.5}
+.field:focus-within > label::before{content:"›";margin-right:.35em;color:var(--line)}
+.letter .input{
+  padding:0 2px;border:0;border-radius:0;font-size:18px;line-height:36px;
+  background:
+    linear-gradient(90deg,var(--paper) 50%,transparent 0) 0 0 / 8px 36px,
+    linear-gradient(transparent 33px,var(--rule) 33px) 0 0 / 8px 36px;
+  --rule:#a9bfae;
+}
+.letter input.input{height:36px}
+.letter textarea.input{min-height:216px;resize:none;overflow:hidden}
+.letter .input:focus{--rule:var(--ink)}
+.letter .input[aria-invalid="true"]{--rule:#b5524a}
+.letter .input::placeholder{color:#7c8f80;opacity:1}
+.from{display:grid;gap:0 24px}
+.check{align-items:center;gap:.7em;min-height:44px;font-size:16px}
+.check input{
+  -webkit-appearance:none;appearance:none;flex:none;
+  width:24px;height:24px;margin:0;border:3px solid var(--line);border-radius:0;background:var(--paper);
+  display:grid;place-items:center;cursor:pointer;
+}
+.check input::before{
+  content:"";width:14px;height:14px;background:var(--ink);transform:scale(0);
+  clip-path:polygon(0 43%,14% 43%,14% 57%,28% 57%,28% 71%,43% 71%,43% 57%,57% 57%,57% 43%,71% 43%,71% 28%,86% 28%,86% 14%,100% 14%,100% 43%,86% 43%,86% 57%,71% 57%,71% 71%,57% 71%,57% 86%,43% 86%,43% 100%,28% 100%,28% 86%,14% 86%,14% 71%,0 71%);
+}
+.check input:checked::before{transform:none}
+.check input:focus-visible{outline:3px dashed var(--line);outline-offset:3px}
+.actions .chip{min-height:48px;font-size:20px;padding-left:calc(1.2rem + var(--p));padding-right:calc(1.2rem + var(--p))}
+.chip.send{color:var(--paper)}
+.chip.send::before{background:var(--line)}
+.chip.send:hover::before,.chip.send:focus-visible::before{background:var(--ink)}
+
+/* ---------- 送ったあと ---------- */
+.sent{text-align:center;padding:28px 0 0;outline:none}
+.sent[hidden],.letter[hidden]{display:none}
+.envelope{display:block;width:min(100%,300px);height:auto;margin:0 auto 22px;animation:fall .5s steps(6) both}
+.envelope image{image-rendering:pixelated;image-rendering:crisp-edges}
+@keyframes fall{from{opacity:0;transform:translateY(-48px)}to{opacity:1;transform:none}}
+.sent p{margin:0 0 20px;font-size:18px}
+.sent .actions{justify-content:center}
+
+@media (min-width:520px){
+  .from{grid-template-columns:1fr 1fr}
+}
+@media (min-width:800px){
+  .desk{grid-template-columns:260px 1fr;gap:36px;align-items:start}
+  .side{
+    position:sticky;top:20px;
+    grid-template-columns:1fr;grid-template-areas:"title" "talk" "me" "mail";justify-items:center;row-gap:20px;
+  }
+  .side h1{justify-self:start;font-size:36px}
+  .talk{width:100%}
+  .talk .tail{left:calc(50% - 9px);top:auto;bottom:-13.5px;transform:rotate(-90deg)}
+  .me{--w:168px}
+  .mail{justify-self:stretch;text-align:center}
+  .mail a{display:table;margin:0 auto}
+  .letter{padding:calc(1.6rem + var(--p)) calc(2rem + var(--p)) calc(2rem + var(--p))}
+}
+@media (prefers-reduced-motion:reduce){
+  .me.hop img,.envelope{animation:none}
+}
 </style>
 </head>
 <body>
 <div class="page">
   <div class="top"><a class="chip back" href="/">‹ Super Hiko14</a></div>
 
-  <header class="head">
-    <img src="/sozai/images/eee.png" alt="" width="72" height="72">
-    <div>
-      <p class="eyebrow">super-hiko14.com/contact</p>
+  <div class="desk">
+    <div class="side">
       <h1>お問い合わせ</h1>
+      <button class="me" id="me" type="button" aria-label="Super Hiko14のドット絵">
+        <img src="/sozai/images/eee.png" alt="" draggable="false">
+      </button>
+      <div class="talk">
+        <p class="card" id="talk">気軽にお問い合わせください</p>
+        <svg class="tail" viewBox="0 0 6 7" shape-rendering="crispEdges" aria-hidden="true">
+          <path fill="#607363" d="M4 0h1v7H4V6H3V5H2V4H0V3h2V2h1V1h1z"/>
+          <path fill="#fbfcfa" d="M5 0h1v7H5V6H4V5H3V4H2V3h1V2h1V1h1z"/>
+        </svg>
+      </div>
+      <p class="note mail">メールでも受け付けています：<a href="mailto:info@tsumiki.app">info@tsumiki.app</a></p>
     </div>
-  </header>
 
-  <section class="card">
-    <p class="lead">気軽にお問い合わせください</p>
-    <p class="note">メールでも受け付けています：<a href="mailto:info@tsumiki.app">info@tsumiki.app</a></p>
-  </section>
+    <form class="card letter" id="contactForm" novalidate>
+      <div class="letter-top">
+        <p class="to">Super Hiko14 へ</p>
+        <svg class="stamp" viewBox="0 0 64 76" shape-rendering="crispEdges" aria-hidden="true">
+          <path fill="#607363" d="M0 0h64v76H0z"/>
+          <path fill="none" stroke="#fbfcfa" stroke-width="8" stroke-dasharray="4 4" d="M0 0h64v76H0z"/>
+          <path fill="#dcede1" d="M8 8h48v60H8z"/>
+          <svg x="8" y="12" width="48" height="56" viewBox="6 4 27 31.5"><image href="/sozai/images/eee.png" width="40" height="40"/></svg>
+        </svg>
+      </div>
 
-  <form class="card" id="contactForm" novalidate>
-    <label class="field">
-      <span>メールアドレス<b class="req">*</b></span>
-      <input class="input" type="email" id="email" name="email" placeholder="your@example.com" autocomplete="email" required>
-      <small class="err" id="emailError"></small>
-    </label>
-    <label class="field">
-      <span>お名前(ニックネーム可)<b class="req">*</b></span>
-      <input class="input" type="text" id="name" name="name" placeholder="例：Super Hiko14" autocomplete="nickname" required>
-      <small class="err" id="nameError"></small>
-    </label>
-    <label class="field">
-      <span>お問い合わせ内容<b class="req">*</b></span>
-      <textarea class="input" id="message" name="message" rows="8" placeholder="お気軽にご連絡ください..." required></textarea>
-      <small class="err" id="messageError"></small>
-    </label>
-    <div class="field">
+      <div class="field">
+        <label for="message">お問い合わせ内容<b class="req">*</b></label>
+        <textarea class="input" id="message" name="message" rows="6" placeholder="お気軽にご連絡ください..." aria-describedby="messageError" required></textarea>
+        <small class="err" id="messageError"></small>
+      </div>
+
+      <div class="from">
+        <div class="field">
+          <label for="name">お名前(ニックネーム可)<b class="req">*</b></label>
+          <input class="input" type="text" id="name" name="name" placeholder="例：Super Hiko14" autocomplete="nickname" aria-describedby="nameError" required>
+          <small class="err" id="nameError"></small>
+        </div>
+        <div class="field">
+          <label for="email">メールアドレス<b class="req">*</b></label>
+          <input class="input" type="email" id="email" name="email" placeholder="your@example.com" autocomplete="email" aria-describedby="emailError" required>
+          <small class="err" id="emailError"></small>
+        </div>
+      </div>
+
       <label class="check">
-        <input type="checkbox" id="agree" name="agree" required>
+        <input type="checkbox" id="agree" name="agree" aria-describedby="agreeError" required>
         <span><a href="/privacypolicy/" target="_blank" rel="noopener">プライバシーポリシー</a>に同意します<b class="req">*</b></span>
       </label>
       <small class="err" id="agreeError"></small>
+
+      <div class="actions">
+        <button class="chip send" type="submit">送信 ›</button>
+        <button class="chip back" type="reset">クリア</button>
+      </div>
+      <p class="status" id="formStatus" role="status" aria-live="polite"></p>
+      <p class="note">
+        This site is protected by reCAPTCHA and the Google
+        <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privacy Policy</a> and
+        <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Terms of Service</a> apply.
+      </p>
+    </form>
+
+    <div class="sent" id="sent" tabindex="-1" hidden>
+      <svg class="envelope" viewBox="0 0 120 80" shape-rendering="crispEdges" aria-hidden="true">
+        <path fill="#607363" d="M4 0h112v4h4v72h-4v4H4v-4H0V4h4z"/>
+        <path fill="#fbfcfa" d="M4 4h112v72H4z"/>
+        <path fill="none" stroke="#607363" stroke-width="2" d="M4 4h6v4h6v4h6v4h6v4h6v4h6v4h6v4h6v4h6v4h4v-4h6v-4h6v-4h6v-4h6v-4h6v-4h6v-4h6v-4h6v-4h6"/>
+        <path fill="#607363" d="M50 28h20v4h4v20h-4v4H50v-4h-4V32h4z"/>
+        <path fill="#dcede1" d="M50 32h20v20H50z"/>
+        <svg x="50" y="33" width="20" height="19" viewBox="6 4 27 25.6"><image href="/sozai/images/eee.png" width="40" height="40"/></svg>
+      </svg>
+      <p>メールを送信しました。<br>ご連絡ありがとうございます！</p>
+      <div class="actions">
+        <button class="chip" type="button" id="again">もう1通書く</button>
+        <a class="chip back" href="/">トップへ</a>
+      </div>
     </div>
-    <div class="actions">
-      <button class="chip" type="submit">送信 ›</button>
-      <button class="chip back" type="reset">クリア</button>
-    </div>
-    <p class="status" id="formStatus" role="status" aria-live="polite"></p>
-    <p class="note">
-      This site is protected by reCAPTCHA and the Google
-      <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privacy Policy</a> and
-      <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Terms of Service</a> apply.
-    </p>
-  </form>
+  </div>
 </div>
 
 <footer class="foot">
@@ -94,28 +221,76 @@ const message = document.getElementById("message");
 const agree = document.getElementById("agree");
 const status = document.getElementById("formStatus");
 const submit = form.querySelector('[type="submit"]');
+const me = document.getElementById("me");
+const talk = document.getElementById("talk");
+const sent = document.getElementById("sent");
+
+const TALK = {
+  start: "気軽にお問い合わせください",
+  message: "どんなことでもどうぞ",
+  name: "ニックネームで大丈夫です",
+  email: "お返事はここに送ります",
+  ready: "あとは送るだけです",
+  error: "書き忘れがあるみたいです",
+  sending: "送っています...",
+  ok: "届きました！",
+  ng: "送れませんでした...",
+};
+const MAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function hop(){ me.classList.remove("hop"); void me.offsetWidth; me.classList.add("hop"); }
+function say(key){ if (talk.textContent !== TALK[key]) { talk.textContent = TALK[key]; hop(); } }
+function filled(){ return message.value.trim() && nameInput.value.trim() && MAIL.test(email.value.trim()) && agree.checked; }
+function fit(){ message.style.height = "auto"; message.style.height = Math.ceil(message.scrollHeight / 36) * 36 + "px"; }
 
 function setStatus(text, kind){ status.textContent = text; status.className = "status" + (kind ? " " + kind : ""); }
-function setError(id, text){ document.getElementById(id).textContent = text; }
+function setError(id, text){
+  document.getElementById(id).textContent = text;
+  document.getElementById(id.replace("Error", "")).setAttribute("aria-invalid", text ? "true" : "false");
+}
 
 function validate(){
   ["emailError","nameError","messageError","agreeError"].forEach(id => setError(id, ""));
   let ok = true;
   if (!email.value.trim()) { setError("emailError", "メールアドレスを入力してください"); ok = false; }
-  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value)) { setError("emailError", "正しいメールアドレスを入力してください"); ok = false; }
+  else if (!MAIL.test(email.value.trim())) { setError("emailError", "正しいメールアドレスを入力してください"); ok = false; }
   if (!nameInput.value.trim()) { setError("nameError", "お名前を入力してください"); ok = false; }
   if (!message.value.trim()) { setError("messageError", "お問い合わせ内容を入力してください"); ok = false; }
   if (!agree.checked) { setError("agreeError", "プライバシーポリシーへの同意が必要です"); ok = false; }
+  if (!ok) form.querySelector('[aria-invalid="true"]').focus();
   return ok;
 }
 
-form.addEventListener("reset", () => setStatus(""));
+me.addEventListener("click", hop);
+[message, nameInput, email].forEach(el => {
+  el.addEventListener("focus", () => say(el.id));
+  el.addEventListener("input", () => { if (el.value.trim()) setError(el.id + "Error", ""); });
+  el.addEventListener("blur", () => { if (filled()) say("ready"); });
+});
+agree.addEventListener("change", () => { if (agree.checked) setError("agreeError", ""); if (filled()) say("ready"); });
+message.addEventListener("input", fit);
+window.addEventListener("resize", fit);
+fit();
+
+form.addEventListener("reset", () => {
+  setStatus("");
+  ["emailError","nameError","messageError","agreeError"].forEach(id => setError(id, ""));
+  say("start");
+  setTimeout(fit);
+});
+document.getElementById("again").addEventListener("click", () => {
+  sent.hidden = true;
+  form.hidden = false;
+  say("start");
+  message.focus();
+});
 form.addEventListener("submit", async e => {
   e.preventDefault();
-  if (!validate()) return;
+  if (!validate()) { say("error"); return; }
   const label = submit.textContent;
   submit.disabled = true; submit.textContent = "送信中...";
   setStatus("");
+  say("sending");
   try {
     if (!window.grecaptcha) throw new Error("recaptcha");
     await new Promise(r => grecaptcha.ready(r));
@@ -123,17 +298,23 @@ form.addEventListener("submit", async e => {
     const res = await fetch(API, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: email.value, name: nameInput.value, message: message.value, recaptchaToken }),
+      body: JSON.stringify({ email: email.value.trim(), name: nameInput.value, message: message.value, recaptchaToken }),
     });
     if (res.ok) {
       form.reset();
-      setStatus("メールを送信しました。ご連絡ありがとうございます！", "ok");
+      form.hidden = true;
+      sent.hidden = false;
+      sent.focus({ preventScroll: true });
+      window.scrollTo({ top: 0 });
+      say("ok");
     } else {
       const data = await res.json().catch(() => ({}));
       setStatus(data.message || "送信に失敗しました。もう一度お試しください。", "ng");
+      say("ng");
     }
   } catch (_) {
     setStatus("通信エラーが発生しました。もう一度お試しください。", "ng");
+    say("ng");
   } finally {
     submit.disabled = false; submit.textContent = label;
   }
