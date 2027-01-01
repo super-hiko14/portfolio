@@ -10,6 +10,8 @@ const $ = s => document.querySelector(s);
 const root = document.documentElement;
 const host = window.chrome && window.chrome.webview ? window.chrome.webview : null;
 const isApp = root.classList.contains('app');
+// ブラウザに古いページが残っていて部品が足りないときは、1回だけ読み直す
+try { if (!$('#cpShades') && !sessionStorage.getItem('toieba:reload')) { sessionStorage.setItem('toieba:reload', '1'); location.reload(); } } catch (e) {}
 
 // ---- 保存 (ブラウザの localStorage)
 const store = {
@@ -23,8 +25,9 @@ const STR = {
   ja: {
     title: 'トイエバ — 打てば返る万能ボックス', mark: 'トイエバ', placeholder: '例: 3980 + 10%', qLabel: '計算・変換・メモなどを入力',
     tBookmark: 'この結果をブックマーク', tHelp: '使い方の例を見る', tSettings: '設定', tShowBookmarks: 'ブックマークを見る',
-    tRegen: 'もう一度生成', tClear: '入力を消す', tCopy: 'クリックでコピー', tHue: '色相', tAlpha: '不透明度', tHex: 'HEXコード', tPicker: 'クリックでカラーピッカーを開く',
-    done: '決定', passLen: '長さ', passAmbig: '紛らわしい文字も使う',
+    tRegen: 'もう一度生成', tClear: '入力を消す', tCopy: 'クリックでコピー', tHue: '色相', tAlpha: '不透明度', tCode: 'カラーコード', tPicker: 'カラーピッカーを開く・閉じる',
+    tTone: '鮮やかさと明るさ', tDrop: '画面から色をとる', tFmt: '書き方を切り替える', tCopyCode: 'コピー', tShades: '明るさちがい',
+    about: 'トイエバについて', passLen: '長さ', passAmbig: '紛らわしい文字も使う',
     todoClear: n => '完了した ' + n + ' 件を消す', undo: '元に戻す', timers: 'タイマー', lsNone: 'まだありません', lsCount: n => n + ' 件', todoLeft: n => 'あと ' + n + ' 件', todoAll: '全部終わりました',
     todoNew: 'ToDoを追加', timerNew: 'タイマーを追加', timerEx: '例: 5m 集中タイム', addHere: '上の入力欄に続けて入力', timerHow: '「5m 集中タイム」のように、長さから入力', kAddIt: '追加', kStart: '開始', endsAt: s => s + ' に終了',
     setTheme: 'テーマ', setLang: '言語', setAccent: 'テーマカラー', auto: '自動', light: 'ライト', dark: 'ダーク', customColor: '好きな色を選ぶ',
@@ -68,8 +71,9 @@ const STR = {
   en: {
     title: 'Toieba — type it, get it', mark: 'TOIEBA', placeholder: 'e.g. 3980 + 10%', qLabel: 'Type a calculation, conversion, note…',
     tBookmark: 'Bookmark this result', tHelp: 'Show examples', tSettings: 'Settings', tShowBookmarks: 'Show bookmarks',
-    tRegen: 'Generate again', tClear: 'Clear the input', tCopy: 'Click to copy', tHue: 'Hue', tAlpha: 'Opacity', tHex: 'HEX code', tPicker: 'Click to open the color picker',
-    done: 'Done', passLen: 'Length', passAmbig: 'Include look-alikes',
+    tRegen: 'Generate again', tClear: 'Clear the input', tCopy: 'Click to copy', tHue: 'Hue', tAlpha: 'Opacity', tCode: 'Color code', tPicker: 'Open or close the color picker',
+    tTone: 'Saturation and brightness', tDrop: 'Pick a color from the screen', tFmt: 'Switch the format', tCopyCode: 'Copy', tShades: 'Shades',
+    about: 'About Toieba', passLen: 'Length', passAmbig: 'Include look-alikes',
     todoClear: n => 'Remove ' + n + ' done', undo: 'Undo', timers: 'Timers', lsNone: 'Nothing yet', lsCount: n => n + (n === 1 ? ' item' : ' items'), todoLeft: n => n + ' left', todoAll: 'All done',
     todoNew: 'Add a to-do', timerNew: 'Add a timer', timerEx: 'e.g. 5m focus', addHere: 'Keep typing in the box above', timerHow: 'Start with a length, like "5m focus"', kAddIt: 'add', kStart: 'start', endsAt: s => 'ends at ' + s,
     setTheme: 'Theme', setLang: 'Language', setAccent: 'Accent color', auto: 'Auto', light: 'Light', dark: 'Dark', customColor: 'Pick any color',
@@ -271,6 +275,7 @@ function esc(s) { return String(s).replace(/[&<>"']/g, c => ESC[c]); }
 function swatchHtml(css) {
   return '<span class="swatch" title="' + esc(t('tPicker')) + '"><i style="background:' + esc(css) + '"></i></span>';
 }
+const caret = '<svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 
 // ===================== 答えの左の絵 (art.js) =====================
 // 古いキャッシュなどで art.js が読めなくても、絵が出ないだけで答えは出る
@@ -454,9 +459,8 @@ function render() {
   const hasBig = r.big !== '' && r.big != null;
   bigEl.hidden = split || !hasBig;
   sizeBig(hasBig ? String(r.big) : '');
-  bigEl.innerHTML = (r.swatch ? swatchHtml(r.swatch) : '') + '<span class="bigtext">' + esc(r.big) + '</span>' + enterHint(enterVerb(r)) + '<span class="copied" id="copied">' + esc(t('copied')) + '</span>';
+  bigEl.innerHTML = (r.swatch ? swatchHtml(r.swatch) + (r.kind === 'color' ? caret : '') : '') + '<span class="bigtext">' + esc(r.big) + '</span>' + enterHint(enterVerb(r)) + '<span class="copied" id="copied">' + esc(t('copied')) + '</span>';
   const rows = r.rows || [];
-  rowsEl.hidden = split || !rows.length;
   rowsEl.innerHTML = rowsHtml(rows);
   colsEl.hidden = !split;
   colsEl.classList.toggle('many', results.length > 2);
@@ -464,10 +468,10 @@ function render() {
   if (jump) for (const el of resEl.querySelectorAll(split ? '.res-col .art svg' : listOpen ? '.panel .art svg' : '#rart svg')) hop(el);
 
   // パネル
-  if (r.panel === 'picker') { pickerOpen = true; paintPicker(); }
+  if (r.panel === 'picker') { if (!pickerOpen) fillPresets(); pickerOpen = true; paintPicker(); }
   else if (r.kind !== 'color') pickerOpen = false;
   else if (pickerOpen && !pushing) { setCp(T.parseColor(r.big)); paintPicker(); }   // 入力欄で色を書き換えたらピッカーも追従
-  cpanel.hidden = !pickerOpen;
+  showPicker();
   ppanel.hidden = !r.pass;
   if (r.pass) syncPassPanel(r.pass);
   tpanel.hidden = r.panel !== 'todo';
@@ -591,7 +595,7 @@ function flash(label, big, swatch) {
   resEl.classList.remove('split', 'solo', 'ls'); listOpen = null; colsEl.hidden = true; colsEl.innerHTML = '';
   rowsEl.hidden = true; regenBtn.hidden = true;
   for (const p of [cpanel, ppanel, tpanel, tmpanel]) p.hidden = true;
-  pickerOpen = false;
+  pickerOpen = false; resEl.classList.remove('picking');
   updateBookmarkBtn(); updateQuick(); postSize();
   clearTimeout(flashTimer);
   flashTimer = setTimeout(() => { if (!qEl.value.trim()) render(); }, 1100);
@@ -640,10 +644,11 @@ async function copyPrimary() {
   const c = resEl.querySelector(resEl.classList.contains('split') ? '.res-col.sel .copied' : '#copied');
   if (c) { c.classList.add('on'); setTimeout(() => c.classList.remove('on'), 1200); }
   remember(qEl.value);
+  if (current && current.kind === 'color') keepColor(current.big);
 }
 bigEl.addEventListener('click', e => {
   if (!current) return;
-  if (current.kind === 'color' && e.target.closest('.swatch')) { togglePicker(); return; }
+  if (current.kind === 'color' && e.target.closest('.swatch, .caret')) { togglePicker(); return; }
   copyPrimary();
 });
 bigEl.addEventListener('keydown', e => {
@@ -660,10 +665,16 @@ rowsEl.addEventListener('click', async e => {
 regenBtn.addEventListener('click', () => { again = true; evaluate(); qEl.focus(); });
 
 // ===================== カラーピッカー (透明度つき) =====================
-const cpSquare = $('#cpSquare'), cpCursor = $('#cpCursor'), cpHue = $('#cpHue'), cpAlpha = $('#cpAlpha'),
-      cpPreview = $('#cpPreview'), cpHex = $('#cpHex'), cpAlphaVal = $('#cpAlphaVal'), cpPresets = $('#cpPresets');
+const cpSquare = $('#cpSquare'), cpCursor = $('#cpCursor'), cpHue = $('#cpHue'), cpAlpha = $('#cpAlpha'), cpDrop = $('#cpDrop'),
+      cpFmt = $('#cpFmt'), cpHex = $('#cpHex'), cpAlphaVal = $('#cpAlphaVal'), cpCopy = $('#cpCopy'), cpShades = $('#cpShades'), cpPresets = $('#cpPresets');
+const PRESETS = ['#7C9885', '#D97757', '#4A6FA5', '#C9A96E', '#8B5A6B', '#3D5A4C', '#E8927C', '#5B7C99', '#B08968', '#2E2C28', '#FFFFFF', '#9B968C'];
+const SHADES = [94, 86, 76, 66, 55, 45, 35, 25, 15];   // 明るさちがいの列の明るさ (%)
+const FORMATS = ['hex', 'rgb', 'hsl'];
 const cp = { h: 150, s: 0.35, v: 0.75, a: 1 };
+const tone = { h: 150, s: 37 };   // 明るさちがいの列の色み
 let pickerOpen = false, pushing = false;
+let cpFormat = FORMATS.includes(store.get('colorFormat', 'hex')) ? store.get('colorFormat', 'hex') : 'hex';
+let recent = arr('colors').filter(x => /^#[0-9A-F]{6}$/.test(x)).slice(0, 6);
 
 function hsvToRgb(h, s, v) {
   h = ((h % 360) + 360) % 360;
@@ -680,32 +691,81 @@ function setCp(c) {
   cp.s = mx === 0 ? 0 : d / mx; cp.v = mx; cp.a = c.a === undefined ? 1 : c.a;
 }
 function cpColor() { return Object.assign(hsvToRgb(cp.h, cp.s, cp.v), { a: cp.a }); }
-function paintPicker() {
-  const c = cpColor(), hex = T.colorHex(c);
-  cpSquare.style.backgroundColor = 'hsl(' + cp.h.toFixed(0) + ',100%,50%)';
+function toHsl() {
+  const l = cp.v * (1 - cp.s / 2), m = Math.min(l, 1 - l);
+  return { h: Math.round(cp.h) % 360, s: m ? Math.round((cp.v - l) / m * 100) : 0, l: Math.round(l * 100) };
+}
+function colorCode(c, f) {
+  const a = c.a < 1 ? ', ' + +c.a.toFixed(2) : '', A = a ? 'a' : '';
+  if (f === 'rgb') return 'rgb' + A + '(' + c.r + ', ' + c.g + ', ' + c.b + a + ')';
+  if (f === 'hsl') { const o = toHsl(); return 'hsl' + A + '(' + o.h + ', ' + o.s + '%, ' + o.l + '%' + a + ')'; }
+  return T.colorHex(c);
+}
+function paintPicker(keepTone) {
+  const c = cpColor(), hex = T.colorHex(c), solid = hex.slice(0, 7), o = toHsl();
+  if (!keepTone) { tone.h = o.h; tone.s = o.s; }
+  cpanel.style.setProperty('--cp-hue', 'hsl(' + cp.h.toFixed(0) + ',100%,50%)');
+  cpanel.style.setProperty('--cp-color', solid);
   cpCursor.style.left = (cp.s * 100) + '%';
   cpCursor.style.top = ((1 - cp.v) * 100) + '%';
+  cpSquare.setAttribute('aria-valuenow', Math.round(cp.s * 100));
+  cpSquare.setAttribute('aria-valuetext', hex);
   cpHue.value = Math.round(cp.h);
   cpAlpha.value = Math.round(cp.a * 100);
-  cpAlpha.style.setProperty('--cp-color', hex.slice(0, 7));
-  cpAlphaVal.textContent = Math.round(cp.a * 100) + '%';
-  cpPreview.style.background = 'rgba(' + c.r + ',' + c.g + ',' + c.b + ',' + c.a + ')';
-  if (document.activeElement !== cpHex) cpHex.value = hex.slice(1);
+  $('#cpFmtName').textContent = cpFormat.toUpperCase();
+  cpAlphaVal.textContent = cpFormat === 'hex' && c.a < 1 ? Math.round(cp.a * 100) + '%' : '';
+  if (document.activeElement !== cpHex) cpHex.value = colorCode(c, cpFormat);
+  cpHex.classList.toggle('long', cpHex.value.length > 20);
+  paintShades(solid, o.l);
   return hex;
 }
+// 今の色と同じ色みで、明るさだけ変えた列。いちばん近い段に今の色が入る
+function paintShades(solid, light) {
+  let at = 0;
+  SHADES.forEach((l, i) => { if (Math.abs(l - light) < Math.abs(SHADES[at] - light)) at = i; });
+  [...cpShades.children].forEach((b, i) => {
+    const hx = i === at ? solid : T.colorHex(T.parseColor('hsl(' + tone.h + ', ' + tone.s + '%, ' + SHADES[i] + '%)'));
+    b.dataset.c = hx; b.title = hx; b.setAttribute('aria-label', hx);
+    b.style.background = hx; b.style.color = SHADES[i] > 50 ? '#000' : '#fff';
+    b.classList.toggle('on', i === at);
+  });
+}
 // ピッカーで動かした色を入力欄に書き戻す
-function pushLive() {
+function pushLive(keepTone) {
   pushing = true;
-  qEl.value = paintPicker();
+  qEl.value = paintPicker(keepTone);
   evaluate();
   pushing = false;
 }
+// 開いている間は内訳をしまう (色を変えても、ピッカーの位置が動かないように)
+function showPicker() {
+  const split = resEl.classList.contains('split');
+  cpanel.hidden = !pickerOpen;
+  rowsEl.hidden = split || pickerOpen || !(current && (current.rows || []).length);
+  resEl.classList.toggle('picking', pickerOpen);
+}
 function togglePicker() {
-  if (pickerOpen) { pickerOpen = false; cpanel.hidden = true; postSize(); return; }
-  pickerOpen = true;
-  setCp(T.parseColor(current.big));
-  cpanel.hidden = false;
-  paintPicker(); postSize();
+  pickerOpen = !pickerOpen;
+  if (pickerOpen) { fillPresets(); setCp(T.parseColor(current.big)); paintPicker(); }
+  rowSel = -1; showPicker(); markRow(); postSize();
+}
+// 最近コピーした色を先頭に、残りを決まった色で埋める
+function fillPresets() {
+  cpPresets.replaceChildren(...[...new Set([...recent, ...PRESETS])].slice(0, 12).map(hx => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'cp-swatch'; b.style.background = hx; b.dataset.c = hx; b.title = hx; b.setAttribute('aria-label', hx);
+    return b;
+  }));
+}
+function keepColor(hex) {
+  if (!settings.history) return;
+  hex = hex.slice(0, 7).toUpperCase();
+  recent = [hex, ...recent.filter(x => x !== hex)].slice(0, 6);
+  store.set('colors', recent);
+}
+function useSwatch(e, keepTone) {
+  const b = e.target.closest('button'); if (!b) return;
+  setCp(Object.assign(T.parseColor(b.dataset.c), { a: cp.a })); pushLive(keepTone);
 }
 function squareToSV(x, y) {
   const r = cpSquare.getBoundingClientRect();
@@ -716,20 +776,45 @@ cpSquare.addEventListener('pointerdown', e => { e.preventDefault(); cpSquare.set
 cpSquare.addEventListener('pointermove', e => { if (e.buttons !== 1) return; e.preventDefault(); squareToSV(e.clientX, e.clientY); pushLive(); });
 cpSquare.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
 cpSquare.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+// 矢印で 1%、Shift を押しながらで 10% ずつ
+cpSquare.addEventListener('keydown', e => {
+  const d = { ArrowLeft: ['s', -1], ArrowRight: ['s', 1], ArrowDown: ['v', -1], ArrowUp: ['v', 1] }[e.key];
+  if (!d || e.ctrlKey || e.metaKey || e.altKey) return;
+  e.preventDefault();
+  cp[d[0]] = Math.min(1, Math.max(0, cp[d[0]] + d[1] * (e.shiftKey ? 0.1 : 0.01)));
+  pushLive();
+});
 cpHue.addEventListener('input', () => { cp.h = +cpHue.value; pushLive(); });
 cpAlpha.addEventListener('input', () => { cp.a = +cpAlpha.value / 100; pushLive(); });
 cpHex.addEventListener('input', () => {
-  const v = cpHex.value.replace(/[^0-9a-f]/gi, '').slice(0, 8);
-  if (v !== cpHex.value) cpHex.value = v;
-  if ([3, 4, 6, 8].includes(v.length)) { setCp(T.parseColor('#' + v)); pushLive(); }
+  const v = cpHex.value.trim();
+  const c = T.parseColor(/^[0-9a-f]+$/i.test(v) ? '#' + v : cpFormat === 'hsl' && /^[\d.]/.test(v) ? 'hsl(' + v + ')' : v);
+  if (c) { setCp(c); pushLive(); }
 });
-$('#cpApply').addEventListener('click', () => { pickerOpen = false; cpanel.hidden = true; postSize(); qEl.focus(); });
-for (const hx of ['#7C9885', '#D97757', '#4A6FA5', '#C9A96E', '#8B5A6B', '#3D5A4C', '#E8927C', '#5B7C99', '#B08968', '#2E2C28', '#FFFFFF', '#9B968C']) {
-  const b = document.createElement('button');
-  b.type = 'button'; b.className = 'cp-swatch'; b.style.background = hx; b.title = hx; b.setAttribute('aria-label', hx);
-  b.addEventListener('click', () => { const a = cp.a; setCp(T.parseColor(hx)); cp.a = a; pushLive(); });
-  cpPresets.appendChild(b);
+cpHex.addEventListener('blur', () => { cpHex.value = colorCode(cpColor(), cpFormat); });
+cpHex.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); copyCode(); } });
+async function copyCode() {
+  const c = cpColor();
+  await copyText(colorCode(c, cpFormat));
+  keepColor(T.colorHex(c));
+  cpCopy.classList.add('done');
+  setTimeout(() => cpCopy.classList.remove('done'), 1000);
 }
+cpCopy.addEventListener('click', copyCode);
+cpFmt.addEventListener('click', () => {
+  cpFormat = FORMATS[(FORMATS.indexOf(cpFormat) + 1) % FORMATS.length];
+  store.set('colorFormat', cpFormat);
+  paintPicker(true);
+});
+// 画面から色をとる (使えるブラウザだけ。アプリ版は、ほかの所を押すと窓がしまわれるので出さない)
+cpDrop.hidden = isApp || !window.EyeDropper;
+cpDrop.addEventListener('click', async () => {
+  try { const c = await new window.EyeDropper().open(); setCp(T.parseColor(c.sRGBHex)); pushLive(); } catch (e) {}
+});
+for (let i = 0; i < SHADES.length; i++) { const b = document.createElement('button'); b.type = 'button'; cpShades.append(b); }
+cpShades.addEventListener('click', e => useSwatch(e, true));
+cpPresets.addEventListener('click', e => useSwatch(e));
+if (recent[0]) setCp(T.parseColor(recent[0]));
 
 // ===================== パスワードの条件パネル =====================
 const ppLen = $('#ppLen'), ppLenVal = $('#ppLenVal'), ppToggles = $('#ppToggles');
@@ -1111,7 +1196,7 @@ for (const sw of document.querySelectorAll('.sw')) {
   sw.addEventListener('click', () => {
     const k = sw.dataset.set;
     settings[k] = k === 'motion' ? (motionOn() ? 'off' : 'on') : !settings[k];
-    if (k === 'history' && !settings.history) { history = []; store.set('history', history); histIdx = -1; }
+    if (k === 'history' && !settings.history) { history = []; store.set('history', history); histIdx = -1; recent = []; store.set('colors', recent); }
     saveSettings();
     if (qEl.value.trim() && !resEl.hidden) render();
     updateQuick(); postSize();

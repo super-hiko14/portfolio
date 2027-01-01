@@ -282,74 +282,93 @@ html.boot:not(.app) footer { animation-delay: .12s; }
 /* パネル共通 */
 .panel { margin-top: 12px; }
 
-/* カスタムカラーピッカー */
-.cp-row { margin-bottom: 12px; }
-.cp-row:last-child { margin-bottom: 0; }
+/* カラーピッカー */
+#cpanel { --cp-thumb: 22px; max-width: 520px; }
 .cp-square {
-  position: relative; width: 100%; height: 170px;
-  border-radius: calc(16px * var(--rad)); overflow: hidden; cursor: crosshair;
-  touch-action: none;
-  border: 1px solid var(--line);
+  position: relative; height: 156px; border-radius: calc(20px * var(--rad)); cursor: crosshair; touch-action: none; outline: none;
+  background: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent), var(--cp-hue);
 }
-.cp-square-white, .cp-square-black { position: absolute; inset: 0; }
-.cp-square-white { background: linear-gradient(to right, #fff, transparent); }
-.cp-square-black { background: linear-gradient(to top, #000, transparent); }
+.cp-square::after { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); pointer-events: none; }
+.cp-square:focus-visible { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--accent); }
 .cp-cursor {
-  position: absolute; width: 16px; height: 16px; border-radius: 50%;
-  border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.25), 0 1px 3px rgba(0,0,0,.3);
+  position: absolute; width: var(--cp-thumb); height: var(--cp-thumb); border-radius: 50%; background: var(--cp-color);
+  border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .28);
   transform: translate(-50%, -50%); pointer-events: none;
 }
-.cp-controls { display: flex; align-items: center; gap: 14px; }
-.cp-sliders { flex: 1; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.cp-controls { display: flex; align-items: center; gap: 14px; margin-top: 14px; }
+.cp-sliders { flex: 1; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .cp-slider {
-  -webkit-appearance: none; appearance: none; display: block;
-  width: 100%; height: 14px; border-radius: 999px; outline: none; border: 0;
+  -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 14px; border-radius: 999px; outline: none; border: 0; cursor: pointer;
 }
-.cp-hue { background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); }
-.cp-alpha { background: linear-gradient(to right, transparent, var(--cp-color, #000)), var(--checker); }
+.cp-hue { --c: var(--cp-hue); background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); }
+.cp-alpha { --c: #fff; background: linear-gradient(to right, transparent, var(--cp-color)), var(--checker); }
 .cp-slider::-webkit-slider-thumb {
-  -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%;
-  background: #fff; border: 3px solid var(--card);
-  box-shadow: 0 0 0 1.5px var(--sub), 0 1px 3px rgba(0,0,0,.25);
-  cursor: pointer;
+  -webkit-appearance: none; width: var(--cp-thumb); height: var(--cp-thumb); border-radius: 50%;
+  background: var(--c); border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .28);
 }
 .cp-slider::-moz-range-thumb {
-  width: 22px; height: 22px; border-radius: 50%; background: #fff;
-  border: 3px solid var(--card); box-shadow: 0 0 0 1.5px var(--sub), 0 1px 3px rgba(0,0,0,.25);
-  cursor: pointer;
+  box-sizing: border-box; width: var(--cp-thumb); height: var(--cp-thumb); border-radius: 50%;
+  background: var(--c); border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .28);
 }
-.cp-slider:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-.cp-preview {
-  width: 40px; height: 40px; border-radius: 12px; flex: none; overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); background: var(--checker);
+.cp-slider:focus-visible { outline: 2px solid var(--accent); outline-offset: 5px; }
+.cp-drop.icon-btn { width: 42px; height: 42px; }
+.cp-drop svg { width: 18px; height: 18px; }
+
+/* 色の書き方と値。内側の角 = 外側の角 - すきま */
+.cp-code {
+  display: flex; align-items: center; margin-top: 16px; padding: 4px;
+  border: 1.5px solid var(--line); border-radius: calc(20px * var(--rad)); transition: border-color .15s ease;
 }
-.cp-preview i { display: block; width: 100%; height: 100%; }
-.cp-hexrow { display: flex; align-items: center; gap: 8px; }
-.cp-hash {
-  font-family: var(--mono); color: var(--sub); font-size: 15px;
-  background: var(--bg); border-radius: 999px; width: 30px; height: 30px;
-  display: flex; align-items: center; justify-content: center; flex: none;
+.cp-code:focus-within { border-color: var(--accent); }
+.cp-fmt {
+  display: flex; align-items: center; justify-content: space-between; flex: none; width: 66px; height: 36px; padding: 0 9px 0 13px;
+  border: 0; border-radius: calc(16px * var(--rad)); background: var(--accent-soft); color: var(--accent-ink); font-size: 13px; font-weight: 600; cursor: pointer;
 }
+.cp-hex {
+  flex: 1; min-width: 0; padding: 0 12px; border: 0; outline: none; background: none; color: var(--ink);
+  font-family: var(--mono); font-size: 15px;
+}
+.cp-hex.long { padding: 0 6px 0 10px; font-size: 14px; }
+.cp-alpha-val { flex: none; padding-right: 6px; font-size: 13px; color: var(--sub); }
+.cp-copy.act-btn { flex: none; border-radius: calc(16px * var(--rad)); }
+.cp-copy .c2, .cp-copy.done .c1 { display: none; }
+.cp-copy.done .c2 { display: inline; }
+.cp-copy.done { color: var(--accent-ink); }
+
+.cp-shades { position: relative; display: flex; height: 32px; margin-top: 12px; border-radius: calc(14px * var(--rad)); overflow: hidden; }
+/* 白や黒の端が、地の色に溶けないように */
+.cp-shades::after { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); pointer-events: none; }
+.cp-shades button { position: relative; flex: 1; min-width: 0; border: 0; cursor: pointer; }
+.cp-shades .on::after { content: ""; position: absolute; inset: 0; margin: auto; width: 6px; height: 6px; background: currentColor; }
+.cp-presets { display: grid; grid-template-columns: repeat(12, 1fr); gap: 7px; margin-top: 12px; }
+.cp-swatch {
+  height: 26px; border-radius: calc(9px * var(--rad)); cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); transition: transform .15s var(--ease);
+}
+.cp-swatch:hover { transform: scale(1.08); }
+:is(.cp-fmt, .cp-swatch, .cp-copy, .cp-drop):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cp-shades button:focus-visible { outline: 2px solid currentColor; outline-offset: -5px; }
+.caret { width: 16px; height: 16px; flex: none; margin-left: -9px; color: var(--sub); transition: transform .2s var(--ease); }
+.picking .caret { transform: rotate(180deg); }
+@media (max-width: 480px) {
+  .cp-presets { grid-template-columns: repeat(8, 1fr); }
+  .cp-swatch { height: 34px; }
+  .cp-swatch:nth-child(n+9) { display: none; }
+}
+
+/* 入力の欄とボタン (設定など) */
 .field {
   flex: 1; min-width: 0; border: 1px solid var(--line); background: var(--bg);
   border-radius: calc(18px * var(--rad)); padding: 7px 14px; outline: none; color: var(--ink);
 }
 .field:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .field::placeholder { color: var(--ph); }
-.cp-hex { font-family: var(--mono); font-size: 15px; letter-spacing: .04em; text-transform: uppercase; }
-.cp-alpha-val { font-family: var(--mono); font-size: 12.5px; color: var(--sub); width: 44px; text-align: right; flex: none; }
 .btn {
   font-size: 12.5px; font-weight: 600;
   border: 1px solid var(--accent); background: var(--accent); color: var(--on-accent);
   border-radius: calc(18px * var(--rad)); padding: 8px 16px; cursor: pointer; flex: none;
 }
 .btn:hover { opacity: .88; }
-.cp-presets { display: flex; flex-wrap: wrap; gap: 8px; }
-.cp-swatch {
-  width: 26px; height: 26px; border-radius: 9px; cursor: pointer;
-  border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
-}
-.cp-swatch:hover { transform: scale(1.1); }
 
 /* パスワードの条件 */
 .pp-len { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
@@ -682,7 +701,15 @@ html:not(.app) #launch + #result.compact { margin-top: 12px; }
   .res-row { padding-top: 9px; padding-bottom: 9px; }
   .seg button, .tgl, .ghost-btn, #quick .chip, .chip { padding-top: 9px; padding-bottom: 9px; }
   .acc { width: 32px; height: 32px; }
-  .field, .field.area { font-size: 16px; }
+  .field, .field.area, .cp-hex { font-size: 16px; }
+  #cpanel { --cp-thumb: 28px; }
+  .cp-hex.long:not(:focus) { font-size: 13px; }
+  .cp-slider { height: 20px; }
+  .cp-sliders { gap: 18px; }
+  html:not(.app) .cp-drop { width: 48px; height: 48px; }
+  .cp-fmt { height: 44px; }
+  .cp-copy.act-btn { width: 44px; height: 44px; }
+  .cp-shades { height: 40px; }
 }
 
 /* 文字を選んだときの色は、Windows の青ではなくテーマカラーに合わせる */

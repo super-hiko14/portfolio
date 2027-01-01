@@ -47,7 +47,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@400;500;600;700&family=Zen+Kaku+Gothic+Antique:wght@400;500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 <div class="wrap" id="wrap">
@@ -97,27 +97,24 @@
       <div class="res-rows" id="rrows"></div>
 
       <div class="panel" id="cpanel" hidden>
-        <div class="cp-row">
-          <div class="cp-square" id="cpSquare">
-            <div class="cp-square-white"></div>
-            <div class="cp-square-black"></div>
-            <div class="cp-cursor" id="cpCursor"></div>
-          </div>
+        <div class="cp-square" id="cpSquare" tabindex="0" role="slider" data-i18n-label="tTone">
+          <div class="cp-cursor" id="cpCursor"></div>
         </div>
-        <div class="cp-row cp-controls">
+        <div class="cp-controls">
           <div class="cp-sliders">
             <input type="range" id="cpHue" min="0" max="360" value="150" class="cp-slider cp-hue" data-i18n-title="tHue">
             <input type="range" id="cpAlpha" min="0" max="100" value="100" class="cp-slider cp-alpha" data-i18n-title="tAlpha">
           </div>
-          <div class="cp-preview"><i id="cpPreview"></i></div>
+          <button type="button" id="cpDrop" class="icon-btn cp-drop" data-i18n-title="tDrop" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 8l-9 9v3h3l9-9"/><path d="M10.5 5.5l8 8"/><path d="M13.5 8.5l3.2-4.2a2.2 2.2 0 0 1 3.1 3.1l-4.3 3.2"/></svg></button>
         </div>
-        <div class="cp-row cp-hexrow">
-          <span class="cp-hash">#</span>
-          <input type="text" id="cpHex" maxlength="8" class="field cp-hex" spellcheck="false" autocomplete="off" data-i18n-title="tHex">
-          <span class="cp-alpha-val" id="cpAlphaVal">100%</span>
-          <button type="button" id="cpApply" class="btn" data-i18n="done">決定</button>
+        <div class="cp-code">
+          <button type="button" id="cpFmt" class="cp-fmt" data-i18n-title="tFmt"><span id="cpFmtName">HEX</span><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10l5-5 5 5M7 14l5 5 5-5"/></svg></button>
+          <input type="text" id="cpHex" class="cp-hex" spellcheck="false" autocomplete="off" autocapitalize="off" data-i18n-label="tCode">
+          <span class="cp-alpha-val" id="cpAlphaVal"></span>
+          <button type="button" id="cpCopy" class="act-btn cp-copy" data-i18n-title="tCopyCode"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path class="c1" d="M9 9h11v11H9zM5 15H4V4h11v1"/><path class="c2" d="M5 12.5l5 5L19 7.5"/></svg></button>
         </div>
-        <div class="cp-row cp-presets" id="cpPresets"></div>
+        <div class="cp-shades" id="cpShades" role="group" data-i18n-label="tShades"></div>
+        <div class="cp-presets" id="cpPresets"></div>
       </div>
 
       <div class="panel" id="ppanel" hidden>
@@ -264,11 +261,11 @@
     <ul class="ls-list" id="hist"></ul>
   </div>
 
-  <footer>© 2026 Super Hiko14 · <a href="https://github.com/super-hiko14/toieba" target="_blank" rel="noopener">GitHub</a></footer>
+  <footer>© 2026 Super Hiko14 · <a href="/toieba/" data-i18n="about">トイエバについて</a> · <a href="https://github.com/super-hiko14/toieba" target="_blank" rel="noopener">GitHub</a></footer>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="engine.js"></script>
 <script src="art.js"></script>
-<script src="app.js"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>
