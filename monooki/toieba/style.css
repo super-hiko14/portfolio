@@ -350,11 +350,11 @@ html.boot:not(.app) footer { animation-delay: .12s; }
 .cp-shades button:focus-visible { outline: 2px solid currentColor; outline-offset: -5px; }
 .caret { width: 16px; height: 16px; flex: none; margin-left: -9px; color: var(--sub); transition: transform .2s var(--ease); }
 .picking .caret { transform: rotate(180deg); }
-@media (max-width: 480px) {
+@media (max-width: 600px) {
   .cp-presets { grid-template-columns: repeat(8, 1fr); }
-  .cp-swatch { height: 34px; }
   .cp-swatch:nth-child(n+9) { display: none; }
 }
+@media (max-width: 480px) { .cp-swatch { height: 34px; } }
 
 /* 入力の欄とボタン (設定など) */
 .field {
