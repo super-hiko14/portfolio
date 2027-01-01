@@ -57,6 +57,12 @@ const STR = {
     kOpen: '開く', kReveal: 'フォルダで表示', kPick: '選ぶ', kHide: '出さない', lnHidden: n => n + ' を候補に出さないようにしました (アプリの設定で戻せます)', kCopyText: 'テキストをコピー', kNewline: '改行',
     lnAnswer: f => 'いつもの答え · Enter で' + (f ? 'テキストをコピー' : 'コピー'),
     lnKeys: [['↑ ↓', '候補を選ぶ (入力中)'], ['Ctrl+Enter', '候補のフォルダを開く'], ['f + 空白', 'ファイルだけ探す']],
+    lnPathKeys: [['path=フォルダ 言葉', 'そのフォルダの中だけ探す'], ['→', 'フォルダの中へ進む (path= のとき)']], kInto: '中へ',
+    lnPath: {
+      home: 'path= のあとにフォルダの場所を続けてください。例: path=C:\\Users 請求書', typing: '\\\\サーバー\\共有\\ まで打つと、中を探せます', list: '続けて空白と言葉を打つと、この中を下の階層まで探します',
+      busy: '探しています…', more: '数が多いので、途中まで探した結果です。フォルダをしぼると全部探せます', missing: 'そのフォルダは見つかりませんでした',
+      offline: 'その場所につながりませんでした', denied: 'このフォルダは、開く権限がないので中を見られません',
+    },
     keysHead: 'キー操作', keys: [['Enter', 'コピー / 確定'], ['Shift+Enter', '作り直す / 改行 (文字数のとき)'], ['Tab', '別の解釈'], ['↑ ↓', '内訳を選ぶ / 入力履歴 (空欄のとき)'], ['Ctrl+S', 'ブックマークに保存'], ['Ctrl+B', 'ブックマーク一覧'], ['Esc', '消す / 閉じる']],
   },
   en: {
@@ -96,6 +102,12 @@ const STR = {
     kOpen: 'open', kReveal: 'show in folder', kPick: 'choose', kHide: 'hide', lnHidden: n => n + ' won\'t be shown again (undo in the app settings)', kCopyText: 'copy as plain text', kNewline: 'new line',
     lnAnswer: f => 'Usual answer · Enter to copy' + (f ? ' the plain text' : ''),
     lnKeys: [['↑ ↓', 'choose a match (while typing)'], ['Ctrl+Enter', 'show it in its folder'], ['f + space', 'search files only']],
+    lnPathKeys: [['path=folder words', 'search inside that folder'], ['→', 'go into a folder (with path=)']], kInto: 'go in',
+    lnPath: {
+      home: 'Type a folder after path=, e.g. path=C:\\Users report', typing: 'Type up to \\\\server\\share\\ to look inside', list: 'Add a space and some words to search in here, subfolders included',
+      busy: 'Searching…', more: 'Too many files to check them all, so these are partial results. Try a smaller folder', missing: 'That folder was not found',
+      offline: 'Could not connect to that location', denied: "You don't have permission to look inside this folder",
+    },
     keysHead: 'KEYS', keys: [['Enter', 'copy / confirm'], ['Shift+Enter', 'regenerate / new line (text)'], ['Tab', 'other reading'], ['↑ ↓', 'choose a detail / history (when empty)'], ['Ctrl+S', 'bookmark'], ['Ctrl+B', 'bookmarks'], ['Esc', 'clear / close']],
   },
 };
@@ -128,7 +140,7 @@ const LAUNCH_HINTS = {
 };
 function hintGroups() {
   const g = HINTS[lang].slice();
-  if (ln.on) g.splice(g.length - 1, 0, LAUNCH_HINTS[lang]);   // 「設定」の前に入れる
+  if (ln.on) g.splice(g.length - 1, 0, [LAUNCH_HINTS[lang][0], LAUNCH_HINTS[lang][1].concat(ln.paths ? ['path=C:\\Users .pdf'] : [])]);   // 「設定」の前に入れる
   return g;
 }
 
@@ -1132,7 +1144,7 @@ function syncSettingsUI() {
   accCustom.firstChild.value = settings.accent;
 }
 function buildHints() {
-  const keys = (hostInfo.hotkey && isApp ? [[hostInfo.hotkey, lang === 'en' ? 'show / hide' : '出す / しまう']] : []).concat(t('keys'), ln.on ? t('lnKeys') : []);
+  const keys = (hostInfo.hotkey && isApp ? [[hostInfo.hotkey, lang === 'en' ? 'show / hide' : '出す / しまう']] : []).concat(t('keys'), ln.on ? t('lnKeys') : [], ln.paths ? t('lnPathKeys') : []);
   hintsEl.innerHTML = '<div class="dr-head"><span class="art s" aria-hidden="true">' + (artOn ? window.sprite('help', {}, 64) : '') + '</span><b>' + esc(t('secHelp')) + '</b></div><div class="hint-note">' + esc(t('hintNote')) + '</div>' + hintGroups().map(([cat, list]) =>
     '<div class="hint-group"><div class="hint-cat">' + esc(cat) + '</div>' +
     list.map(h => '<button type="button" class="chip">' + esc(h) + '</button>').join('') + '</div>').join('') +
@@ -1231,6 +1243,12 @@ qEl.addEventListener('keydown', e => {
     moveLaunch(e.key === 'ArrowDown' ? 1 : -1);
     return;
   }
+  // 「path=」でフォルダを選んでいるとき、行の終わりで → を押すと、そのフォルダの中へ進む
+  if (e.key === 'ArrowRight' && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey && canInto(lnItems[ln.sel]) && qEl.selectionStart === qEl.value.length) {
+    e.preventDefault();
+    setQ('path=' + lnItems[ln.sel].fill);
+    return;
+  }
   // 候補が主役のときの Tab は、カードからほかの候補へ順に移る
   if (e.key === 'Tab' && !launchEl.hidden && ln.primary && lnItems.length > 1) {
     e.preventDefault();
@@ -1277,11 +1295,14 @@ document.addEventListener('keydown', e => {
 // 探して開くのは本体 (Search.cs)。ページは入力を送り、返ってきた候補を並べ、選ばれた候補の番号を返すだけ。
 // 本体の hello に features: ['launch'] があるときだけ動く (古いアプリやブラウザでは何も出ない)。
 const lnHead = $('#lnHead'), lnList = $('#lnList'), lnFoot = $('#lnFoot');
-const ln = { on: false, seq: 0, mode: null, host: [], sel: -1, primary: false, waiting: false };
+const ln = { on: false, paths: false, seq: 0, mode: null, host: [], sel: -1, primary: false, waiting: false, got: -1, state: '', hit: '' };
 let lnItems = [], lnSeen = new Set();
 // 「f 請求書」のように合図で始めたらファイルだけ。合図はアプリの設定で足せる (f・ファイル などはいつでも使える)
 const FILE_WORDS = ['f', 'file', 'files', 'find', 'ファイル', 'ふぁいる'];
 let filePrefixRe = null;
+// 「path=C:\フォルダ 言葉」: 場所を決めて、その中だけ。どこまでが場所かは、本当にあるフォルダを見て本体が決める。
+// 本体の hello に features: ['path'] があるときだけ (前の版のアプリでは、今までどおり)
+const PATH_RE = /^[pｐ][aａ][tｔ][hｈ]\s*[=＝]\s*(.*)$/i;
 function filePrefix() {
   const extra = hostInfo.launch && typeof hostInfo.launch.filePrefix === 'string' ? hostInfo.launch.filePrefix.trim() : '';
   const key = extra || '';
@@ -1302,6 +1323,8 @@ function urlOf(s) {
 function launchQuery() {
   const raw = qEl.value.trim();
   if (!ln.on || !raw || raw.includes('\n')) return null;
+  const p = ln.paths && raw.match(PATH_RE);
+  if (p) return { q: p[1], files: 2, only: true, fallback: false, path: true };
   const m = raw.match(filePrefix());
   if (m) return { q: m[1].trim(), files: 2, only: true, fallback: false };
   const r = results[0];
@@ -1314,6 +1337,7 @@ function launchQuery() {
 function prepLaunch() {
   const prev = ln.mode;
   ln.mode = launchQuery();
+  if (!prev || !prev.path) ln.state = ln.hit = '';
   if (!ln.mode) { ln.host = []; ln.primary = false; ln.waiting = false; }
   else if (ln.mode.only) ln.primary = true;
   else if (!ln.mode.fallback) ln.primary = false;
@@ -1325,18 +1349,28 @@ function sendLaunch() {
   const seq = ++ln.seq;
   if (!ln.mode) return;
   ln.waiting = true;
-  post({ type: 'search', q: ln.mode.q, seq, files: ln.mode.files });
-  // 本体から返事がなければ、あきらめて普通の表示にもどす
+  post(Object.assign({ type: 'search', q: ln.mode.q, seq, files: ln.mode.files }, ln.mode.path ? { path: true } : {}));
   clearTimeout(lnWatch);
+  // 場所を決めた検索は、大きいフォルダや眠っているディスクだと時間がかかる。前の候補を消して「探しています」と出しておく
+  if (ln.mode.path) { lnWatch = setTimeout(() => { if (ln.seq === seq && ln.waiting) gotLaunch(seq, [], { state: 'busy' }); }, 700); return; }
+  // 本体から返事がなければ、あきらめて普通の表示にもどす
   lnWatch = setTimeout(() => { if (ln.seq === seq && ln.waiting) gotLaunch(seq, []); }, 1500);
 }
-function gotLaunch(seq, items) {
+const lnKey = x => x.kind + '|' + x.name + '|' + (x.sub || '');
+function gotLaunch(seq, items, d) {
   if (seq !== ln.seq || !ln.mode) return;
   ln.waiting = false;
+  // 同じ検索の続きが届いたとき、もう選び始めていたら、選んでいる候補を動かさない
+  const at = ln.sel, kept = ln.mode.path && ln.got === seq && at > 0 ? lnItems[at] : null;
+  ln.got = seq;
   ln.host = items.filter(x => x && typeof x.id === 'string' && typeof x.name === 'string');
+  ln.state = ln.mode.path && d && typeof d.state === 'string' ? d.state : '';
+  ln.hit = d && typeof d.hit === 'string' ? d.hit : '';
+  if (kept && !ln.host.some(x => lnKey(x) === lnKey(kept))) ln.host.splice(at, 0, kept);
   const was = ln.primary;
   ln.primary = ln.mode.only || (ln.mode.fallback && (ln.host.length > 0 || !!urlOf(ln.mode.q)));
   drawLaunch(true);
+  if (kept) { ln.sel = lnItems.findIndex(x => lnKey(x) === lnKey(kept)); moveLaunch(0); }
   if (was !== ln.primary) render();   // 答えのカードを出す / しまう
   else postSize();
 }
@@ -1355,7 +1389,7 @@ function drawLaunch(fresh) {
   if (ln.waiting && !ln.host.length && !ln.primary) items.length = 0;
   lnItems = items;
   if (fresh || ln.sel >= items.length) ln.sel = ln.primary && items.length ? 0 : -1;
-  const show = !!m && (items.length > 0 || m.only) && !(ln.waiting && !items.length);
+  const show = !!m && (items.length > 0 || (m.path ? !!ln.state : m.only)) && !(ln.waiting && !items.length);
   launchEl.hidden = !show;
   if (!show) { lnList.innerHTML = ''; lnSeen = new Set(); return; }
   // 前の描画になかった候補だけ、出てくる動きをつける
@@ -1364,7 +1398,7 @@ function drawLaunch(fresh) {
   lnSeen = seen;
   // いちばん合う候補は答えと同じ大きなカードで、ほかは下に小さな丸いボタンで並べる。
   // 答えが主役のとき (候補がおまけのとき) は、丸いボタンだけ
-  const cardOn = ln.primary || m.only;
+  const cardOn = ln.primary || m.only, hit = m.path ? ln.hit : m.q;
   lnHead.textContent = cardOn ? '' : t('lnHead');
   const vis = items.map((x, i) => ({ x, i })).filter(o => !o.x.answer);
   const top = cardOn ? vis[0] : null, rest = cardOn ? vis.slice(1) : vis;
@@ -1375,16 +1409,17 @@ function drawLaunch(fresh) {
   if (top) {
     const x = top.x, kind = t('lnKind')[x.kind] || '';
     h += '<li' + attrs(top, 'ln-card') + '>' + cardArt(x) +
-      '<span class="ln-text"><span class="ln-label">' + esc(kind) + '</span><span class="ln-name">' + mark(x.name, m.q) + '</span>' +
+      '<span class="ln-text"><span class="ln-label">' + esc(kind) + '</span><span class="ln-name">' + mark(x.name, hit) + '</span>' +
       (x.kind === 'file' && isPng(x.icon) ? '<img class="ln-type" alt="" src="' + x.icon + '">' : '') + (x.sub && x.kind !== 'app' && x.sub !== kind ? '<span class="ln-sub"><bdi>' + esc(x.sub) + '</bdi></span>' : '') + '</span>' +
       '<span class="hint">' + esc(t('hint')(t('kOpen'))) + '</span></li>';
   }
   if (rest.length) {
     h += '<li class="ln-more">' + (top ? '<span class="ln-hd">' + esc(t('lnMore')) + '</span>' : '') +
-      rest.map(o => '<span' + attrs(o, 'ln-chip') + ' title="' + esc(o.x.sub || '') + '">' + icon(o.x) + '<span class="ln-name">' + mark(o.x.name, m.q) + '</span></span>').join('') +
+      rest.map(o => '<span' + attrs(o, 'ln-chip') + ' title="' + esc(o.x.sub || '') + '">' + icon(o.x) + '<span class="ln-name">' + mark(o.x.name, hit) + '</span></span>').join('') +
       '</li><li class="ln-path"></li>';
   }
-  lnList.innerHTML = h || '<li class="hist-empty">' + esc(ln.waiting ? '…' : t('lnNone')) + '</li>';
+  const note = m.path && !ln.waiting && t('lnPath')[ln.state] || '';
+  lnList.innerHTML = h ? h + (note ? '<li class="ln-note">' + esc(note) + '</li>' : '') : '<li class="hist-empty">' + esc(ln.waiting ? '…' : note || t('lnNone')) + '</li>';
   showPath();
   markAnswer();
   drawLaunchKeys();
@@ -1414,17 +1449,22 @@ function drawLaunchKeys() {
   const x = lnItems[ln.sel], keys = [];
   const kb = (k, label) => keys.push('<span><kbd>' + k + '</kbd>' + esc(label) + '</span>');
   if (x && x.answer) { kb('Enter', current && current.fallback ? t('kCopyText') : t('kCopy')); kb('Shift+Enter', t('kNewline')); }
-  else if (x) { if (!ln.primary || ln.sel > 0) kb('Enter', t('kOpen')); if (x.reveal) kb('Ctrl+Enter', t('kReveal')); if (canHide(x)) kb('Ctrl+Del', t('kHide')); }
+  else if (x) { if (!ln.primary || ln.sel > 0) kb('Enter', t('kOpen')); if (x.reveal) kb('Ctrl+Enter', t('kReveal')); if (canInto(x)) kb('→', t('kInto')); if (canHide(x)) kb('Ctrl+Del', t('kHide')); }
   if (lnItems.length > 1 && ln.primary) kb('Tab', t('kNext'));
   else if (lnItems.length > 1 || !x) kb('↑ ↓', t('kPick'));
   lnFoot.innerHTML = keys.join('');
 }
+// → で中へ進めるフォルダか (もうそのフォルダの中を見ているときは出さない)
+const canInto = x => !!x && !!ln.mode && !!ln.mode.path && !launchEl.hidden && typeof x.fill === 'string' && x.fill !== '' && x.fill !== ln.mode.q;
 const isPng = s => typeof s === 'string' && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(s);
-// いちばん合う候補の絵。アプリは本物のアイコンを皿にのせ、ほかは種類の絵
+// 絵の元の大きさ (PNG の頭に書いてある幅)。小さい絵しか持っていないアプリや前の版の本体 (32px) では、引きのばさない
+const pngW = s => { try { const b = atob(s.slice(22, 54)); return (b.charCodeAt(18) << 8) + b.charCodeAt(19); } catch (e) { return 0; } };
+// いちばん合う候補の絵。アプリは本物のアイコンを大きく (小さい絵しかなければ皿にのせる)、ほかは種類の絵
 function cardArt(x) {
   if (!artOn) return '<span class="ln-icon">' + glyph(x.kind) + '</span>';
   const real = x.kind === 'app' && isPng(x.icon);
-  return '<span class="art" aria-hidden="true">' + (real ? window.sprite('plate', {}, 128) + '<img alt="" src="' + x.icon + '">' : artHtml({ kind: x.kind }, 128)) + '</span>';
+  const big = real && pngW(x.icon) >= 64;
+  return '<span class="art' + (big ? ' big' : '') + '" aria-hidden="true">' + (big ? '' : real ? window.sprite('plate', {}, 64) : artHtml({ kind: x.kind }, 64)) + (real ? '<img alt="" src="' + x.icon + '">' : '') + '</span>';
 }
 // 打った文字と一致したところを強調する
 function mark(name, q) {
@@ -1525,10 +1565,11 @@ if (host) {
     if (d.type === 'hello') {
       hostInfo = d;
       const on = Array.isArray(d.features) && d.features.includes('launch');
+      ln.paths = on && d.features.includes('path');
       if (on !== ln.on || ln.on) { ln.on = on; if (qEl.value.trim()) evaluate(); }   // 設定 (候補に出すもの) が変わったときも出し直す
       applyI18n();
     }
-    if (d.type === 'found') gotLaunch(d.seq, Array.isArray(d.items) ? d.items : []);
+    if (d.type === 'found') gotLaunch(d.seq, Array.isArray(d.items) ? d.items : [], d);
     if (d.type === 'copyFailed') toast(t('copyFailed'), 4000);
     if (d.type === 'launchFailed') toast(t('lnFailed')(String(d.name || '')), 4000);
     if (d.type === 'shown') {
