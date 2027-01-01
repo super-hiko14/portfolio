@@ -57,7 +57,7 @@ const STR = {
     imported: n => '読み込みました (' + n + ' 件)', importBad: '読み込めませんでした。書き出したデータをそのまま貼ってください',
     lnHead: 'アプリ・設定・ファイル', lnMore: 'ほかに', kNext: 'ほかの候補', lnFiles: 'ファイル', lnKind: { app: 'アプリ', setting: '設定', folder: 'フォルダ', file: 'ファイル', system: '操作', url: 'リンク', web: 'ウェブ', answer: '答え' },
     lnOpenUrl: 'ブラウザで開く', lnWeb: (q, on) => on + 'で「' + q + '」を検索', lnFailed: n => n + ' を開けませんでした', lnNone: '見つかりませんでした',
-    kOpen: '開く', kReveal: 'フォルダで表示', kPick: '選ぶ', kHide: '出さない', lnHidden: n => n + ' を候補に出さないようにしました (アプリの設定で戻せます)', kCopyText: 'テキストをコピー', kNewline: '改行',
+    kOpen: '開く', kReveal: 'フォルダで表示', kPick: '選ぶ', kHide: '出さない', lnHidden: n => n + ' を候補に出さないようにしました (アプリの設定で戻せます)', kCopyText: 'テキストをコピー', kCopyAll: 'すべての桁をコピー', kNewline: '改行',
     lnAnswer: f => 'いつもの答え · Enter で' + (f ? 'テキストをコピー' : 'コピー'),
     lnKeys: [['↑ ↓', '候補を選ぶ (入力中)'], ['Ctrl+Enter', '候補のフォルダを開く'], ['f + 空白', 'ファイルだけ探す']],
     lnPathKeys: [['path=フォルダ 言葉', 'そのフォルダの中だけ探す'], ['→', 'フォルダの中へ進む (path= のとき)']], kInto: '中へ',
@@ -103,7 +103,7 @@ const STR = {
     imported: n => 'Imported (' + n + ' items)', importBad: 'Could not import. Paste the exported data as is',
     lnHead: 'APPS, SETTINGS & FILES', lnMore: 'Also', kNext: 'next', lnFiles: 'FILES', lnKind: { app: 'App', setting: 'Setting', folder: 'Folder', file: 'File', system: 'Action', url: 'Link', web: 'Web', answer: 'Answer' },
     lnOpenUrl: 'Open in browser', lnWeb: (q, on) => 'Search ' + on + ' for "' + q + '"', lnFailed: n => 'Could not open ' + n, lnNone: 'Nothing found',
-    kOpen: 'open', kReveal: 'show in folder', kPick: 'choose', kHide: 'hide', lnHidden: n => n + ' won\'t be shown again (undo in the app settings)', kCopyText: 'copy as plain text', kNewline: 'new line',
+    kOpen: 'open', kReveal: 'show in folder', kPick: 'choose', kHide: 'hide', lnHidden: n => n + ' won\'t be shown again (undo in the app settings)', kCopyText: 'copy as plain text', kCopyAll: 'copy all digits', kNewline: 'new line',
     lnAnswer: f => 'Usual answer · Enter to copy' + (f ? ' the plain text' : ''),
     lnKeys: [['↑ ↓', 'choose a match (while typing)'], ['Ctrl+Enter', 'show it in its folder'], ['f + space', 'search files only']],
     lnPathKeys: [['path=folder words', 'search inside that folder'], ['→', 'go into a folder (with path=)']], kInto: 'go in',
@@ -118,7 +118,7 @@ const STR = {
 // 使い方の例
 const HINTS = {
   ja: [
-    ['計算', ['(120+80)*1.1', '3万5千 × 12', '3980の10%引き', '税込 2980', '税込 8% 1000', '1500は6000の何%', '合計 100 200 300', 'sin 30']],
+    ['計算', ['(120+80)*1.1', '3万5千 × 12', '3980の10%引き', '税込 2980', '税込 8% 1000', '1500は6000の何%', '合計 100 200 300', '2の100乗', '10を3で割った余り', 'sin 30']],
     ['単位', ['5kmは何マイル', '30℃', '20坪', '大さじ2', '500MBをGBに']],
     ['日付・時間', ['12/25まで', '90日後', '7/5 〜 12/25', '来週の金曜', '令和8年', '9:00から17:30', '17:30まで', '8時間 + 45分', '45分後', 'ニューヨークの時間']],
     ['色', ['#1e90ff', 'rgba(30,144,255,0.5)', '#1e90ff 50%', 'カラーピッカー']],
@@ -127,7 +127,7 @@ const HINTS = {
     ['設定', ['ダークモード', 'english', 'テーマ #d97757', '設定']],
   ],
   en: [
-    ['Math', ['(120+80)*1.1', '3980 - 10%', '15% of 240', '50 is what % of 200', '5 squared', 'sum 100 200 300', 'sin 30']],
+    ['Math', ['(120+80)*1.1', '3980 - 10%', '15% of 240', '50 is what % of 200', '5 squared', '2^100', 'sum 100 200 300', 'sin 30']],
     ['Units', ['5 km to miles', '86 f', '10 pounds to kg', '500 MB to GB', '90 min']],
     ['Dates & time', ['days until dec 25', 'in 90 days', 'from 7/5 to 12/25', 'next friday', '9am to 5:30pm', 'until 5:30pm', '8h + 45m', 'in 45 minutes', 'time in tokyo']],
     ['Color', ['#1e90ff', 'rgba(30,144,255,0.5)', '#1e90ff 50%', 'color picker']],
@@ -447,7 +447,7 @@ function render() {
   const kindKey = listOpen || r.id + '|' + r.label, jump = again || kindKey !== lastKind;
   lastKind = kindKey; again = false;
   resEl.hidden = false;
-  const split = results.length > 1 && settings.alts;
+  const split = results.length > 1 && settings.alts && !(ln.primary && ln.mode && !ln.mode.only);   // 候補の下の小さなカードは1つだけ
   resEl.classList.toggle('split', split);
   resEl.classList.toggle('ls', !!listOpen);   // 一覧は自分の見出しを持っているので、答えの見出しはしまう
   resEl.classList.toggle('solo', !split && (r.big === '' || r.big == null));   // 答えの字がないもの (カラーピッカーなど) は見出しを大きく
@@ -459,7 +459,7 @@ function render() {
   const hasBig = r.big !== '' && r.big != null;
   bigEl.hidden = split || !hasBig;
   sizeBig(hasBig ? String(r.big) : '');
-  bigEl.innerHTML = (r.swatch ? swatchHtml(r.swatch) + (r.kind === 'color' ? caret : '') : '') + '<span class="bigtext">' + esc(r.big) + '</span>' + enterHint(enterVerb(r)) + '<span class="copied" id="copied">' + esc(t('copied')) + '</span>';
+  bigEl.innerHTML = (r.swatch ? swatchHtml(r.swatch) + (r.kind === 'color' ? caret : '') : '') + bigHtml(r) + enterHint(enterVerb(r)) + '<span class="copied" id="copied">' + esc(t('copied')) + '</span>';
   const rows = r.rows || [];
   rowsEl.innerHTML = rowsHtml(rows);
   colsEl.hidden = !split;
@@ -507,13 +507,19 @@ function render() {
   updateQuick();
   postSize();
 }
+// 長い数は、カンマの所で折り返す (18,446,744,07 / 3,709 や 10^3 / 08 のように、途中で切らない)
+function bigHtml(r) {
+  if (r.kind !== 'math') return '<span class="bigtext">' + esc(r.big) + '</span>';
+  const [a, p] = String(r.big).split(/(?=10\^)/);
+  return '<span class="bigtext num">' + esc(a).replace(/,/g, ',<wbr>') + (p ? '<span class="pow">' + esc(p) + '</span>' : '') + '</span>';
+}
 // 見出しから「(Enterで確定)」を外す (Enter の案内は答えの横に出す)
 const plainLabel = r => String(r.label || '').replace(/\s*[(（](?:Enter ?で確定|press Enter)[)）]\s*$/i, '');
 // Enter を押すと何が起きるか
-const enterVerb = r => r.action ? t('kConfirm') : r.regen && r.enter === 'regen' ? t('kAgain') : r.fallback ? t('kCopyText') : t('kCopy');
+const enterVerb = r => r.action ? t('kConfirm') : r.regen && r.enter === 'regen' ? t('kAgain') : r.fallback ? t('kCopyText') : r.digits ? t('kCopyAll') : t('kCopy');
 function rowsHtml(rows) {
-  return rows.map(([k, v]) =>
-    '<button type="button" class="res-row" data-v="' + esc(v) + '"><span class="k">' + esc(k) + '</span><span class="v">' + esc(v) + '</span></button>').join('');
+  return rows.map(([k, v, all]) =>   // all: 見せる値は途中を省いていて、コピーは全部のとき
+    '<button type="button" class="res-row" data-v="' + esc(all !== undefined ? all : v) + '"><span class="k">' + esc(k) + '</span><span class="v">' + esc(v) + '</span></button>').join('');
 }
 // 解釈が割れたときの1つぶん。どれも同じ大きさで出し、Enter でコピーされるものに色をつける
 function colHtml(a, i) {
@@ -1414,7 +1420,7 @@ function launchQuery() {
   if (m) return { q: m[1].trim(), files: 2, only: true, fallback: false };
   const r = results[0];
   if (r && (r.action || r.panel || r.regen)) return null;
-  const fallback = !!(r && r.fallback);
+  const fallback = results.some(x => x.fallback || x.soft);   // 「e」「三百」のように計算もできる言葉は、候補が見つかれば候補が先
   return { q: raw, files: fallback && [...raw].length >= 2 ? 1 : 0, only: false, fallback };
 }
 // 描画の前に、候補が主役になるか (= 答えのカードをしまうか) を決めておく。
@@ -1533,7 +1539,7 @@ function markAnswer() {
 function drawLaunchKeys() {
   const x = lnItems[ln.sel], keys = [];
   const kb = (k, label) => keys.push('<span><kbd>' + k + '</kbd>' + esc(label) + '</span>');
-  if (x && x.answer) { kb('Enter', current && current.fallback ? t('kCopyText') : t('kCopy')); kb('Shift+Enter', t('kNewline')); }
+  if (x && x.answer) { kb('Enter', current ? enterVerb(current) : t('kCopy')); if (!current || current.fallback) kb('Shift+Enter', t('kNewline')); }
   else if (x) { if (!ln.primary || ln.sel > 0) kb('Enter', t('kOpen')); if (x.reveal) kb('Ctrl+Enter', t('kReveal')); if (canInto(x)) kb('→', t('kInto')); if (canHide(x)) kb('Ctrl+Del', t('kHide')); }
   if (lnItems.length > 1 && ln.primary) kb('Tab', t('kNext'));
   else if (lnItems.length > 1 || !x) kb('↑ ↓', t('kPick'));

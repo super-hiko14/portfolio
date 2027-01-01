@@ -162,6 +162,8 @@ header {
   display: flex; align-items: center; flex-wrap: wrap; gap: 2px 14px;
 }
 .res-big .bigtext { font-family: inherit; }
+.bigtext.num { word-break: normal; overflow-wrap: anywhere; }
+.bigtext .pow { display: inline-block; font-family: inherit; }
 .res-big.mid { font-size: calc(clamp(19px, 5vw, 27px) * var(--fs)); }
 .res-big.long { font-size: calc(clamp(16px, 4.2vw, 19px) * var(--fs)); line-height: 1.45; }
 .res-big:hover { color: var(--accent-ink); }
@@ -272,7 +274,7 @@ html.boot:not(.app) footer { animation-delay: .12s; }
   .res-sub { margin-left: 0; }
   .res-rows { margin: 10px 0 0; }
   #result:not(.split) .res-row { justify-content: space-between; border-radius: 0; border-top: 1px solid var(--line); padding: 8px 2px; }
-  #result:not(.split) .res-row .k { flex: 0 1 auto; }
+  #result:not(.split) .res-row .k { flex: 0 1 auto; min-width: 5.5em; }
   #result:not(.split) .res-row .v { flex: 0 1 auto; text-align: right; }
   .act-btn { width: 40px; height: 40px; }
   .inputbox { padding-right: 4px; }

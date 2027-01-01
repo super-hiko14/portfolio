@@ -12,8 +12,11 @@
  *   panel?,            // 'todo' | 'timer' | 'picker' | 'settings' | 'help' | 'bookmarks'
  *   refresh?,          // () => { big, rows }  時計などの毎秒更新
  *   pass?,             // パスワードの生成条件 (UI のパネル用)
- *   fallback?          // どれにも当てはまらず文字数を数えただけ (アプリ版はアプリ・ファイル検索を主役にする)
+ *   fallback?,         // どれにも当てはまらず文字数を数えただけ (アプリ版はアプリ・ファイル検索を主役にする)
+ *   soft?,             // 言葉の打ちかけかもしれない数 (三百 など)。アプリ版は、候補が見つかればそちらを主役にする
+ *   digits?            // big は短くした形で、copy に全部の桁が入っている (とても長い整数)
  * }
+ * rows の3つめは、見せる値とコピーする値がちがうとき (途中を省いた「すべての桁」) のコピーする値
  */
 (function (root) {
 'use strict';
@@ -22,38 +25,100 @@ let lang = 'ja';
 const L = (ja, en) => (lang === 'en' ? en : ja);
 
 // ---------- 数値
-const KANSUJI = { 兆: 1e12, 億: 1e8, 万: 1e4, 千: 1e3 };
-// 3980 / 3,980 / 3万5千 / 1.5億
-const JN = '\\d[\\d,]*(?:\\.\\d+)?(?:[兆億万千](?:\\d[\\d,]*(?:\\.\\d+)?)?)*';
-
-function num(s) {
-  s = String(s).replace(/,/g, '');
-  if (!/[兆億万千]/.test(s)) return parseFloat(s);
-  let total = 0, m;
-  const re = /(\d+(?:\.\d+)?)([兆億万千]?)/g;
-  while ((m = re.exec(s))) total += parseFloat(m[1]) * (KANSUJI[m[2]] || 1);
-  return total;
+// 3980 / 3,980 / 3万5千 / 1億2千万 / 1.5億 / 二百五十 / 一二〇〇万 / 1京
+const KDIGIT = { 〇: 0, 零: 0, '○': 0, 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 壱: 1, 弐: 2, 参: 3 };
+const KSMALL = { 十: 1, 拾: 1, 百: 2, 千: 3 };
+const KBIG = ['', '万', '億', '兆', '京', '垓', '𥝱', '穣', '溝', '澗', '正', '載', '極', '恒河沙', '阿僧祇', '那由他', '不可思議', '無量大数'];
+const KBIG_RE = new RegExp('^(?:' + KBIG.slice(1).join('|') + '|萬|秭)');
+const KRUN = '[〇零一二三四五六七八九壱弐参][〇零○一二三四五六七八九壱弐参]*';
+// 小数は [整数, 小数の桁数] で持つ (1.5億 を誤差なしで 150000000 にするため)
+const shift = ([m, e], k) => (k <= e ? [m, e - k] : [m * 10n ** BigInt(k - e), 0]);
+const plus = ([a, x], [b, y]) => (x >= y ? [a + b * 10n ** BigInt(x - y), x] : [a * 10n ** BigInt(y - x) + b, y]);
+function decStr([m, e]) {
+  if (!e) return String(m);
+  const t = String(m).padStart(e + 1, '0');
+  return (t.slice(0, -e) + '.' + t.slice(-e)).replace(/\.?0+$/, '');
 }
+// s の i 文字目から始まる数を、読めるところまで読む。{ v, end, unit: 万などが付いていたか, kanji: 漢数字か } | null
+function readNum(s, i) {
+  const RUN = new RegExp('^' + KRUN);
+  const group = at => {
+    let m = s.slice(at).match(/^\d[\d,]*(?:\.\d+)?/);
+    if (m) { const t = m[0].replace(/,/g, ''), d = t.indexOf('.'); return { v: [BigInt(t.replace('.', '')), d < 0 ? 0 : t.length - d - 1], end: at + m[0].length }; }
+    m = s.slice(at).match(RUN);
+    return m ? { v: [BigInt([...m[0]].map(c => KDIGIT[c]).join('')), 0], end: at + m[0].length, run: m[0].length } : null;
+  };
+  // 「5千300」のような 1万 より下のひとかたまり。bare は、最後の「300」が始まる場所
+  const section = at => {
+    let v = [0n, 0], last = 9, end = at, bare = -1, unit = false, kanji = false, before = v;
+    for (;;) {
+      const g = group(end), k = KSMALL[s[g ? g.end : end]];
+      if (k && k < last && !(g && g.run > 1)) {
+        v = plus(v, shift(g ? g.v : [1n, 0], k)); last = k; unit = true; kanji = kanji || !g || !!g.run; end = (g ? g.end : end) + 1;
+        continue;
+      }
+      if (g && !k && !(g.run > 1 && last < 9)) { bare = end; before = v; v = plus(v, g.v); kanji = kanji || !!g.run; end = g.end; }
+      return end === at ? null : { v, end, bare, before, unit, kanji };
+    }
+  };
+  let total = [0n, 0], end = i, prev = 99, unit = false, kanji = false;
+  for (;;) {
+    const c = section(end);
+    if (!c) break;
+    let m = s.slice(c.end).match(KBIG_RE), k = m && KBIG.indexOf(m[0] === '萬' ? '万' : m[0] === '秭' ? '𥝱' : m[0]), at = c.end;
+    if (!m) {
+      // 「5万3割引」の 3 は、割合のほうの数
+      const pct = c.bare >= 0 && (unit || c.unit) && /^\s*(?:割(?![るっりれ])|%|パーセント)/.test(s.slice(c.end));
+      if (pct && c.bare === end) break;
+      total = plus(total, pct ? c.before : c.v); end = pct ? c.bare : c.end;
+      unit = unit || c.unit; kanji = kanji || c.kanji;
+      break;
+    }
+    if (k >= prev) break;
+    at += m[0].length;
+    const m2 = prev === 99 && s.slice(at).match(KBIG_RE), k2 = m2 ? KBIG.indexOf(m2[0]) : 0;   // 1万億 = 1兆
+    if (k2 > k) { k += k2; at += m2[0].length; }
+    total = plus(total, shift(c.v, k * 4)); prev = k; end = at; unit = true; kanji = kanji || c.kanji;
+  }
+  return end === i ? null : { v: total, end, unit, kanji };
+}
+// 文の中の「1億2千万」を 120000000 に直す。kanji なら「三百」や「二十五」も直す
+function arabize(s, kanji) {
+  if (!(kanji ? /[十百千拾万萬億〇零一二三四五六七八九壱弐参]|\d[兆京垓𥝱秭穣溝澗正載極恒阿那不無]/ : /\d[十百千拾万萬億兆京垓𥝱秭穣溝澗正載極恒阿那不無]/).test(s)) return s;
+  let out = '', i = 0, joined = false;
+  while (i < s.length) {
+    const r = /\d/.test(s[i]) || (kanji && (KDIGIT[s[i]] !== undefined && s[i] !== '○' || KSMALL[s[i]])) ? readNum(s, i) : null;
+    if (!r) { out += s[i++]; joined = false; continue; }
+    const changed = r.unit || r.kanji;
+    if (joined) out += ' ';   // 「3千 5千」を 30005000 とくっつけない
+    out += changed ? decStr(r.v) : s.slice(i, r.end);
+    i = r.end; joined = true;
+  }
+  return out;
+}
+function num(s) { return parseFloat(arabize(String(s), true).replace(/,/g, '')); }
 function fmt(n, sig) {
   if (typeof n !== 'number' || !isFinite(n)) return '—';
   if (n === 0) return '0';   // 0 × -5 などの「-0」を出さない
   const a = Math.abs(n);
   if (!sig && Number.isSafeInteger(n)) return n.toLocaleString('en-US');   // 正確に表せる整数は 1 の位まで出す (丸めると答えが変わる)
+  if (!sig && a >= 1e15 && a < 1e72 && n.toExponential().replace(/e.*|\D/g, '').length <= 15) return BigInt(n.toExponential().replace(/^(-?\d)\.?(\d*)e\+(\d+)$/, (m, a, f, e) => a + f + '0'.repeat(e - f.length))).toLocaleString('en-US');   // 2京 など、切りのいい大きな数
   if (a !== 0 && (a >= 1e15 || a < 1e-9)) return Number(n.toPrecision(sig || 10)).toExponential();
   return Number(n.toPrecision(sig || digitsFor(a))).toLocaleString('en-US', { maximumFractionDigits: 10 });
 }
 // 0.1+0.2 のような誤差を消すための桁数。大きい数は桁を残さないと整数部まで丸まる
 function digitsFor(a) { return a >= 1e6 ? 15 : 12; }
 const fu = n => fmt(n, 7);   // 単位変換用 (有効7桁)
-function jpNum(n) {
-  if (!Number.isInteger(n) || Math.abs(n) < 1e4 || Math.abs(n) >= 1e16) return null;
-  let a = Math.abs(n), s = '';
-  for (const u of ['兆', '億', '万']) {
-    const k = Math.floor(a / KANSUJI[u]);
-    if (k) { s += k.toLocaleString('en-US') + u; a -= k * KANSUJI[u]; }
+// 120000000 → 1億2,000万。無量大数 (10^68) のくらいまで
+function jpBig(n) {
+  const t = String(n < 0n ? -n : n);
+  if (t.length < 5 || t.length > 72) return null;
+  let out = '';
+  for (let k = Math.ceil(t.length / 4) - 1; k >= 0; k--) {
+    const g = +t.slice(Math.max(0, t.length - 4 * k - 4), t.length - 4 * k);
+    if (g) out += g.toLocaleString('en-US') + KBIG[k];
   }
-  if (a) s += a.toLocaleString('en-US');
-  return (n < 0 ? '-' : '') + s;
+  return (n < 0n ? '-' : '') + out;
 }
 const pad2 = n => String(n).padStart(2, '0');
 
@@ -77,21 +142,195 @@ const FN = {
 const CONST = { pi: Math.PI, e: Math.E, tau: Math.PI * 2 };
 
 const TRIG = /(?:^|[^a-z])(?:sin|cos|tan)(?![a-z])/i;
+const PCT10 = /(\d+(?:\.\d+)?)割(?:(\d)分)?(?![るっりれ])/g;   // 3割 → 30% (10割る3 は割り算)
+
+// 「10を3で割る」「3と5を足す」「12の階乗」を、かっこの式に直す。読めない形はそのまま返す
+const VERB = {
+  '+': '(?:足す|足し(?:て|た|たら|ます)?|たす|たし(?:て|た|たら)|加える|加え(?:て|た|たら)|プラスする)',
+  '-': '(?:引く|引き(?:ます)?|引い(?:て|た|たら)|ひく|ひい(?:て|た|たら))',
+  '*': '(?:掛ける|掛け(?:て|た|たら|ます)?|かける|かけ(?:て|た|たら|ます)?)',
+  '/': '(?:割る|割り(?:ます|算|勘)?|割っ(?:て|た|たら)|わる|わっ(?:て|た|たら)|わりかん|分ける|分け(?:て|た|たら)|等分)',
+};
+function phrase(src) {
+  if (!/[ぁ-ん]/.test(src)) return src;
+  const kept = [], box = t => '(' + t + ')';
+  const keep = t => { kept.push(t); return String.fromCharCode(0xE000 + kept.length - 1); };   // 読み終えた部分は1文字に置きかえておく
+  const open = t => t.replace(/[\uE000-\uF8FF]/g, c => box(open(kept[c.charCodeAt(0) - 0xE000])));
+  const X = '((?:-\\s*)?(?:\\d[\\d,]*(?:\\.\\d+)?%?|[\\uE000-\\uF8FF]|pi|e(?![a-z0-9])))', S = '[、,\\s]*';
+  const re = (t, f) => new RegExp(t.replace(/X/g, X).replace(/ /g, '\\s*'), f || '');
+  const REST = '(?: と| ときの| 時の| の|、)? (?:余り|あまり|剰余)';
+  let s = src, was;
+  while ((was = s) !== (s = s.replace(/\(([^()]*)\)/g, (m, t) => keep(phrase(t))))) ;
+  const rules = [
+    [re('X の X 分の X', 'g'), (m, a, b, c) => keep(a + '*(' + c + '/' + b + ')')],
+    [re('X 分の X', 'g'), (m, a, b) => keep(b + '/' + a)],
+    [re('X の X 乗根', 'g'), (m, a, b) => keep(a + '^(1/' + b + ')')],
+    [re('X の (平方根|ルート)', 'g'), (m, a) => keep('sqrt(' + a + ')')],
+    [re('X の 立方根', 'g'), (m, a) => keep('cbrt(' + a + ')')],
+    [re('X の 階乗', 'g'), (m, a) => keep('(' + a + ')!')],
+    [re('X の? X 乗(?= の)', 'g'), (m, a, b) => keep('(' + a + ')^' + b)],   // 2の10乗の3乗 は (2^10)^3
+    [re('X の 半分', 'g'), (m, a) => keep(a + '/2')],
+    [re('X の 絶対値', 'g'), (m, a) => keep('abs(' + a + ')')],
+    [re('X の X 倍', 'g'), (m, a, b) => keep(a + '*' + b)],
+  ];
+  const sum = m => m.match(re('X', 'g')), N2 = 'X(?: [と、] X)+ ';
+  const heads = [
+    [re('^' + N2 + '(?:の|を)? (?:全部|すべて)? (?:の)? (?:和|合計|足し算|合わせ(?:る|て|た|ると)|' + VERB['+'] + ')'), m => sum(m).join('+')],
+    [re('^' + N2 + '(?:の|を)? (?:積|掛け算|かけ算|' + VERB['*'] + ')'), m => sum(m).join('*')],
+    [re('^' + N2 + 'の? 平均'), m => '(' + sum(m).join('+') + ')/' + sum(m).length],
+    [re('^X と X の 差'), (m, a, b) => 'abs(' + a + '-' + b + ')'],
+    [re('^X(?: を| ÷| \\/| 割る| わる) X (?:人|個|つ|回)?(?: で)?(?: ' + VERB['/'] + ')?' + REST), (m, a, b) => box(a) + ' % ' + box(b)],
+    [re('^X(?: を|\\s) X (?:人 で|個 で|つ に|個 に|人 に|回 で|で|等分)(?: ' + VERB['/'] + ')'), (m, a, b) => a + '/' + b],
+    [re('^X を X 等分'), (m, a, b) => a + '/' + b],
+    [re('^X で X を ' + VERB['/']), (m, a, b) => b + '/' + a],
+    [re('^X (?:に|へ) X を? ' + VERB['+']), (m, a, b) => a + '+' + b],
+    [re('^X を X に ' + VERB['+']), (m, a, b) => b + '+' + a],
+    [re('^X (?:から|より) X を? ' + VERB['-']), (m, a, b) => a + '-' + b],
+    [re('^X を X から ' + VERB['-']), (m, a, b) => b + '-' + a],
+    [re('^X (?:に|を) X (?:を|で|に|倍)? ' + VERB['*']), (m, a, b) => a + '*' + b],
+    [re('^X を X 倍'), (m, a, b) => a + '*' + b],
+    // 「10を2で割って、3を足す」の続き
+    ...['+', '-', '*', '/'].map(o => [re('^([\\uE000-\\uF8FF])' + S + '(?:そこ|それ)?(?:に|から|を)? X (?:を|で|倍|人で)? ' + VERB[o]), (m, a, b) => a + o + b]),
+  ];
+  for (let n = 0; n < 40; n++) {
+    was = s;
+    for (const [r, f] of rules) s = s.replace(r, f);
+    for (const [r, f] of heads) { const t = s.replace(r, (...a) => keep(f(...a))); if (t !== s) { s = t; break; } }
+    if (s === was) break;
+  }
+  return open(s);
+}
 
 // 「120足す80」「3の2乗」「ルート16」「3万5千×12」などを式に直す
 function mathPrep(src) {
-  src = stripMoney(src);
+  src = stripMoney(arabize(src, true).replace(/(\d)\s*[¥$]\s*(?=\d)/g, '$1 '));
   if (TRIG.test(src)) src = src.replace(/(\d+(?:\.\d+)?)\s*(?:°|度)/g, '($1*pi/180)');
-  src = src.replace(new RegExp('\\d[\\d,]*(?:\\.\\d+)?(?:[兆億万千](?:\\d[\\d,]*(?:\\.\\d+)?)?)+', 'g'), m => String(num(m)));
+  src = src.replace(/円周率|π/g, 'pi').replace(/ネイピア数|自然対数の底/g, 'e').replace(/パーセント/g, '%')
+    .replace(PCT10, (m, a, b) => decStr(plus(decOf(a + '0', a), [BigInt(b || 0), 0])) + '%')
+    .replace(/マイナス\s*(?=[\d(])/g, '-')
+    .replace(/\s*(?:を\s*計算(?:して|すると|した)?)?\s*(?:=|は|って|だと|とは)?\s*(?:いくつ|いくら|何|なに|なん)?\s*(?:ですか|でしょうか|でしょう|だっけ|になる|になりますか|です)?\s*[?]*\s*$/, '');
+  src = phrase(src.replace(/([るすく])と$/, '$1'));
   return src
     .replace(/足す|たす|プラス|\bplus\b/gi, '+').replace(/引く|ひく|マイナス|\bminus\b/gi, '-')
     .replace(/掛ける|かける|\btimes\b|\bmultiplied by\b/gi, '*').replace(/割る|わる|\bdivided by\b/gi, '/')
-    .replace(/の?(\d+)乗/g, '^$1').replace(/の?(?:二乗|自乗)|\bsquared\b/gi, '^2').replace(/の?三乗|\bcubed\b/gi, '^3')
+    .replace(/の\s*(-\s*\d+(?:\.\d+)?|\([^()]*\)|pi|e)\s*乗/g, '^$1')
+    .replace(/の?(\d+(?:\.\d+)?)乗/g, '^$1').replace(/の?(?:二乗|自乗)|\bsquared\b/gi, '^2').replace(/の?三乗|\bcubed\b/gi, '^3')
     .replace(/ルート|平方根/g, 'sqrt ').replace(/\bmod\b/gi, '%')
     .replace(/√/g, 'sqrt ').replace(/∛/g, 'cbrt ')
     .replace(/[×✕✖]/g, '*').replace(/÷/g, '/').replace(/[ー―]/g, '-').replace(/π/g, 'pi')
     .replace(/(\d)\s*x\s*(?=\d)/gi, '$1*')
+    // かけ算を x で書いたとき: ex1, 2xe, (1+2)x3, 2 x pi
+    .replace(/(^|[^a-zA-Z0-9.])([eE]|pi)x(?=\d)/g, '$1$2*').replace(/(\d)x(?=(?:e|pi)(?![a-z0-9]))/g, '$1*')
+    .replace(/([)!%])\s*x\s*(?=[\d(])/gi, '$1*').replace(/(\d)\s*x\s*(?=\()/gi, '$1*').replace(/([a-z0-9)!%])\s+x\s+(?=[a-z0-9(])/gi, '$1*')
     .replace(/\s*(?:=|は|って)?\s*[?]*\s*$/, '');
+}
+
+// ---------- 正しい桁のままの計算
+// 値は { v: ふつうの数, q: [分子, 分母] (BigInt。分数で正しく表せないときは null), lg, s: v に入りきらないときの桁 (log10) と符号 }
+// 出す答えが 2^53 より大きいときに q や lg を使う。それより小さい数の見せ方は v で決まる
+const MAXBITS = 1 << 17;      // 約 39,000 桁。これより長い数は、およその値 (lg) だけを持つ
+const LG2 = Math.log10(2);
+const babs = n => (n < 0n ? -n : n);
+function blg(n) {             // log10(n)。n は正の BigInt
+  const h = n.toString(16);
+  return h.length <= 250 ? Math.log10(Number(n)) : Math.log10(parseInt(h.slice(0, 13), 16)) + (h.length - 13) * 4 * LG2;
+}
+const bits = n => n.toString(16).length * 4;
+function ratio(n, d) {        // n/d にいちばん近いふつうの数
+  if (d === 1n || (Number.isSafeInteger(Number(n)) && Number.isSafeInteger(Number(d)))) return Number(n) / Number(d);
+  const neg = n < 0n, a = babs(n), k = 66 - bits(a) + bits(d);
+  const x = k >= 0 ? a << BigInt(k) : a, y = k >= 0 ? d : d << BigInt(-k);
+  let t = x / y; if (x % y) t |= 1n;
+  const r = Number(t) * 2 ** Math.trunc(-k / 2) * 2 ** (-k - Math.trunc(-k / 2));
+  return neg ? -r : r;
+}
+function gcd(a, b) { while (b) [a, b] = [b, a % b]; return a; }
+function exact(n, d) {
+  if (d < 0n) { n = -n; d = -d; }
+  if (d !== 1n) {
+    if (n % d === 0n) { n /= d; d = 1n; }
+    else if (bits(n) < 2048 && bits(d) < 2048) { const g = gcd(babs(n), d); n /= g; d /= g; }
+  }
+  if (bits(n) > MAXBITS || bits(d) > MAXBITS) return huge(n < 0n ? -1 : 1, blg(babs(n)) - blg(d));
+  return { v: ratio(n, d), q: [n, d] };
+}
+function huge(s, lg) { return isNaN(lg) ? { v: NaN } : { v: Math.abs(lg) < 300 ? s * 10 ** lg : lg > 0 ? s * Infinity : 0, q: null, lg, s }; }
+function mag(x) {             // 0 と、本当の無限大・答えなしは null
+  if (x.q) return x.q[0] === 0n ? null : { s: x.q[0] < 0n ? -1 : 1, lg: blg(babs(x.q[0])) - blg(x.q[1]) };
+  if (x.v && isFinite(x.v)) return { s: Math.sign(x.v), lg: Math.log10(Math.abs(x.v)) };
+  return x.lg === undefined ? null : x;
+}
+function decOf(t, a) { return [BigInt(t.replace('.', '')), a.includes('.') ? a.length - a.indexOf('.') - 2 : 0]; }
+function literal(t) {         // "1,234.5" "2.5e-3"
+  const m = t.replace(/,/g, '').match(/^(\d*)\.?(\d*)(?:e([+-]?\d+))?$/i), v = Number(t.replace(/,/g, ''));
+  if (!m || isNaN(v)) return null;
+  const dg = (m[1] + m[2]).replace(/^0+(?=.)/, ''), e = +(m[3] || 0) - m[2].length;
+  if (dg === '0') return { v: 0, q: [0n, 1n] };
+  if (dg.length + Math.abs(e) > MAXBITS * LG2) return huge(1, Math.log10(+('0.' + dg.slice(0, 17))) + dg.length + e);
+  return e >= 0 ? exact(BigInt(dg) * 10n ** BigInt(e), 1n) : exact(BigInt(dg), 10n ** BigInt(-e));
+}
+
+function add(a, b, sign) {
+  if (b.p && !a.p) return mul(a, add({ v: 1, q: [1n, 1n] }, { v: b.v, q: b.q, lg: b.lg, s: b.s }, sign));   // 3980 + 10% → 1割増し
+  if (a.q && b.q) return exact(a.q[0] * b.q[1] + BigInt(sign) * b.q[0] * a.q[1], a.q[1] * b.q[1]);
+  const v = a.v + sign * b.v, x = mag(a), y = mag(b);
+  if (isFinite(v) || !x || !y) return { v };
+  const [p, r, sp, sr] = x.lg >= y.lg ? [x.lg, y.lg, x.s, y.s * sign] : [y.lg, x.lg, y.s * sign, x.s];
+  return huge(sp, p + Math.log10(1 + sp * sr * 10 ** (r - p)));
+}
+function mul(a, b) {
+  if (a.q && b.q) return exact(a.q[0] * b.q[0], a.q[1] * b.q[1]);
+  const v = a.v * b.v, x = mag(a), y = mag(b);
+  return (v && isFinite(v)) || !x || !y ? { v } : huge(x.s * y.s, x.lg + y.lg);
+}
+function div(a, b) {
+  if (a.q && b.q && b.q[0]) return exact(a.q[0] * b.q[1], a.q[1] * b.q[0]);
+  const v = a.v / b.v, x = mag(a), y = mag(b);
+  return (v && isFinite(v)) || !x || !y ? { v } : huge(x.s * y.s, x.lg - y.lg);
+}
+function rem(a, b) {
+  if (a.q && b.q && b.q[0]) return exact((a.q[0] * b.q[1]) % (b.q[0] * a.q[1]), a.q[1] * b.q[1]);
+  return { v: a.v % b.v };
+}
+function pow(a, b) {
+  const v = Math.pow(a.v, b.v), x = mag(a), whole = b.q && b.q[1] === 1n ? b.q[0] : null;
+  if (a.q && whole !== null && a.q[0]) {
+    const [n, d] = a.q, e = babs(whole);
+    if (d === 1n && babs(n) === 1n) return exact(n < 0n && e % 2n ? -1n : 1n, 1n);
+    if (Math.max(blg(babs(n)), blg(d)) * Number(e) <= MAXBITS * LG2) return whole < 0n ? exact(d ** e, n ** e) : exact(n ** e, d ** e);
+  }
+  if (a.v === 1 && a.q) return a;
+  if ((v && isFinite(v)) || !x || isNaN(b.v) || (x.s < 0 && whole === null)) return { v };
+  return b.v ? huge(x.s < 0 && whole % 2n ? -1 : 1, x.lg * b.v) : { v };
+}
+function factorial(a) {
+  const n = a.v;
+  if (n < 0 || !(a.q ? a.q[1] === 1n : Number.isInteger(n) || n === Infinity)) throw 0;
+  const lg = n < 2 ? 0 : (n * Math.log(n) - n + Math.log(2 * Math.PI * n) / 2 + 1 / (12 * n)) / Math.LN10;
+  if (!(lg <= MAXBITS * LG2)) return huge(1, lg);
+  const range = (p, r) => { if (r - p < 8) { let t = BigInt(p); for (let i = p + 1; i <= r; i++) t *= BigInt(i); return t; } const m = (p + r) >> 1; return range(p, m) * range(m + 1, r); };
+  return exact(n < 2 ? 1n : range(1, n), 1n);
+}
+function isqrt(n) { if (n < 2n) return n; let x = 1n << BigInt(Math.ceil(n.toString(2).length / 2)), y; while ((y = (x + n / x) >> 1n) < x) x = y; return x; }
+function callFn(name, a) {
+  const v = FN[name](a.v), x = mag(a), q = a.q;
+  if (q) {
+    const [n, d] = q, fl = n >= 0n ? n / d : -((-n + d - 1n) / d);
+    if (name === 'abs') return exact(babs(n), d);
+    if (name === 'floor') return exact(fl, 1n);
+    if (name === 'ceil') return exact(n % d ? fl + 1n : fl, 1n);
+    if (name === 'round') return callFn('floor', exact(2n * n + d, 2n * d));
+    if (name === 'sqrt' && n >= 0n && bits(n) < 4096 && bits(d) < 4096) { const r = isqrt(n), t = isqrt(d); if (r * r === n && t * t === d) return exact(r, t); }
+  }
+  if (isFinite(v) && (v || !x)) return { v };
+  if (name === 'exp') return { ...huge(1, a.v / Math.LN10) };
+  if (!x || isFinite(a.v) && a.v) return { v };
+  if (name === 'abs') return huge(1, x.lg);
+  if (x.s > 0 && name === 'sqrt') return huge(1, x.lg / 2);
+  if (name === 'cbrt') return huge(x.s, x.lg / 3);
+  if (x.s > 0 && name === 'log') return { v: x.lg };
+  if (x.s > 0 && name === 'ln') return { v: x.lg * Math.LN10 };
+  return { v };
 }
 
 function tokenize(src) {
@@ -105,9 +344,9 @@ function tokenize(src) {
       let txt = src.slice(i, j);
       const ex = src.slice(j).match(/^e[+-]?\d+(?![a-z])/i);   // 1e5, 2.5e-3
       if (ex) { txt += ex[0]; j += ex[0].length; }
-      const v = Number(txt.replace(/,/g, ''));
-      if (isNaN(v)) return null;
-      toks.push({ t: 'num', v }); i = j; continue;
+      const x = literal(txt);
+      if (!x) return null;
+      toks.push({ t: 'num', x }); i = j; continue;
     }
     if (/[a-z]/i.test(c)) {
       let j = i;
@@ -120,34 +359,29 @@ function tokenize(src) {
   return toks;
 }
 
-function factorial(n) {
-  if (!Number.isInteger(n) || n < 0 || n > 170) throw 0;
-  let r = 1; for (let i = 2; i <= n; i++) r *= i; return r;
-}
-
-// shunting-yard。スタックの値は { v, p } (p = パーセント表記だった値)
+// shunting-yard。スタックの値は上の { v, q, … } に、p (パーセント表記だった値) を足したもの
 function evalMath(input) {
   const toks = tokenize(mathPrep(input));
   if (!toks || !toks.length) return null;
-  if (!toks.some(t => t.t === 'num' || (t.t === 'id' && t.v === 'pi'))) return null;
+  // 数字がない式は、π か、「e+e」「ln e」のように e を計算しているときだけ
+  if (!toks.some(t => t.t === 'num' || (t.t === 'id' && t.v === 'pi')) &&
+      !(toks.some(t => t.v === 'e') && toks.some(t => '+-*/^'.includes(t.t) || t.v in FN))) return null;
   const prec = { '+': 1, '-': 1, '*': 2, '/': 2, '%': 2, neg: 2.5, '^': 3 };
   const out = [], ops = [];
   const apply = op => {
-    if (op.t === 'fn') { const a = out.pop(); if (!a) throw 0; out.push({ v: FN[op.v](a.v) }); return; }
-    if (op.t === 'neg') { const a = out.pop(); if (!a) throw 0; out.push({ v: -a.v, p: a.p }); return; }
+    if (op.t === 'fn') { const a = out.pop(); if (!a) throw 0; out.push(callFn(op.v, a)); return; }
+    if (op.t === 'neg') { const a = out.pop(); if (!a) throw 0; out.push({ v: -a.v, q: a.q && [-a.q[0], a.q[1]], lg: a.lg, s: -a.s, p: a.p }); return; }
     const b = out.pop(), a = out.pop();
     if (!a || !b) throw 0;
-    let v;
     switch (op.t) {
-      case '+': v = b.p && !a.p ? a.v * (1 + b.v) : a.v + b.v; break;   // 3980 + 10% → 1割増し
-      case '-': v = b.p && !a.p ? a.v * (1 - b.v) : a.v - b.v; break;
-      case '*': v = a.v * b.v; break;
-      case '/': v = a.v / b.v; break;
-      case '%': v = a.v % b.v; break;
-      case '^': v = Math.pow(a.v, b.v); break;
+      case '+': out.push(add(a, b, 1)); break;
+      case '-': out.push(add(a, b, -1)); break;
+      case '*': out.push(mul(a, b)); break;
+      case '/': out.push(div(a, b)); break;
+      case '%': out.push(rem(a, b)); break;
+      case '^': out.push(pow(a, b)); break;
       default: throw 0;
     }
-    out.push({ v });
   };
   const pushOp = op => {
     while (ops.length) {
@@ -167,7 +401,7 @@ function evalMath(input) {
         if (tk.t === 'id' || tk.t === '(' || (tk.t === 'num' && lastTok.t === ')')) pushOp('*');
         else if (tk.t === 'num') return null;
       }
-      if (tk.t === 'num') { out.push({ v: tk.v }); lastVal = true; }
+      if (tk.t === 'num') { out.push(tk.x); lastVal = true; }
       else if (tk.t === 'id') {
         if (tk.v in CONST) { out.push({ v: CONST[tk.v] }); lastVal = true; }
         else if (tk.v in FN) { ops.push({ t: 'fn', v: tk.v }); lastVal = false; }
@@ -183,10 +417,10 @@ function evalMath(input) {
       }
       else if (tk.t === '!') {
         if (!lastVal) return null;
-        out.push({ v: factorial(out.pop().v) });
+        out.push(factorial(out.pop()));
       }
       else if (tk.t === '%' && lastVal && !(next && (next.t === 'num' || next.t === 'id' || next.t === '('))) {
-        out.push({ v: out.pop().v / 100, p: true });           // 後置の % (10% → 0.1)
+        out.push({ ...div(out.pop(), { v: 100, q: [100n, 1n] }), p: true });           // 後置の % (10% → 0.1)
       }
       else if (!lastVal) {
         if (tk.t === '-') ops.push({ t: 'neg' });
@@ -202,52 +436,132 @@ function evalMath(input) {
     }
   } catch (e) { return null; }
   if (out.length !== 1 || typeof out[0].v !== 'number') return null;   // 0/0 や √-1 は NaN のまま返す
-  return out[0].v;
+  return out[0];
 }
 
-function tryMath(q) {
+// ---------- 大きい数の見せ方
+const FULL = 72;              // この桁数 (無量大数のくらい) までは全部の桁を大きく出す。こえたら 1.797693135 × 10^308
+const commas = t => t.replace(/\B(?=(?:\d{3})+$)/g, ',');
+function sci(s, lg, head) {   // head: 正しい桁がわかっているときの、はじめの 17 桁
+  let e = Math.floor(lg + (head ? 1e-9 : 0)), m, keep = 10;
+  if (head) m = +(head[0] + '.' + head.slice(1));
+  else { m = 10 ** (lg - e); keep = Math.min(10, Math.floor(-Math.log10(Math.abs(lg) * 4e-15 + 1e-15))); }
+  const pw = x => x.toLocaleString('en-US');
+  const sign = s < 0 ? '-' : '';
+  if (keep < 1) return sign + L('約 ', '~') + '10^' + pw(e);
+  let t = m.toPrecision(keep);
+  if (+t >= 10) { t = '1'; e++; }
+  return sign + +t + ' × 10^' + pw(e);
+}
+// 約 3,333京3,333兆 (上から2つのくらいまで)
+function jpAbout(lg, s) {
+  if (!(lg >= 4 && lg < FULL - 1e-6)) return null;
+  const e = Math.floor(lg), low = Math.max(0, 4 * (Math.floor(e / 4) - 1)), cut = Math.max(0, e - 9);
+  let n = BigInt(Math.round(10 ** (lg - cut))) * 10n ** BigInt(cut);
+  const u = 10n ** BigInt(low); n = (n + u / 2n) / u * u;
+  const t = jpBig(n);
+  return t && '約 ' + (s < 0 ? '-' : '') + t;
+}
+// v だけでは正しく出せない大きな数・小さな数の { big, rows, copy }。ふつうに出せるなら null
+function bigParts(x) {
+  const q = x.q, m = mag(x), rows = [], ja = lang === 'ja';
+  if (!m || (Math.abs(m.lg) < 14 && x.v) || Math.abs(m.lg) >= 1e15) return null;
+  const digits = lg => [L('桁数', 'Digits'), (Math.floor(lg) + 1).toLocaleString('en-US')];
+  if (q && q[1] === 1n) {
+    if (Number.isSafeInteger(x.v)) return null;
+    const t = String(babs(q[0])), sign = q[0] < 0n ? '-' : '';
+    if (t.length <= FULL) {
+      rows.push([L('区切りなし', 'No separators'), sign + t]);
+      if (ja) rows.push(['日本語表記', jpBig(q[0])]);
+      rows.push(digits(t.length - 1));
+      return { big: sign + commas(t), rows };
+    }
+    const short = sign + (t.length > 400 ? t.slice(0, 40) + ' … ' + t.slice(-40) : t);
+    rows.push(digits(t.length - 1), [L('すべての桁', 'All digits'), short, sign + t]);
+    return { big: sci(m.s, t.length - 1, t.slice(0, 17)), copy: sign + t, digits: true, rows };
+  }
+  if (m.lg < 0) return m.lg > -300 ? null : { big: sci(m.s, m.lg), rows };
+  if (m.lg < 15) return null;
+  if (q && m.lg < FULL - 1) {                          // 10^20 ÷ 3 のような、割り切れない数
+    const c = (babs(q[0]) * 200n / q[1] + 1n) / 2n, a = String(c / 100n), f = String(c % 100n).padStart(2, '0').replace(/0+$/, ''), sign = m.s < 0 ? '-' : '';
+    rows.push([L('区切りなし', 'No separators'), sign + a + (f && '.' + f)]);
+    if (ja) rows.push(['日本語表記', jpAbout(m.lg, m.s)]);
+    return { big: sign + commas(a) + (f && '.' + f), rows };
+  }
+  if (ja && jpAbout(m.lg, m.s)) rows.push(['日本語表記', jpAbout(m.lg, m.s)]);
+  rows.push(digits(m.lg));
+  return { big: x.v && isFinite(x.v) ? sciOf(x.v) : sci(m.s, m.lg), rows };
+}
+function sciOf(v) { const [a, e] = v.toExponential(9).split('e'); return +a + ' × 10^' + +e; }
+
+// 「三百」「五万」のような漢数字だけの入力は、数とわかる形のときだけ読む (一・千・二三・七五三 などの言葉は読まない)
+function kanjiOnly(q) {
+  if (/\d/.test(q) || !/[〇零○一二三四五六七八九壱弐参十拾百千万萬億]/.test(q)) return null;
+  const t = q.replace(/^[¥]\s*/, '').replace(/\s*円?\s*(?:は|って)?\s*[?]*$/, ''), r = readNum(t, 0);
+  if (!r || r.end !== t.length) return null;
+  return [...t].length >= 2 && r.v[0] > 0n && t !== '四万十' && (r.unit || /[〇零○]/.test(t)) && !/[穣溝澗正載極]/.test(t);
+}
+
+function tryMath(q, q0) {
   // 桁区切りのカンマは 3 桁ごとだけ (255,128,0 を 2551280 と読まない)
   if (/\d,(?!\d{3}(?!\d))/.test(q)) return null;
   if (/^\+?0?\d{1,4}-\d{1,4}-\d{3,4}$/.test(q) && /^[+0]/.test(q)) return null;   // 090-1234-5678 は電話番号。引き算にしない
-  let v = evalMath(q);
-  if (v === null) {
+  const kanji = kanjiOnly(q);
+  if (kanji === false || (kanji === null && !/\d/.test(q) && /^[^\s]+割は?$/.test(q))) return null;
+  // 「e」は 2.718… が先で、文字数は別の解釈。1文字だけ数えたいことはまずないため。「ex1」も同じで、計算のつもりなら答えが先にあるほうがいい
+  if (/^(?:ネイピア数|自然対数の底)$/.test(q)) return { kind: 'math', label: L('ネイピア数', "Euler's number"), big: fmt(Math.E), soft: true, rows: [] };
+  if (/^[eE]$/.test(q)) return [{ kind: 'math', label: L('ネイピア数', "Euler's number"), big: fmt(Math.E), rows: [] }, textStats(q0)];
+  const word = /^(?:(?:[eE]|pi)x\d+|\d+x(?:e|pi))$/.test(q);
+  let x = evalMath(q);
+  if (x === null) {
     // 「3980 +」のように打っている途中なら、そこまでの答えを出しておく (文字数カウントに切り替わってちらつかないように)
-    const head = q.replace(/(?:\s*(?:[-+*/^×÷(]|x))+\s*$/i, '');
-    if (head === q || !/\d/.test(head) || (v = evalMath(head)) === null || !isFinite(v)) return null;
-    return { kind: 'math', label: L('計算 (入力の途中)', 'Calculation (so far)'), big: fmt(v), rows: [] };
+    const head = q.replace(/(?:\s*(?:[-+*/^×÷(]|x))+\s*$/i, '').replace(/\s*(?:足す|たす|引く|ひく|掛ける|かける|割る|わる|プラス)$/, '');
+    if (head === q || !(/\d/.test(head) || kanjiOnly(head) || /^(?:e|pi|π|円周率)\s*[+*/^×÷]$/i.test(q))) return null;
+    x = /^e$/i.test(head) ? { v: Math.E } : evalMath(head);
+    if (x === null || (!isFinite(x.v) && !bigParts(x))) return null;
+    const b = bigParts(x) || {};
+    return { kind: 'math', label: L('計算 (入力の途中)', 'Calculation (so far)'), big: b.big || fmt(x.v), copy: b.copy, digits: b.digits, rows: [] };
   }
+  let v = x.v;
   const trig = TRIG.test(q);
   if (trig && Math.abs(v) < 1e-14) v = 0;                       // sin(180°) の誤差
   if (isNaN(v) || (trig && Math.abs(v) > 1e15)) return { kind: 'math', label: L('計算', 'Calculation'), big: L('答えがありません', 'Undefined'),
     rows: [[L('メモ', 'Note'), /\/\s*0/.test(q) ? L('0 を 0 で割っています', 'Zero divided by zero') : L('この式の値は決められません', 'This expression has no defined value')]] };
-  if (!isFinite(v)) return { kind: 'math', label: L('計算', 'Calculation'), big: v > 0 ? '∞' : '−∞',
-    rows: [[L('メモ', 'Note'), /[/÷]|割|わる|divided/i.test(q) ? L('0 で割っています', 'Division by zero') : L('大きすぎて表せません', 'Too large to show')]] };
+  const b = bigParts(x);
+  if (!isFinite(v) && !b) return { kind: 'math', label: L('計算', 'Calculation'), big: v > 0 ? '∞' : '−∞',
+    rows: [[L('メモ', 'Note'), x.lg === undefined && /[/÷]|割|わる|divided/i.test(q) ? L('0 で割っています', 'Division by zero') : L('大きすぎて表せません', 'Too large to show')]] };
   // 「sin 30」は、度とラジアンの両方を出す
   if (trig && !/°|度|pi|π|tau|rad/i.test(q)) {
     const dq = q.replace(/(^|[^a-z])(sin|cos|tan)\s*(?:\(\s*(-?\d+(?:\.\d+)?)\s*\)?|(\d+(?:\.\d+)?))/gi, (m, p, f, a, b) => p + f + '((' + (a || b) + ')*pi/180)');
-    let d = dq === q ? null : evalMath(dq);
+    const dx = dq === q ? null : evalMath(dq);
+    let d = dx && dx.v;
     if (d !== null && !isNaN(d)) {
       if (Math.abs(d) < 1e-14) d = 0;
       return [{ kind: 'math', id: 'math:deg', label: L('計算 (度)', 'Calculation (degrees)'), big: Math.abs(d) > 1e15 ? L('答えがありません', 'Undefined') : fmt(d), rows: [] },
               { kind: 'math', id: 'math:rad', label: L('計算 (ラジアン)', 'Calculation (radians)'), big: fmt(v), rows: [] }];
     }
   }
-  const pure = /^-?[\d,.]+$/.test(q.replace(/\s/g, ''));
+  const pure = kanji || /^-?[\d,.]+$/.test(q.replace(/\s/g, ''));
+  const label = pure ? L('数値', 'Number') : L('計算', 'Calculation');
   const rows = [];
   const digits = q.replace(/[\s,]/g, '');
-  if (pure && /^-?\d{16,}$/.test(digits))      // カード番号のような長い数字は、丸めずにそのまま
-    return { kind: 'math', label: L('数値', 'Number'), big: BigInt(digits).toLocaleString('en-US'), rows: [[L('桁数', 'Digits'), String(digits.replace('-', '').length)], [L('区切りなし', 'No separators'), digits]] };
+  if (pure && /^-?\d{16,}$/.test(digits)) {    // カード番号のような長い数字は、丸めずにそのまま
+    const n = BigInt(digits), jp = lang === 'ja' ? jpBig(n) : null;
+    return { kind: 'math', label, big: n.toLocaleString('en-US'), rows: [[L('桁数', 'Digits'), String(digits.replace('-', '').length)], [L('区切りなし', 'No separators'), digits], ...(jp ? [['日本語表記', jp]] : [])] };
+  }
+  if (b) return { kind: 'math', label, big: b.big, copy: b.copy, digits: b.digits, soft: kanji || /^\d+[穣溝澗正載極]$/.test(q) || undefined, rows: b.rows };
   const plain = String(Number.isSafeInteger(v) ? v : Number(v.toPrecision(digitsFor(Math.abs(v)))));
   if (Math.abs(v) >= 1000 && !/e/.test(plain)) rows.push([L('区切りなし', 'No separators'), plain]);
-  const jp = lang === 'ja' ? jpNum(v) : null;
+  const jp = lang === 'ja' && Number.isSafeInteger(v) ? jpBig(BigInt(v)) : null;
   if (jp) rows.push(['日本語表記', jp]);
   if (Number.isInteger(v) && Math.abs(v) < 2 ** 53 && Math.abs(v) > 9)
     rows.push([L('16進数', 'Hex'), (v < 0 ? '-' : '') + '0x' + Math.abs(v).toString(16).toUpperCase()]);
   if (!Number.isInteger(v)) {
-    const r2 = fmt(Math.round(v * 100) / 100);
+    const r2 = fmt(x.q ? callFn('round', exact(x.q[0] * 100n, x.q[1])).v / 100 : Math.round(v * 100) / 100);
     if (r2 !== fmt(v)) rows.push([L('四捨五入 (小数第2位)', 'Rounded (2 places)'), r2]);
   }
-  return { kind: 'math', label: pure ? L('数値', 'Number') : L('計算', 'Calculation'), big: fmt(v), rows };
+  const ans = { kind: 'math', label, big: fmt(v), soft: kanji || q === '円周率' || undefined, rows };
+  return word ? [ans, textStats(q0)] : ans;
 }
 
 // ===================== 単位変換 =====================
@@ -407,11 +721,11 @@ function tryPercent(q0) {
   const N = '(' + D + '(?:[兆億万千](?:' + D + ')?)*)', P = '(\\d+(?:\\.\\d+)?)\\s*%';
   const rx = (s) => new RegExp(s, 'i');
   let m;
-  if ((m = q.match(rx('^' + N + '\\s*(?:の|から|を)?\\s*' + P + '\\s*(?:引き?|びき|オフ|off|割引き?|値引き?|減|ダウン|down|discount)$'))))
+  if ((m = q.match(rx('^' + N + '\\s*(?:の|から|を)?\\s*' + P + '\\s*(?:引[きく]?|引い(?:て|た|たら)|びき|オフ|off|割引き?|値引き?|減|ダウン|down|discount)$'))))
     return pctChange(num(m[1]), -(+m[2]));
   if ((m = q.match(rx('^' + P + '\\s*(?:引き?|びき|オフ|off|割引き?|値引き?)\\s*(?:で|の|of)?\\s*' + N + '$'))))
     return pctChange(num(m[2]), -(+m[1]));
-  if ((m = q.match(rx('^' + N + '\\s*(?:の|に|を)?\\s*' + P + '\\s*(?:増し?|まし|アップ|up|増|上乗せ|プラス|markup)$'))))
+  if ((m = q.match(rx('^' + N + '\\s*(?:の|に|を)?\\s*' + P + '\\s*(?:増し?|まし|アップ|up|増|上乗せ|プラス|足す|足し(?:て|た|たら)|たす|markup)$'))))
     return pctChange(num(m[1]), +m[2]);
   // 「3割引」だけなら、何倍になるか
   if ((m = q.match(rx('^' + P + '\\s*(?:引き?|びき|オフ|off|割引き?|値引き?|減|ダウン|down|discount)$'))))
@@ -936,8 +1250,8 @@ function baseRows(n) {
           [L('2進数', 'Binary'), '0b' + n.toString(2)], [L('8進数', 'Octal'), '0o' + n.toString(8)]];
 }
 function fromBase(digits, radix, ja, en) {
-  const n = parseInt(digits, radix);
-  if (!Number.isSafeInteger(n)) return null;
+  if (digits.length > 128) return null;
+  const n = radix === 10 ? BigInt(digits) : BigInt({ 2: '0b', 8: '0o', 16: '0x' }[radix] + digits);
   return { kind: 'base', label: L(ja + ' → 各進数', en + ' → other bases'), big: n.toLocaleString('en-US'), rows: baseRows(n) };
 }
 function tryBase(q) {
@@ -951,8 +1265,8 @@ function tryBase(q) {
   if ((m = q.match(/^([0-9a-f]+)\s*(?:to|in|as|→|->|を|は)?\s*(?:dec|decimal|10進数?)\s*(?:に|で|へ)?(?:変換)?$/i)) && /[a-f]/i.test(m[1]))
     return fromBase(m[1], 16, '16進数', 'Hex');
   if ((m = q.match(/^(\d+)\s*(?:to|in|as|→|->|を|は|の)?\s*(hex|hexadecimal|bin|binary|oct|octal|16進数?|2進数?|8進数?)\s*(?:に|で|へ)?(?:変換|すると)?\s*[?]?$/i))) {
-    const n = parseInt(m[1], 10), t = m[2].toLowerCase();
-    if (!Number.isSafeInteger(n)) return null;
+    if (m[1].length > 128) return null;
+    const n = BigInt(m[1]), t = m[2].toLowerCase();
     const big = /hex|16/.test(t) ? '0x' + n.toString(16).toUpperCase() : /bin|2/.test(t) ? '0b' + n.toString(2) : '0o' + n.toString(8);
     return { kind: 'base', label: L('進数変換', 'Base conversion'), big, rows: baseRows(n) };
   }
@@ -1228,8 +1542,8 @@ const TEXT_TOOLS = [
 // ---------- 数字の並び: 合計 / 平均 / 最大 / 最小
 function numList(s) {
   const parts = s.trim().split(/[\s、]+|,\s+/).filter(Boolean);
-  const list = (parts.length > 1 ? parts : s.split(',')).map(x => stripMoney(x.normalize('NFKC')).replace(/,$/, '').trim());
-  return list.length > 1 && list.every(x => new RegExp('^[+\\-]?' + JN + '$').test(x)) ? list.map(num) : null;
+  const list = (parts.length > 1 ? parts : s.split(',')).map(x => stripMoney(arabize(x.normalize('NFKC'), true)).replace(/,$/, '').trim());
+  return list.length > 1 && list.every(x => /^[+\-]?\d[\d,]*(?:\.\d+)?$/.test(x)) ? list.map(num) : null;
 }
 function listResult(list, what) {
   const sum = Number(list.reduce((a, b) => a + b, 0).toPrecision(15)), max = Math.max(...list), min = Math.min(...list);
@@ -1389,6 +1703,24 @@ const EXCLUSIVE = [tryMeta, tryTodo, tryTimer, tryGen, tryList, tryTextTool, try
 // 解釈が割れうるもの。当てはまったものを全部ならべる
 const OPEN = [tryColor, tryBase, tryEraAge, tryPercent, tryClock, tryWorldClock, tryTimeRange, tryDuration, tryClockTime, tryDate, tryUnits, tryMath, tryNumberAlt];
 
+// 「三日後」「五千円の三割引」「三分タイマー」。どれにも当てはまらなかったときだけ、漢数字を数字に直してもう一度読む。
+// 「一度」「十分」「三日」のような言葉は数にしない (後・まで・から などが付いた、聞いているとわかる形だけ)
+const ASKING = /[後前]$|まで|から|[はを].*(?:何|なん|いく|[にへ]$)|[割%].*[引増オアの]|[引増オア].*[割%]|(?:[割%引増]|オフ)$|[のは](?:何|いく)|^(?:令和|平成|昭和|大正|明治|西暦).+年|[〇零○].*年|月.+日$|生まれ|税[込抜]/;
+function kanjiRetry(q, q0, opts) {
+  const lead = q.match(new RegExp('^(?:(?:' + KRUN + '|[十百])+(?:時間半?|分|秒))+'));
+  if (lead) { const t = arabize(lead[0], true) + q.slice(lead[0].length), r = tryTimer(t, t); if (r) return [r]; }
+  const k = arabize(q, true), out = [];
+  if (k === q || !ASKING.test(q)) return out;
+  for (const f of OPEN) {
+    if (f === tryMath || f === tryColor || f === tryBase || f === tryNumberAlt) continue;
+    if (f === tryUnits && !/[はを].*(?:何|なん|いく|[にへ]$)/.test(q)) continue;
+    let r = null;
+    try { r = f(k, k, opts); } catch (e) {}
+    for (const x of r ? [].concat(r) : []) if (x && !out.some(o => o.big === x.big)) out.push(x);
+  }
+  return out;
+}
+
 function interpret(raw, opts) {
   opts = opts || {};
   lang = opts.lang === 'en' ? 'en' : 'ja';
@@ -1413,12 +1745,13 @@ function interpret(raw, opts) {
     try { r = f(q, q0, opts); } catch (e) {}
     if (r) return done([r]);
   }
-  const out = [];
+  const out = [], ar = arabize(q), qn = /^[\d.]+$/.test(ar) ? q : ar;   // 「2千日後」「100万km」も読めるように、数を数字だけに直したもの
   for (const f of OPEN) {
     let r = null;
-    try { r = f(q, q0, opts); } catch (e) {}
+    try { r = f(f === tryMath || f === tryColor || f === tryNumberAlt ? q : qn, q0, opts); } catch (e) {}
     for (const x of r ? [].concat(r) : []) if (x && !out.some(o => o.big === x.big)) out.push(x);
   }
+  if (!out.length) out.push(...kanjiRetry(q, q0, opts));
   if (!out.length) out.push(textStats(q0));
   return done(out.slice(0, 4));
 }
